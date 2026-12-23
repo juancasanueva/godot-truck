@@ -1,0 +1,211 @@
+"""Synthesises every sound of the game with numpy, and writes sound/*.ogg through ffmpeg.
+
+Loops are built in the frequency domain, so their ends always meet."""
+import pathlib
+import subprocess
+
+import numpy as np
+
+RATE = 44100
+OUT = pathlib.Path(__file__).resolve().parent.parent / 'sound'
+rng = np.random.default_rng(7)
+
+
+def save(name, a, peak=.85, quality=5):
+    a = np.asarray(a, np.float64)
+    if a.ndim == 1:
+        a = a[:, None]
+    a = a - a.mean(0)
+    a = a / np.abs(a).max() * peak
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', str(a.shape[1]), '-i', '-', '-c:a', 'libvorbis', '-q:a', str(quality), str(OUT / f'{name}.ogg')],
+                   input=a.astype(np.float32).tobytes(), check=True)
+    print(f'{name:14s} {len(a) / RATE:5.2f} s  rms {np.sqrt((a ** 2).mean()):.3f}')
+
+
+def shape(a, curve):
+    """Filters in a circle: curve maps frequencies to gain."""
+    f = np.fft.rfftfreq(len(a), 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(a) * curve(f), len(a))
+
+
+def band(low, high, soft=2.):
+    return lambda f: 1 / (1 + (low / np.maximum(f, 1e-3)) ** (2 * soft)) / (1 + (f / high) ** (2 * soft))
+
+
+def ring(length, modes, attack=.0004):
+    """Struck body: modes are (frequency, seconds to fall 60 dB, level)."""
+    t = np.arange(int(length * RATE)) / RATE
+    a = sum(g * np.sin(2 * np.pi * f * t + rng.random() * .6) * np.exp(-6.9 * t / d) for f, d, g in modes)
+    return a * np.minimum(t / attack, 1)
+
+
+def hall(a, seconds=1.6, wet=.3, dark=3200.):
+    """A valley: the sound plus a decaying cloud of echoes, in stereo."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    size = len(a) + n
+    out = np.zeros((size, 2))
+    for c in range(2):
+        tail = rng.standard_normal(n) * np.exp(-6.9 * t / seconds) * np.minimum(t / .03, 1)
+        tail = shape(tail, band(120, dark, 1))
+        tail /= np.sqrt((tail ** 2).sum())
+        out[:, c] = np.fft.irfft(np.fft.rfft(a, size) * np.fft.rfft(tail, size), size) * wet
+        out[:len(a), c] += a
+    return out
+
+
+def engine(rpm, load, turns=48):
+    """Four-cylinder diesel: each firing rings the block and the pipe, and every cylinder differs a little."""
+    n = int(round(turns * 2 * 60 / rpm * RATE))
+    fire = np.zeros(n)
+    knock = np.zeros(n)
+    gain = np.array([1., .88, 1.06, .93])
+    late = np.array([0, .006, -.004, .003])
+    count = turns * 4
+    for k in range(count):
+        at = (k + late[k % 4] + rng.normal(0, .004)) / count * n
+        i = int(at) % n
+        fire[i] += gain[k % 4] * (1 + rng.normal(0, .05))
+        knock[i] += gain[(k + 1) % 4] * (1 + rng.normal(0, .18))
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    pipe = np.zeros(len(f), complex)
+    for centre, width, level in ((62, 34, 1.), (118, 40, .85), (205, 60, .6), (330, 90, .42 + .3 * load), (540, 150, .22 + .34 * load), (900, 300, .08 + .2 * load)):
+        pipe += level / (1 + 1j * (f - centre) / width)
+    a = np.fft.irfft(np.fft.rfft(fire) * pipe, n)
+    clatter = np.zeros(len(f), complex)
+    for centre, width, level in ((1150, 160, .5), (1900, 220, .7), (2750, 300, .6), (3900, 500, .3)):
+        clatter += level / (1 + 1j * (f - centre) / width)
+    burst = rng.standard_normal(int(.004 * RATE)) * np.exp(-np.arange(int(.004 * RATE)) / (.0009 * RATE))
+    c = np.fft.irfft(np.fft.rfft(knock) * clatter * np.fft.rfft(burst, n), n)
+    breath = shape(rng.standard_normal(n), band(180, 1500, 1))
+    # Air rushes in time with the strokes.
+    beat = .6 + .4 * np.cos(2 * np.pi * np.arange(n) * count / n)
+    a = a / a.std() + c / c.std() * (.30 - .1 * load) + breath / breath.std() * beat * (.10 + .20 * load)
+    return np.tanh(a * (.45 + .35 * load))
+
+
+def grains(seconds, rate, low, high, sharp, length=.03):
+    """Many small crunches at random moments, wrapped round."""
+    n = int(seconds * RATE)
+    a = np.zeros(n)
+    m = int(length * RATE)
+    fall = np.exp(-np.arange(m) / (m * .16))
+    for _ in range(int(seconds * rate)):
+        i = rng.integers(n)
+        g = rng.standard_normal(m) * fall * rng.random() ** sharp
+        a[(i + np.arange(m)) % n] += g
+    return shape(a, band(low, high, 1.5))
+
+
+def air(seconds, low, high, gusts, depth):
+    n = int(seconds * RATE)
+    t = np.arange(n) / n
+    swell = sum(np.sin(2 * np.pi * (k * t + rng.random())) / k ** .5 for k in range(1, gusts + 1))
+    swell = np.clip(.55 + depth * swell / np.abs(swell).max(), .05, 2)
+    dull, bright = shape(rng.standard_normal(n), band(low, high, 1)), shape(rng.standard_normal(n), band(high * .7, high * 3, 1))
+    return dull / dull.std() * swell + bright / bright.std() * swell ** 3 * .35
+
+
+def bell(pitch, seconds=1.8):
+    modes = [(pitch * k, seconds * d, g) for k, d, g in ((1, 1, 1), (1.52, .7, .7), (2.34, .5, .6), (3.1, .35, .4), (4.2, .24, .35), (5.7, .16, .2), (7.4, .1, .15))]
+    return ring(seconds, modes)
+
+
+def chirp(kind):
+    """A small bird: quick sweeps of a pure tone."""
+    out = []
+    if kind == 0:
+        for k in range(rng.integers(4, 8)):
+            t = np.arange(int(.075 * RATE)) / RATE
+            f = 4300 + 900 * np.sin(2 * np.pi * (t * 14 + .1)) - 90 * k
+            out += [np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * t / t[-1]) ** 2, np.zeros(int(.035 * RATE))]
+    elif kind == 1:
+        for f0, f1, d in ((3100, 3600, .16), (3500, 2700, .22)):
+            t = np.arange(int(d * RATE)) / RATE
+            out += [np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * t / d) / RATE) * np.sin(np.pi * t / d) ** 1.5, np.zeros(int(.05 * RATE))]
+    else:
+        for k in range(12):
+            t = np.arange(int(.03 * RATE)) / RATE
+            out += [np.sin(2 * np.pi * np.cumsum(5200 - 1500 * t / t[-1] - 40 * k) / RATE) * np.sin(np.pi * t / t[-1]) ** 2, np.zeros(int(.022 * RATE))]
+    return np.concatenate(out)
+
+
+def scatter(bed, sound, at, level, side):
+    n = len(bed)
+    i = (int(at * n) + np.arange(len(sound))) % n
+    pair = sound if sound.ndim == 2 else sound[:, None] * [1, 1]
+    bed[i] += pair * level * np.array([min(1, 1 - side), min(1, 1 + side)])
+
+
+def ambience(kind):
+    seconds = 16.
+    wind = {'pasture': (140, 620, 5, .4), 'forest': (220, 1100, 4, .5), 'scree': (90, 420, 6, .75)}[kind]
+    a, b = air(seconds, *wind), air(seconds, *wind)
+    bed = np.stack([a + .5 * b, b + .5 * a], 1)
+    bed = bed / bed.std() * .05
+    if kind == 'pasture':
+        for k in range(17):
+            pitch = rng.choice([402., 478., 536., 611.])
+            scatter(bed, hall(bell(pitch * (1 + rng.normal(0, .002))), 1.2, .5, 2200), rng.random(), .016 + .022 * rng.random(), rng.uniform(-.8, .8))
+        for k in range(5):
+            scatter(bed, hall(chirp(rng.integers(3)), .8, .35, 6000), rng.random(), .03, rng.uniform(-.9, .9))
+        # Crickets hum in the grass.
+        t = np.arange(len(bed)) / RATE
+        hum = np.sin(2 * np.pi * 4312 * t) * np.clip(np.sin(2 * np.pi * 22 * t), 0, 1) ** 2 * (.5 + .5 * np.sin(2 * np.pi * t / 2))
+        bed += hum[:, None] * [.0035, .0055]
+    elif kind == 'forest':
+        for k in range(11):
+            scatter(bed, hall(chirp(rng.integers(3)), 1.8, .8, 5000), rng.random(), .02 + .045 * rng.random(), rng.uniform(-.9, .9))
+    else:
+        for k in range(3):
+            scatter(bed, hall(bell(377.), 2.6, 1.2, 1600), rng.random(), .008, rng.uniform(-.8, .8))
+    return bed
+
+
+def alphorn(notes, beat, root=46.25):
+    """Notes are (harmonic, beats). Only the horn's natural tones exist."""
+    total = int((sum(b for _, b in notes) * beat + .6) * RATE)
+    out = np.zeros(total)
+    at = 0.
+    for h, beats in notes:
+        d = beats * beat
+        if h:
+            t = np.arange(int((d + .12) * RATE)) / RATE
+            f = root * h * (1 + .004 * np.sin(2 * np.pi * 4.6 * t) * np.clip(t - .35, 0, .5) - .03 * np.exp(-t / .025))
+            phase = 2 * np.pi * np.cumsum(f) / RATE
+            env = np.clip(t / .07, 0, 1) ** 1.4 * np.clip((d + .1 - t) / .14, 0, 1) * (.8 + .2 * np.exp(-t / .5))
+            tone = sum(np.sin(phase * k + k) * env ** (1 + .28 * k) * np.exp(-((root * h * k - 330) / 520) ** 2) for k in range(1, 9))
+            puff = rng.standard_normal(len(t))
+            puff = np.convolve(puff, np.ones(24) / 24, 'same') * env * .10
+            i = int(at * RATE)
+            out[i:i + len(t)] += (tone + puff)[:total - i]
+        at += d
+    return out
+
+
+def knock(seconds, modes, noise, low, high, fall):
+    t = np.arange(int(seconds * RATE)) / RATE
+    hit = shape(rng.standard_normal(len(t)), band(low, high, 1)) * np.exp(-t / fall)
+    return ring(seconds, modes) + hit / np.abs(hit).max() * noise
+
+
+OUT.mkdir(exist_ok=True)
+save('engine_idle', engine(760, .1, 24), .7)
+save('engine_mid', engine(1500, .45), .7)
+save('engine_high', engine(2600, .9, 64), .7)
+save('gravel', grains(3., 2600, 500, 5200, 4) + .8 * grains(3., 260, 160, 1400, 2, .06), .6)
+save('planks', np.concatenate([knock(.105 * (1 + rng.normal(0, .001)), [(118 * w, .12, 1), (243 * w, .08, .6), (410 * w, .05, .4)], .5, 200, 2400, .012) for w in 1 + rng.normal(0, .07, 20)]), .6)
+save('rush', air(5., 300, 1500, 3, .3), .5)
+for k in range(3):
+    w = 1 + (k - 1) * .09
+    save(f'cheese{k}', knock(.5, [(74 * w, .20, 1.), (131 * w, .14, .6), (215 * w, .08, .3)], .35, 90, 900, .016), .8)
+    save(f'churn{k}', knock(1.3, [(f * w, d, g) for f, d, g in ((412, .7, .7), (663, .9, .6), (1040, .75, .55), (1587, .6, .5), (2310, .4, .35), (3270, .28, .25), (4700, .16, .15))], .6, 800, 7000, .006), .7)
+    save(f'wood{k}', knock(.4, [(163 * w, .13, 1), (322 * w, .10, .7), (540 * w, .06, .5), (905 * w, .04, .3)], .5, 250, 3500, .008), .7)
+save('landing', knock(.9, [(48, .35, 1.), (83, .22, .7), (147, .12, .4), (610, .22, .10), (940, .16, .07)], .55, 60, 2600, .045), .9)
+save('click', knock(.12, [(820, .03, 1), (1430, .02, .6)], .4, 700, 5000, .003), .5)
+save('bell', hall(bell(536., 2.2), 1.2, .3), .6)
+save('delivered', hall(np.concatenate([alphorn([(6, .5), (8, .5), (10, 1), (8, .5), (10, .5), (12, 1.5), (0, .25), (11, .5), (10, .5), (9, .75), (8, 2)], .36), np.zeros(RATE // 2)]), 2.6, .55, 1800), .75)
+save('lost', hall(alphorn([(8, .75), (6, .75), (5, .5), (4, 2.2)], .42), 2.4, .55, 1500), .7)
+save('call', np.roll(hall(np.concatenate([np.zeros(RATE), alphorn([(6, 1), (8, 1.5), (9, .5), (10, 2), (0, 1), (10, .5), (11, .5), (10, .5), (9, .5), (8, 1.5), (6, 2.5)], .62), np.zeros(6 * RATE)]), 4., .9, 1500), 0), .5)
+for kind in ('pasture', 'forest', 'scree'):
+    save('air_' + kind, ambience(kind), .6, 4)
