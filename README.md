@@ -6,6 +6,8 @@ if there is anything left in the bed.
 
 An original game made with Godot 4.8 (Forward+) and Blender 5.3.
 
+![The three hauls, from the side and from behind](docs/hauls.jpg)
+
 ## Play
 
 ```
