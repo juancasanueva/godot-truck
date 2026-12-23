@@ -1,0 +1,119 @@
+class_name Haul
+extends Node3D
+## One delivery: the land, the truck, its load, and the rules for finishing or losing it.
+
+signal ended(delivered: bool, why: String)
+signal spilled(item: int)
+
+const START_X := 6.0
+
+var index := 0
+var info: Dictionary
+var world: World
+var truck: Truck
+var cargo: Cargo
+var eye: Eye
+var view: TruckView
+var time := 0.0
+var running := false
+var over := false
+var goal_x := 0.0
+
+var _stuck := 0.0
+var _tipped := 0.0
+var _furthest := 0.0
+
+
+func build(index_: int, quality: int) -> void:
+	index = index_
+	info = Hauls.ALL[index]
+	world = World.new()
+	add_child(world)
+	world.build(info, quality)
+	goal_x = world.road.length - 24.0
+	eye = Eye.new()
+	eye.ground = world.ground
+	add_child(eye)
+	reset()
+
+
+func progress() -> float:
+	return clampf((truck.global_position.x - START_X) / (goal_x - START_X), 0.0, 1.0)
+
+
+## Puts a fresh truck with a full load at the start.
+func reset() -> void:
+	if truck:
+		truck.queue_free()
+		cargo.queue_free()
+	time = 0.0
+	running = false
+	over = false
+	_stuck = 0.0
+	_tipped = 0.0
+	truck = Truck.new()
+	add_child(truck)
+	truck.hold(Vector3(START_X, world.road.height(START_X) + 0.05, 0.0))
+	_furthest = START_X
+	view = TruckView.new()
+	truck.add_child(view)
+	view.dress(truck, info.look != "pasture")
+	truck.landed.connect(eye.jolt)
+	cargo = Cargo.new()
+	add_child(cargo)
+	cargo.stow(truck, _freight)
+	cargo.dropped.connect(func(item: int, _body: RigidBody3D) -> void: spilled.emit(item))
+	eye.truck = truck
+	eye.snap()
+
+
+func _freight(kind: String, _number: int) -> Node3D:
+	var node := MeshInstance3D.new()
+	var name := kind.capitalize()
+	node.mesh = Materials.meshes("res://cargo/cargo.glb")[name]
+	node.material_override = Materials.skin("res://cargo/skin/" + name)
+	return node
+
+
+func start() -> void:
+	running = true
+	truck.parked = false
+	cargo.counting = true
+
+
+func steer(pedal: float, lean: float) -> void:
+	truck.pedal = pedal if running else 0.0
+	truck.lean = lean if running else 0.0
+
+
+func _physics_process(dt: float) -> void:
+	if truck == null:
+		return
+	world.follow(truck)
+	if not running or over:
+		return
+	time += dt
+	var x := truck.global_position.x
+	_tipped = _tipped + dt if truck.global_basis.y.y < 0.25 and truck.linear_velocity.length() < 1.5 else 0.0
+	if x > _furthest + 0.5:
+		_furthest = x
+		_stuck = 0.0
+	else:
+		_stuck += dt
+	if x >= goal_x:
+		_finish(true, "")
+	elif cargo.manifest.aboard() == 0:
+		_finish(false, "Nothing left to deliver")
+	elif _tipped > 1.6:
+		_finish(false, "Wheels up")
+	elif truck.global_position.y < world.road.bed(x) - 6.0:
+		_finish(false, "Off the road")
+
+
+func _finish(delivered: bool, why: String) -> void:
+	over = true
+	running = false
+	cargo.counting = false
+	truck.parked = true
+	truck.lean = 0.0
+	ended.emit(delivered, why)
