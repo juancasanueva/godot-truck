@@ -1,0 +1,195 @@
+class_name Truck
+extends RigidBody3D
+## The hauler. It rides on four cast wheels, and only moves in the plane of the road.
+
+signal landed(force: float)
+
+const AXLES := [1.55, -1.55]
+const TRACK := 0.92
+const RADIUS := 0.48
+const TREAD := 0.3
+const HUB := 0.48
+const TRAVEL_UP := 0.24
+const TRAVEL_DOWN := 0.26
+## Casts start this much higher, so a wheel pushed into the ground still finds the surface.
+const HEADROOM := 0.55
+const SPRING := 66000.0
+const DAMP_IN := 4600.0
+const DAMP_OUT := 7200.0
+const WHEEL_INERTIA := 9.0
+const GRIP := 1.12
+const BRAKE := 5200.0
+const LEAN := 27000.0
+const LEAN_GROUNDED := 9000.0
+
+## Inside of the bed, in the truck's own space.
+const BED := AABB(Vector3(-2.52, 1.12, -0.98), Vector3(3.2, 1.5, 1.96))
+
+var pedal := 0.0
+var lean := 0.0
+var parked := true
+var drive := Drivetrain.new()
+var wheels: Array[Dictionary] = []
+var speed := 0.0
+var airborne := 0.0
+
+var _tyre := CylinderShape3D.new()
+var _query := PhysicsShapeQueryParameters3D.new()
+
+
+func _init() -> void:
+	mass = 2700.0
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.12, 0.82, 0.0)
+	inertia = Vector3(2600.0, 8200.0, 8200.0)
+	axis_lock_linear_z = true
+	axis_lock_angular_x = true
+	axis_lock_angular_y = true
+	can_sleep = false
+	continuous_cd = true
+	collision_layer = 2
+	collision_mask = 1 | 4
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.02
+	angular_damp = 0.35
+	physics_material_override = PhysicsMaterial.new()
+	physics_material_override.friction = 0.62
+	_tyre.radius = RADIUS
+	_tyre.height = TREAD
+	_query.shape = _tyre
+	_query.collision_mask = 1
+	_query.margin = 0.0
+	for axle: float in AXLES:
+		for side: float in [-TRACK, TRACK]:
+			wheels.append({"at": Vector3(axle, HUB, side), "drop": 0.0, "spin": 0.0, "angle": 0.0,
+				"slip": 0.0, "load": 0.0, "touch": false, "point": Vector3.ZERO, "last": 0.0})
+	_solids()
+
+
+func _solids() -> void:
+	var bed_y := BED.position.y
+	var mid := BED.get_center().x
+	var walls := [
+		# Cab, split so the windscreen leans back.
+		[Vector3(1.62, 1.28, 0.0), Vector3(1.66, 1.15, 2.0)],
+		[Vector3(1.52, 2.1, 0.0), Vector3(1.36, 0.62, 1.86)],
+		# Chassis, deck, headboard, sides and tailgate.
+		[Vector3(-0.1, 0.84, 0.0), Vector3(4.9, 0.24, 0.9)],
+		[Vector3(mid, bed_y - 0.09, 0.0), Vector3(3.36, 0.18, 2.12)],
+		[Vector3(0.74, bed_y + 0.5, 0.0), Vector3(0.12, 1.0, 2.1)],
+		[Vector3(mid, bed_y + 0.3, 1.03), Vector3(3.36, 0.6, 0.1)],
+		[Vector3(mid, bed_y + 0.3, -1.03), Vector3(3.36, 0.6, 0.1)],
+		[Vector3(-2.58, bed_y + 0.21, 0.0), Vector3(0.1, 0.42, 2.1)],
+	]
+	for wall: Array in walls:
+		var box := BoxShape3D.new()
+		box.size = wall[1]
+		box.margin = 0.01
+		var holder := CollisionShape3D.new()
+		holder.shape = box
+		holder.position = wall[0]
+		add_child(holder)
+
+
+func _physics_process(dt: float) -> void:
+	var up := global_basis.y
+	var along := global_basis.x
+	speed = linear_velocity.dot(along)
+	var spin := 0.0
+	for w in wheels:
+		spin += w.spin / 4.0
+	var gas := 0.0 if parked else pedal
+	drive.step(gas, spin, dt)
+	var torque := drive.wheel_torque(gas) / 4.0
+	var brake := 0.0
+	if parked:
+		brake = BRAKE
+	elif gas < -0.05 and drive.gear > 0:
+		brake = -gas * BRAKE
+	elif gas > 0.05 and drive.gear < 0:
+		brake = gas * BRAKE
+	elif absf(gas) <= 0.05:
+		brake = 130.0
+	_query.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var touching := 0
+	for w in wheels:
+		if _roll(w, space, up, torque, brake, dt):
+			touching += 1
+	if touching == 0:
+		airborne += dt
+	else:
+		if airborne > 0.25:
+			landed.emit(clampf(-linear_velocity.y * 0.16 + airborne * 0.4, 0.0, 1.0))
+		airborne = 0.0
+	if not parked:
+		apply_torque(Vector3(0.0, 0.0, lean * (LEAN if touching == 0 else LEAN_GROUNDED)))
+
+
+func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque: float, brake: float, dt: float) -> bool:
+	var reach := HEADROOM + TRAVEL_UP + TRAVEL_DOWN
+	var top: Vector3 = global_transform * (w.at + Vector3.UP * (TRAVEL_UP + HEADROOM))
+	_query.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), top)
+	_query.motion = -up * reach
+	var hit := space.cast_motion(_query)
+	var free := reach * hit[0]
+	w.touch = hit[1] < 1.0
+	w.drop = TRAVEL_UP + HEADROOM - free
+	w.load = 0.0
+	w.slip = 0.0
+	if not w.touch:
+		w.last = -TRAVEL_DOWN
+		w.spin += (torque - signf(w.spin) * minf(brake, absf(w.spin) * WHEEL_INERTIA / dt)) / WHEEL_INERTIA * dt
+		w.spin = clampf(w.spin, -45.0, 60.0)
+		w.angle += w.spin * dt
+		return false
+	var normal := up
+	_query.transform.origin = top - up * (free + 0.012)
+	var rest := space.get_rest_info(_query)
+	var hub := top - up * free
+	if not rest.is_empty():
+		normal = rest.normal
+		normal.z = 0.0
+		normal = normal.normalized() if normal.length() > 0.1 and normal.dot(up) > 0.1 else up
+	w.point = hub - normal * RADIUS
+	var squeeze: float = w.drop + TRAVEL_DOWN
+	var rate: float = (w.drop - w.last) / dt
+	w.last = w.drop
+	var push := SPRING * squeeze * 0.5 + (DAMP_IN if rate > 0.0 else DAMP_OUT) * clampf(rate, -4.0, 4.0)
+	# Rubber stops over the last few centimetres.
+	push += 420000.0 * maxf(w.drop - TRAVEL_UP + 0.07, 0.0)
+	push = clampf(push, 0.0, 95000.0)
+	w.load = push
+	var arm := hub - global_position
+	apply_force(normal * push, arm)
+	# Friction, solved so that it can stop the slip in one step but never reverse it.
+	var tangent := Vector3(normal.y, -normal.x, 0.0)
+	var over := linear_velocity + angular_velocity.cross(w.point - to_global(center_of_mass))
+	w.spin += torque / WHEEL_INERTIA * dt
+	w.spin -= signf(w.spin) * minf(brake / WHEEL_INERTIA * dt, absf(w.spin))
+	var slip: float = w.spin * RADIUS - over.dot(tangent)
+	var locked: bool = w.spin == 0.0 and brake > 200.0
+	var give := 0.0 if locked else RADIUS * RADIUS / WHEEL_INERTIA
+	var pull: float = slip / (dt * (give + 4.0 / mass))
+	pull = clampf(pull, -GRIP * push, GRIP * push)
+	if locked:
+		# The brake holds the wheel for as long as it is stronger than the ground.
+		pull = clampf(pull, -brake / RADIUS, brake / RADIUS)
+	else:
+		w.spin -= pull * RADIUS / WHEEL_INERTIA * dt
+	w.slip = slip
+	w.angle += w.spin * dt
+	apply_force(tangent * pull, w.point - global_position)
+	return true
+
+
+func on_ground() -> bool:
+	return airborne == 0.0
+
+
+func hold(where: Vector3) -> void:
+	global_transform = Transform3D(Basis.IDENTITY, where)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	reset_physics_interpolation()

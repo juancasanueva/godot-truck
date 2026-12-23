@@ -1,0 +1,83 @@
+class_name Cargo
+extends Node3D
+## Loose freight: puts it in the bed, and notices when a piece has left the truck.
+
+signal dropped(item: int, body: RigidBody3D)
+
+const WHEEL_R := 0.3
+const WHEEL_H := 0.17
+const CHURN_R := 0.19
+const CHURN_H := 0.62
+const GRACE := 0.55
+
+var manifest: Manifest
+var items: Array[RigidBody3D] = []
+var truck: Truck
+var counting := false
+
+var _away := PackedFloat32Array()
+
+
+## Ten cheese wheels in leaning stacks and four churns behind them.
+static func plan() -> Array:
+	var y := Truck.BED.position.y
+	var load_ := []
+	for stack: Array in [[0.32, -0.42, 3], [0.32, 0.42, 3], [-0.36, -0.46, 2], [-0.36, 0.38, 2]]:
+		for k: int in stack[2]:
+			load_.append(["cheese", Vector3(stack[0] + 0.015 * k, y + WHEEL_H * (k + 0.5) + 0.004 * k, stack[1])])
+	for at: Array in [[-1.0, -0.5], [-1.02, 0.42], [-1.5, -0.3], [-1.52, 0.5]]:
+		load_.append(["churn", Vector3(at[0], y + CHURN_H * 0.5 + 0.005, at[1])])
+	return load_
+
+
+func stow(truck_: Truck, make_view: Callable) -> void:
+	truck = truck_
+	for entry: Array in plan():
+		var body := RigidBody3D.new()
+		var cheese: bool = entry[0] == "cheese"
+		var shape := CylinderShape3D.new()
+		shape.radius = WHEEL_R if cheese else CHURN_R
+		shape.height = WHEEL_H if cheese else CHURN_H
+		shape.margin = 0.012
+		var holder := CollisionShape3D.new()
+		holder.shape = shape
+		body.add_child(holder)
+		body.mass = 38.0 if cheese else 30.0
+		body.collision_layer = 4
+		body.collision_mask = 1 | 2 | 4
+		body.continuous_cd = true
+		body.physics_material_override = PhysicsMaterial.new()
+		body.physics_material_override.friction = 0.7 if cheese else 0.5
+		body.physics_material_override.bounce = 0.12
+		body.angular_damp = 0.3
+		body.contact_monitor = true
+		body.max_contacts_reported = 2
+		body.set_meta("kind", entry[0])
+		var view: Node3D = make_view.call(entry[0], items.size())
+		if view:
+			body.add_child(view)
+		add_child(body)
+		body.global_transform = truck.global_transform * Transform3D(Basis(Vector3.UP, items.size() * 1.3), entry[1])
+		items.append(body)
+	manifest = Manifest.new(items.size())
+	_away.resize(items.size())
+
+
+func _physics_process(dt: float) -> void:
+	if not counting:
+		return
+	var home := truck.global_transform.affine_inverse()
+	# A little room above the rails, since a bouncing load may still come back down.
+	var room := Truck.BED.grow(0.12)
+	room.size.y += 1.4
+	for i in items.size():
+		var body := items[i]
+		if _away[i] < 0.0:
+			if body.global_position.x < truck.global_position.x - 90.0:
+				body.freeze = true
+			continue
+		_away[i] = 0.0 if room.has_point(home * body.global_position) else _away[i] + dt
+		if _away[i] > GRACE:
+			_away[i] = -1.0
+			manifest.drop(i)
+			dropped.emit(i, body)

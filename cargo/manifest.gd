@@ -1,0 +1,42 @@
+class_name Manifest
+extends RefCounted
+## What left the dairy, what fell off, and what the delivery is worth.
+
+enum Medal {NONE, BRONZE, SILVER, GOLD}
+
+const EACH := 100
+const PER_SECOND := 5
+
+var total: int
+var _gone := {}
+
+
+func _init(count: int) -> void:
+	total = count
+
+
+func drop(item: int) -> void:
+	_gone[item] = true
+
+
+func lost() -> int:
+	return _gone.size()
+
+
+func aboard() -> int:
+	return total - _gone.size()
+
+
+func medal(seconds: float, par: float) -> Medal:
+	var share := aboard() / float(total)
+	if share >= 0.9 and seconds <= par:
+		return Medal.GOLD
+	if share >= 0.7:
+		return Medal.SILVER
+	if share >= 0.34:
+		return Medal.BRONZE
+	return Medal.NONE
+
+
+func score(seconds: float, par: float) -> int:
+	return aboard() * EACH + int(maxf(par - seconds, 0.0)) * PER_SECOND
