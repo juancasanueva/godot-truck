@@ -4,17 +4,33 @@ extends RefCounted
 ## A haul is a list of sections. Each one starts and ends level, so any order joins smoothly.
 
 const STEP := 0.1
+const ICE_GRIP := 0.30
+## How far ahead of a danger its sign stands.
+const WARNING := 16.0
 
 var length := 0.0
 ## Spans crossed by a bridge, as (from, to).
 var gaps: Array[Vector2] = []
+## Where the deck of a bridge is missing.
+var holes: Array[Vector2] = []
+var ice: Array[Vector2] = []
+## Where a log lies across the road.
+var logs := PackedFloat32Array()
+## What a driver should be told about, as {kind, at, sign}.
+var dangers: Array[Dictionary] = []
 
 var _road := PackedFloat32Array()
 var _bed := PackedFloat32Array()
 var _soft := PackedFloat32Array()
+var _grip := 1.0
 
 
-func _init(sections: Array, seed_: int, rough: float) -> void:
+static func of(haul: Dictionary) -> RouteProfile:
+	return RouteProfile.new(haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0))
+
+
+func _init(sections: Array, seed_: int, rough: float, grip_ := 1.0) -> void:
+	_grip = grip_
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_
 	noise.frequency = 0.16
@@ -29,14 +45,16 @@ func _init(sections: Array, seed_: int, rough: float) -> void:
 	var i := 0
 	for s: Dictionary in sections:
 		var to: float = from + s.len
-		if s.kind == "gap":
+		var bridge: bool = s.kind == "gap" or s.kind == "jump"
+		if bridge:
 			gaps.append(Vector2(from, to))
+		_note(s, from)
 		while i < count and i * STEP <= to + 0.0001:
 			var x := i * STEP
 			var t := clampf((x - from) / s.len, 0.0, 1.0)
 			var grit := noise.get_noise_1d(x) * rough * smoothstep(14.0, 24.0, x) * smoothstep(0.0, 18.0, length - x)
 			var y := base + _shape(s, t)
-			if s.kind == "gap":
+			if bridge:
 				_road[i] = y
 				_bed[i] = y - s.depth * smoothstep(0.0, 0.3, t) * smoothstep(0.0, 0.3, 1.0 - t)
 			else:
@@ -48,14 +66,50 @@ func _init(sections: Array, seed_: int, rough: float) -> void:
 	_soften()
 
 
+## Remembers the dangers of a section, and which of them deserve a sign.
+func _note(s: Dictionary, from: float) -> void:
+	var kind: String = s.kind
+	var at := from
+	match kind:
+		"jump":
+			holes.append(Vector2(from + _brink(s), from + _brink(s) + s.hole))
+			at = holes[-1].x
+		"ice":
+			ice.append(Vector2(from, from + s.len))
+		"logs":
+			for i: int in s.n:
+				logs.append(from + s.len * (i + 0.5) / s.n)
+		"gap":
+			if not s.has("sag"):
+				return
+			kind = "sag"
+		_:
+			return
+	dangers.append({"kind": kind, "at": at, "sign": maxf(at - WARNING - (_brink(s) * 0.5 if kind == "jump" else 0.0), 4.0)})
+
+
+## Metres from the start of a broken bridge to its hole.
+static func _brink(s: Dictionary) -> float:
+	return (s.len - s.hole) * 0.5
+
+
 static func _ease(t: float) -> float:
 	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 
 
 static func _shape(s: Dictionary, t: float) -> float:
 	match s.kind:
-		"run", "gap":
+		"run", "logs", "ice":
 			return s.get("rise", 0.0) * _ease(t)
+		"gap":
+			return s.get("rise", 0.0) * _ease(t) - s.get("sag", 0.0) * 0.5 * (1.0 - cos(TAU * t))
+		"jump":
+			# The near half bends up to a lip, the far half lies level.
+			var x: float = t * s.len
+			var brink := _brink(s)
+			if x <= brink:
+				return s.lip * pow(x / brink, 2.0)
+			return lerpf(s.lip, s.get("rise", 0.0), clampf((x - brink) / s.hole, 0.0, 1.0))
 		"whoops":
 			# Even bumps, faded in and out by a slight taper.
 			return s.amp * 0.5 * (1.0 - cos(TAU * s.n * t)) + s.get("rise", 0.0) * _ease(t)
@@ -106,6 +160,22 @@ func bed(x: float) -> float:
 
 func soft(x: float) -> float:
 	return _at(_soft, x)
+
+
+## How much hold the surface gives, where 1 is dry gravel.
+func grip(x: float) -> float:
+	var hold := _grip
+	for run in ice:
+		hold = lerpf(hold, ICE_GRIP, smoothstep(run.x, run.x + 2.0, x) * smoothstep(run.y, run.y - 2.0, x))
+	return hold
+
+
+## Whether the deck is missing here.
+func broken(x: float) -> bool:
+	for hole in holes:
+		if x > hole.x and x < hole.y:
+			return true
+	return false
 
 
 func slope(x: float) -> float:

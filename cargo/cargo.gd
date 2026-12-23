@@ -18,21 +18,43 @@ var counting := false
 var _away := PackedFloat32Array()
 
 
-## Ten cheese wheels in leaning stacks and four churns behind them.
-static func plan() -> Array:
+## What can be loaded: cheese stacks as (x, z, how many), and churns as (x, z).
+const LOADS := {
+	# Ten wheels in leaning stacks and four churns behind them.
+	"dairy": {"cheese": [[0.30, -0.42, 3], [0.30, 0.42, 3], [-0.40, -0.44, 2], [-0.40, 0.40, 2]],
+		"churn": [[-1.02, -0.5], [-1.04, 0.42], [-1.52, -0.3], [-1.54, 0.5]]},
+	# Churns only: tall, light and quick to topple.
+	"churns": {"cheese": [], "churn": [[0.36, -0.62], [0.34, 0.0], [0.36, 0.62], [-0.16, -0.60], [-0.18, 0.02], [-0.16, 0.62],
+		[-0.68, -0.62], [-0.70, 0.0], [-0.68, 0.60], [-1.20, -0.60], [-1.22, 0.02], [-1.20, 0.62]]},
+	# Market day: every stack stands well above the sides.
+	"market": {"cheese": [[0.30, -0.42, 4], [0.30, 0.42, 4], [-0.40, -0.44, 3], [-0.40, 0.40, 3]],
+		"churn": [[-1.02, -0.5], [-1.04, 0.42]]},
+}
+
+
+static func radius(kind: String) -> float:
+	return WHEEL_R if kind == "cheese" else CHURN_R
+
+
+static func tall(kind: String) -> float:
+	return WHEEL_H if kind == "cheese" else CHURN_H
+
+
+## Every piece of a load as (kind, middle), in the truck's own space.
+static func plan(kind := "dairy") -> Array:
 	var y := Truck.BED.position.y
 	var load_ := []
-	for stack: Array in [[0.30, -0.42, 3], [0.30, 0.42, 3], [-0.40, -0.44, 2], [-0.40, 0.40, 2]]:
+	for stack: Array in LOADS[kind].cheese:
 		for k: int in stack[2]:
 			load_.append(["cheese", Vector3(stack[0] + 0.015 * k, y + WHEEL_H * (k + 0.5) + 0.004 * k, stack[1])])
-	for at: Array in [[-1.02, -0.5], [-1.04, 0.42], [-1.52, -0.3], [-1.54, 0.5]]:
+	for at: Array in LOADS[kind].churn:
 		load_.append(["churn", Vector3(at[0], y + CHURN_H * 0.5 + 0.005, at[1])])
 	return load_
 
 
-func stow(truck_: Truck, make_view: Callable) -> void:
+func stow(truck_: Truck, make_view: Callable, kind := "dairy") -> void:
 	truck = truck_
-	for entry: Array in plan():
+	for entry: Array in plan(kind):
 		var body := RigidBody3D.new()
 		var cheese: bool = entry[0] == "cheese"
 		var shape := CylinderShape3D.new()

@@ -33,8 +33,10 @@ func _init() -> void:
 	t.near(p.height(-30.0), 0.0, 0.001, "flat before the start")
 	t.near(p.height(400.0), p.height(136.0), 0.001, "flat after the end")
 
+	_dangers(t)
+
 	for haul: Dictionary in Hauls.ALL:
-		var road := RouteProfile.new(haul.sections, haul.seed, haul.rough)
+		var road := RouteProfile.of(haul)
 		t.that(road.length > 350.0, haul.name + " is long enough")
 		t.near(road.height(8.0), 0.0, 0.05, haul.name + " starts on a flat yard")
 		x = 0.0
@@ -47,3 +49,39 @@ func _init() -> void:
 		t.that(steep < 1.75, "%s can be climbed, steepest %.2f m in 1.5 m" % [haul.name, steep])
 		t.that(sheer < 1.35, "%s has no cliffs, steepest %.2f m down in 1.5 m" % [haul.name, sheer])
 	t.finish(self)
+
+
+## Logs, sagging and broken bridges, and ice.
+func _dangers(t: Check) -> void:
+	var p := RouteProfile.new([
+		{"kind": "run", "len": 30.0, "rise": 0.0},
+		{"kind": "logs", "len": 20.0, "n": 5, "rise": 1.0},
+		{"kind": "gap", "len": 20.0, "depth": 5.0, "sag": 1.2},
+		{"kind": "jump", "len": 30.0, "hole": 4.0, "lip": 0.8, "depth": 6.0, "rise": -0.5},
+		{"kind": "ice", "len": 25.0, "rise": -2.0},
+		{"kind": "run", "len": 20.0, "rise": 0.0},
+	], 7, 0.0, 0.8)
+	t.that(p.logs.size() == 5, "every log is listed")
+	var inside := true
+	for x in p.logs:
+		inside = inside and x > 31.0 and x < 49.0
+	t.that(inside, "logs lie well inside their section")
+	t.near(p.height(50.0), 1.0, 0.01, "a road with logs can climb")
+	t.near(p.height(60.0), -0.2, 0.02, "a sagging bridge hangs lowest in the middle")
+	t.near(p.height(70.0), 1.0, 0.01, "a sagging bridge ends level")
+	t.that(p.holes.size() == 1, "a broken bridge has one hole")
+	t.near(p.holes[0].y - p.holes[0].x, 4.0, 0.001, "the hole is as wide as asked")
+	t.near(p.height(p.holes[0].x), 1.8, 0.03, "the deck rises to a lip before the hole")
+	t.near(p.height(p.holes[0].y + 0.1), 0.5, 0.03, "the far side is lower")
+	t.that(p.bed(85.0) < -4.0, "there is nothing under the hole")
+	t.that(p.gaps.size() == 2, "both bridges are listed as gaps")
+	t.near(p.grip(10.0), 0.8, 0.001, "the road has the grip of its season")
+	t.that(p.grip(112.0) < 0.35, "ice is slippery")
+	t.near(p.grip(140.0), 0.8, 0.001, "ice ends")
+	t.near(p.height(125.0), -1.5, 0.01, "ice can slope")
+	var told := p.dangers.map(func(d: Dictionary) -> String: return d.kind)
+	t.that(told == ["logs", "sag", "jump", "ice"], "every danger is announced, got %s" % [told])
+	var early := true
+	for d: Dictionary in p.dangers:
+		early = early and d.at - d.sign >= 10.0
+	t.that(early, "the sign stands well before the danger")

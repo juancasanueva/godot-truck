@@ -28,7 +28,11 @@ var _furthest := 0.0
 
 func build(index_: int, quality: int) -> void:
 	index = index_
-	info = Hauls.ALL[index]
+	build_from(Hauls.ALL[index], quality)
+
+
+func build_from(info_: Dictionary, quality: int) -> void:
+	info = info_
 	world = World.new()
 	add_child(world)
 	world.build(info, quality)
@@ -56,6 +60,7 @@ func reset() -> void:
 	_tipped = 0.0
 	truck = Truck.new()
 	add_child(truck)
+	truck.road = world.road
 	truck.hold(Vector3(START_X, world.road.height(START_X) + 0.05, 0.0))
 	_furthest = START_X
 	view = TruckView.new()
@@ -68,7 +73,7 @@ func reset() -> void:
 	truck.landed.connect(eye.jolt)
 	cargo = Cargo.new()
 	add_child(cargo)
-	cargo.stow(truck, _freight)
+	cargo.stow(truck, _freight, info.get("load", "dairy"))
 	cargo.dropped.connect(func(item: int, _body: RigidBody3D) -> void: spilled.emit(item))
 	eye.truck = truck
 	eye.snap()
@@ -115,8 +120,8 @@ func _physics_process(dt: float) -> void:
 		_finish(false, "Nothing left to deliver")
 	elif _tipped > 1.6:
 		_finish(false, "Wheels up")
-	elif truck.global_position.y < world.road.bed(x) - 6.0:
-		_finish(false, "Off the road")
+	elif truck.global_position.y < world.road.height(x) - 2.0:
+		_finish(false, "Through the bridge")
 
 
 func _finish(delivered: bool, why: String) -> void:

@@ -28,6 +28,8 @@ const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
 var pedal := 0.0
 var lean := 0.0
 var parked := true
+## Tells how much hold the ground gives; without it everything is dry gravel.
+var road: RouteProfile
 var drive := Drivetrain.new()
 var wheels: Array[Dictionary] = []
 var speed := 0.0
@@ -172,10 +174,11 @@ func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque:
 	var locked: bool = w.spin == 0.0 and brake > 200.0
 	var give := 0.0 if locked else RADIUS * RADIUS / WHEEL_INERTIA
 	var pull: float = slip / (dt * (give + 4.0 / mass))
-	pull = clampf(pull, -GRIP * push, GRIP * push)
+	var hold := GRIP * push * (road.grip(w.point.x) if road else 1.0)
+	pull = clampf(pull, -hold, hold)
 	if locked:
 		# The brake holds the wheel for as long as it is stronger than the ground.
-		pull = clampf(pull, -brake / RADIUS, brake / RADIUS)
+		pull = clampf(pull, -minf(brake / RADIUS, hold), minf(brake / RADIUS, hold))
 	else:
 		w.spin -= pull * RADIUS / WHEEL_INERTIA * dt
 	w.slip = slip

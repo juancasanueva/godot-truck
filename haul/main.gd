@@ -131,7 +131,7 @@ func _menu() -> void:
 	var signs: Array[Sign] = []
 	for i in Hauls.ALL.size():
 		var h: Dictionary = Hauls.ALL[i]
-		var s := _sign(h.name, h.place, "%d m" % int(RouteProfile.new(h.sections, h.seed, h.rough).length), 500, _go.bind(i))
+		var s := _sign(h.name, h.place, "%d m" % int(RouteProfile.of(h).length), 500, _go.bind(i))
 		s.medal = saved.get_value(h.name, "medal", 0)
 		signs.append(s)
 	signs.append(_sign("Picture: " + QUALITIES[quality], "", "", 290, _change_quality))

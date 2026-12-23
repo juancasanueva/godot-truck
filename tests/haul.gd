@@ -62,7 +62,49 @@ func _run() -> void:
 			break
 		await physics_frame
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
+	haul.queue_free()
+	await _fall()
+	_loads()
 	_t.finish(self)
+
+
+## Missing the far side of a broken bridge ends the haul, and says why.
+func _fall() -> void:
+	var road := [{"kind": "run", "len": 40.0, "rise": 0.0}, {"kind": "jump", "len": 30.0, "hole": 6.0, "lip": 0.4, "depth": 7.0, "rise": -0.4},
+		{"kind": "run", "len": 60.0, "rise": 0.0}]
+	var haul := Haul.new()
+	root.add_child(haul)
+	haul.build_from({"name": "Test", "place": "", "seed": 3, "rough": 0.0, "par": 30.0, "look": "pasture", "sections": road}, 0)
+	haul.ended.connect(func(delivered: bool, why: String) -> void: _said.append([delivered, why]))
+	_again(haul)
+	haul.steer(0.35, 0.0)
+	for i in 3000:
+		if _said.size() > 0:
+			break
+		if haul.truck.speed > 2.5:
+			haul.steer(0.0, 0.0)
+		elif haul.truck.speed < 2.0:
+			haul.steer(0.35, 0.0)
+		await physics_frame
+	_t.that(_said == [[false, "Through the bridge"]], "a slow truck falls through the hole, got %s" % [_said])
+	haul.queue_free()
+
+
+func _loads() -> void:
+	for kind: String in Cargo.LOADS:
+		var pieces := Cargo.plan(kind)
+		_t.that(pieces.size() >= 12, "%s is a full load" % kind)
+		var clear := true
+		for i in pieces.size():
+			var at: Vector3 = pieces[i][1]
+			var r := Cargo.radius(pieces[i][0])
+			clear = clear and at.x + r < Truck.BED.end.x and at.x - r > Truck.BED.position.x and absf(at.z) + r < Truck.BED.end.z
+			for j in i:
+				var gap: Vector3 = pieces[i][1] - pieces[j][1]
+				var wide: float = Cargo.radius(pieces[i][0]) + Cargo.radius(pieces[j][0])
+				var tall: float = (Cargo.tall(pieces[i][0]) + Cargo.tall(pieces[j][0])) * 0.5
+				clear = clear and (Vector2(gap.x, gap.z).length() >= wide or absf(gap.y) >= tall)
+		_t.that(clear, "%s fits in the bed without overlaps" % kind)
 
 
 func _again(haul: Haul) -> void:

@@ -13,7 +13,7 @@ var planting: Planting
 func build(haul: Dictionary, quality: int) -> void:
 	look = Looks.ALL[haul.look].duplicate()
 	look.look_name = haul.look
-	road = RouteProfile.new(haul.sections, haul.seed, haul.rough)
+	road = RouteProfile.of(haul)
 	ground = RouteGround.new(road, haul.seed, haul.look)
 	_light(quality)
 	var massif := Massif.new(road)
