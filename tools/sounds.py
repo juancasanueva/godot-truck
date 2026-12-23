@@ -130,6 +130,17 @@ def chirp(kind):
     return np.concatenate(out)
 
 
+def owl():
+    """A tawny owl: one long note, a pause, and a trembling answer."""
+    out = []
+    for seconds, tremble, rest in ((.75, 0, 1.5), (.18, 0, .28), (1.5, 1, .1)):
+        t = np.arange(int(seconds * RATE)) / RATE
+        f = 415 + 28 * np.sin(np.pi * t / seconds)
+        tone = np.sin(2 * np.pi * np.cumsum(f) / RATE) + .12 * np.sin(4 * np.pi * np.cumsum(f) / RATE)
+        out += [tone * np.sin(np.pi * t / seconds) ** .8 * (1 - .45 * tremble * (.5 + .5 * np.sin(2 * np.pi * 9 * t))), np.zeros(int(rest * RATE))]
+    return np.concatenate(out)
+
+
 def scatter(bed, sound, at, level, side):
     n = len(bed)
     i = (int(at * n) + np.arange(len(sound))) % n
@@ -139,7 +150,7 @@ def scatter(bed, sound, at, level, side):
 
 def ambience(kind):
     seconds = 16.
-    wind = {'pasture': (140, 620, 5, .4), 'forest': (220, 1100, 4, .5), 'scree': (90, 420, 6, .75)}[kind]
+    wind = {'pasture': (140, 620, 5, .4), 'forest': (220, 1100, 4, .5), 'scree': (90, 420, 6, .75), 'night': (110, 480, 4, .35), 'winter': (120, 560, 7, .9)}[kind]
     a, b = air(seconds, *wind), air(seconds, *wind)
     bed = np.stack([a + .5 * b, b + .5 * a], 1)
     bed = bed / bed.std() * .05
@@ -156,6 +167,22 @@ def ambience(kind):
     elif kind == 'forest':
         for k in range(11):
             scatter(bed, hall(chirp(rng.integers(3)), 1.8, .8, 5000), rng.random(), .02 + .045 * rng.random(), rng.uniform(-.9, .9))
+    elif kind == 'night':
+        for at, side in ((.12, -.6), (.58, .5)):
+            scatter(bed, hall(owl(), 2.6, 1.1, 1800), at, .05, side)
+        # Two choirs of crickets, a little out of step with each other.
+        t = np.arange(len(bed)) / RATE
+        for f, beat, swell, side in ((4312, 22, 2, -.4), (3875, 17, 3.2, .5)):
+            hum = np.sin(2 * np.pi * f * t) * np.clip(np.sin(2 * np.pi * beat * t), 0, 1) ** 2 * (.55 + .45 * np.sin(2 * np.pi * t * round(16 / swell) / 16))
+            bed += hum[:, None] * .010 * np.array([1 - side, 1 + side])
+    elif kind == 'winter':
+        # Wind that whistles over the snow as it rises.
+        t = np.arange(len(bed)) / len(bed)
+        for f, k, side in ((410, 2, -.3), (655, 3, .4)):
+            gust = np.clip(np.sin(2 * np.pi * (k * t + rng.random())), 0, 1) ** 2
+            whistle = shape(rng.standard_normal(len(bed)), band(f * .94, f * 1.06, 6))
+            bed += (whistle / whistle.std() * gust)[:, None] * .016 * np.array([1 - side, 1 + side])
+        scatter(bed, hall(bell(377.), 2.6, 1.2, 1300), .7, .005, .5)
     else:
         for k in range(3):
             scatter(bed, hall(bell(377.), 2.6, 1.2, 1600), rng.random(), .008, rng.uniform(-.8, .8))
@@ -207,5 +234,5 @@ save('bell', hall(bell(536., 2.2), 1.2, .3), .6)
 save('delivered', hall(np.concatenate([alphorn([(6, .5), (8, .5), (10, 1), (8, .5), (10, .5), (12, 1.5), (0, .25), (11, .5), (10, .5), (9, .75), (8, 2)], .36), np.zeros(RATE // 2)]), 2.6, .55, 1800), .75)
 save('lost', hall(alphorn([(8, .75), (6, .75), (5, .5), (4, 2.2)], .42), 2.4, .55, 1500), .7)
 save('call', np.roll(hall(np.concatenate([np.zeros(RATE), alphorn([(6, 1), (8, 1.5), (9, .5), (10, 2), (0, 1), (10, .5), (11, .5), (10, .5), (9, .5), (8, 1.5), (6, 2.5)], .62), np.zeros(6 * RATE)]), 4., .9, 1500), 0), .5)
-for kind in ('pasture', 'forest', 'scree'):
+for kind in ('pasture', 'forest', 'scree', 'night', 'winter'):
     save('air_' + kind, ambience(kind), .6, 4)

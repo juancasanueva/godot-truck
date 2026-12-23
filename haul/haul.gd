@@ -65,7 +65,7 @@ func reset() -> void:
 	_furthest = START_X
 	view = TruckView.new()
 	truck.add_child(view)
-	view.dress(truck, info.look != "pasture")
+	view.dress(truck, world.look)
 	var dust := Dust.new()
 	add_child(dust)
 	dust.raise(truck, world.look.dust, world.look.wet)

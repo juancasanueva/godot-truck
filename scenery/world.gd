@@ -8,11 +8,11 @@ var look: Dictionary
 var sun: DirectionalLight3D
 var env: Environment
 var planting: Planting
+var snowfall: Snowfall
 
 
 func build(haul: Dictionary, quality: int) -> void:
-	look = Looks.ALL[haul.look].duplicate()
-	look.look_name = haul.look
+	look = Looks.of(haul)
 	road = RouteProfile.of(haul)
 	ground = RouteGround.new(road, haul.seed, haul.look)
 	_light(quality)
@@ -26,12 +26,17 @@ func build(haul: Dictionary, quality: int) -> void:
 	planting = Planting.new()
 	add_child(planting)
 	planting.far_material = Materials.shader("res://scenery/trees/far.gdshader", {
-		"color": load("res://scenery/trees/far_color.webp"), "bump": load("res://scenery/trees/far_normal.webp"), "tint": look.tree_tint})
+		"color": load("res://scenery/trees/far_color.webp"), "bump": load("res://scenery/trees/far_normal.webp"), "tint": look.tree_tint, "snow": look.snowed})
 	_dress_trees()
 	planting.build(ground, massif, look, [0.45, 0.75, 1.0][quality])
 	Bridge.span_all(self, road, timber)
 	_poles()
+	_signs()
 	_gantry()
+	if look.snowfall > 0.0:
+		snowfall = Snowfall.new()
+		add_child(snowfall)
+		snowfall.begin(look.snowfall, quality)
 
 
 func _light(quality: int) -> void:
@@ -60,7 +65,8 @@ func _light(quality: int) -> void:
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky.sky_material = Materials.shader("res://scenery/sky/sky.gdshader", {
-		"picture": load(look.sky), "sun_at": look.sun_at, "energy": look.sky_energy, "haze": look.haze, "haze_energy": look.haze_energy, "haze_height": look.haze_height, "land": look.land})
+		"picture": load(look.sky), "sun_at": look.sun_at, "energy": look.sky_energy, "haze": look.haze, "haze_energy": look.haze_energy, "haze_height": look.haze_height, "land": look.land, "disc": look.disc,
+		"tint": look.sky_tint, "stars": 1.0 if look.dark and not look.veiled else 0.0, "moon": Looks.moon_direction(look), "moon_size": look.moon_size})
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = look.ambient
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -105,6 +111,10 @@ func _soil() -> ShaderMaterial:
 	var at := "res://scenery/ground/%s_%s.webp"
 	var values := {"noise": Materials.noise(), "trail_tint": look.trail_tint, "soil_tint": look.soil_tint, "soil_tint_dry": look.soil_dry,
 		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet}
+	var runs := PackedVector2Array(road.ice)
+	values.ice_count = runs.size()
+	runs.resize(16)
+	values.ice = runs
 	for layer: Array in [["trail", "trail"], ["soil", look.soil], ["rock", "rock"], ["over", look.over], ["snow", "snow"]]:
 		values[layer[0] + "_color"] = load(at % [layer[1], "color"])
 		values[layer[0] + "_detail"] = load(at % [layer[1], "detail"])
@@ -113,7 +123,7 @@ func _soil() -> ShaderMaterial:
 
 func _dress_trees() -> void:
 	var needles := Materials.shader("res://scenery/trees/foliage.gdshader", {
-		"color": load("res://scenery/trees/boughs_color.webp"), "bump": load("res://scenery/trees/boughs_normal.webp"), "tint": look.tree_tint})
+		"color": load("res://scenery/trees/boughs_color.webp"), "bump": load("res://scenery/trees/boughs_normal.webp"), "tint": look.tree_tint, "snow": look.snowed})
 	var bark := Materials.scan("res://scenery/trees/bark", Color(0.92, 0.86, 0.82))
 	var models := Materials.meshes("res://scenery/trees/trees.glb")
 	for name: String in models:
@@ -122,11 +132,12 @@ func _dress_trees() -> void:
 			mesh.surface_set_material(i, needles if mesh.surface_get_primitive_type(i) == Mesh.PRIMITIVE_TRIANGLES and i == 1 else bark)
 
 
-static func timber(kind: String) -> Node3D:
+func timber(kind: String) -> Node3D:
 	var node := MeshInstance3D.new()
 	var name := kind.capitalize()
-	node.mesh = Materials.meshes("res://scenery/timber.glb")[name]
-	node.material_override = Materials.skin("res://scenery/skin/" + name)
+	var stock := Materials.meshes("res://scenery/timber.glb")
+	node.mesh = stock[name] if stock.has(name) else Materials.meshes("res://scenery/dangers.glb")[name]
+	node.material_override = Materials.frosted("res://scenery/skin/" + name, Color.WHITE, 1.0 if name == "Plank" else 0.0) if look.snowed > 0.0 else Materials.skin("res://scenery/skin/" + name)
 	return node
 
 
@@ -142,6 +153,31 @@ func _poles() -> void:
 		x += 21.0
 
 
+## Warning signs stand beyond the road, turned between the driver and the eye.
+func _signs() -> void:
+	for danger in road.dangers:
+		var x: float = danger.sign
+		var board := timber(String(danger.kind).trim_suffix("s") + "sign")
+		board.position = Vector3(x, ground.height(x, -2.9), -2.9)
+		board.rotation = Vector3(sin(x * 3.0) * 0.03, 0.9, cos(x * 5.0) * 0.03)
+		board.set_meta("danger", danger.kind)
+		add_child(board)
+		if danger.speed > 0:
+			board.add_child(timber("speedplate"))
+			var number := MeshInstance3D.new()
+			var text := TextMesh.new()
+			text.font = Ink.bold
+			text.text = str(danger.speed)
+			text.font_size = 40
+			text.pixel_size = 0.0055
+			text.depth = 0.004
+			number.mesh = text
+			number.material_override = Materials.enamel()
+			number.position = Vector3(-0.052, 1.42, 0.0)
+			number.rotation.y = -PI / 2.0
+			board.add_child(number)
+
+
 func _gantry() -> void:
 	var gate := timber("gantry")
 	var x := road.length - 26.0
@@ -152,3 +188,5 @@ func _gantry() -> void:
 func follow(truck: Truck) -> void:
 	var at := truck.global_position
 	planting.grass.set_shader_parameter("truck", Vector4(at.x, at.y, at.z, truck.linear_velocity.x))
+	if snowfall:
+		snowfall.follow(at)

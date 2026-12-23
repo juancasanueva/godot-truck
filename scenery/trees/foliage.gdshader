@@ -6,6 +6,7 @@ uniform sampler2D color : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D bump : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint = vec3(1.0);
 uniform float sway = 1.0;
+uniform float snow = 0.0;
 
 varying vec3 shade;
 
@@ -32,9 +33,13 @@ void fragment() {
 	float light = dot(c.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 leaf = mix(vec3(light), c.rgb, 0.80) * smoothstep(-0.02, 0.20, light) * tint * mix(vec3(0.84, 0.98, 0.94), vec3(1.16, 1.08, 0.84), shade.b);
 	ALBEDO = leaf * (0.36 + 0.92 * shade.g);
+	// Snow lies on the upper, open side of the boughs.
+	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float lie = snow * smoothstep(0.66, 1.04, shade.g * 0.75 + abs(up.y) * 0.45 + (n.g - 0.5) * 0.5 + (light - 0.12) * 0.8);
+	ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.91), lie * 0.92);
 	AO = shade.g;
 	AO_LIGHT_AFFECT = 0.55;
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.25;
-	BACKLIGHT = leaf * vec3(0.55, 0.60, 0.35) * shade.g;
+	BACKLIGHT = leaf * vec3(0.55, 0.60, 0.35) * shade.g * (1.0 - lie);
 }

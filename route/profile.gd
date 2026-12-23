@@ -14,9 +14,9 @@ var gaps: Array[Vector2] = []
 ## Where the deck of a bridge is missing.
 var holes: Array[Vector2] = []
 var ice: Array[Vector2] = []
-## Where a log lies across the road.
-var logs := PackedFloat32Array()
-## What a driver should be told about, as {kind, at, sign}.
+## Where a log lies across the road, as (x, how far it stands above the ground).
+var logs := PackedVector2Array()
+## What a driver should be told about, as {kind, at, sign, and for a jump the least speed in km/h}.
 var dangers: Array[Dictionary] = []
 
 var _road := PackedFloat32Array()
@@ -70,22 +70,24 @@ func _init(sections: Array, seed_: int, rough: float, grip_ := 1.0) -> void:
 func _note(s: Dictionary, from: float) -> void:
 	var kind: String = s.kind
 	var at := from
+	var speed := 0
 	match kind:
 		"jump":
 			holes.append(Vector2(from + _brink(s), from + _brink(s) + s.hole))
 			at = holes[-1].x
+			speed = ceili(leap(holes[-1]) * 3.6 / 5.0) * 5
 		"ice":
 			ice.append(Vector2(from, from + s.len))
 		"logs":
 			for i: int in s.n:
-				logs.append(from + s.len * (i + 0.5) / s.n)
+				logs.append(Vector2(from + s.len * (i + 0.5) / s.n, s.get("up", 0.15)))
 		"gap":
 			if not s.has("sag"):
 				return
 			kind = "sag"
 		_:
 			return
-	dangers.append({"kind": kind, "at": at, "sign": maxf(at - WARNING - (_brink(s) * 0.5 if kind == "jump" else 0.0), 4.0)})
+	dangers.append({"kind": kind, "at": at, "speed": speed, "sign": maxf(at - WARNING - (_brink(s) * 0.5 if kind == "jump" else 0.0), 4.0)})
 
 
 ## Metres from the start of a broken bridge to its hole.
@@ -168,6 +170,11 @@ func grip(x: float) -> float:
 	for run in ice:
 		hold = lerpf(hold, ICE_GRIP, smoothstep(run.x, run.x + 2.0, x) * smoothstep(run.y, run.y - 2.0, x))
 	return hold
+
+
+## The speed that carries a truck over a hole with a little to spare, in metres per second.
+static func leap(hole: Vector2) -> float:
+	return 5.2 + 0.72 * (hole.y - hole.x)
 
 
 ## Whether the deck is missing here.

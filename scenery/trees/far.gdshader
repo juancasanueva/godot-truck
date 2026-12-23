@@ -5,6 +5,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_disab
 uniform sampler2D color : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D bump : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint = vec3(1.0);
+uniform float snow = 0.0;
 
 varying flat float hue;
 varying vec2 spot;
@@ -40,6 +41,8 @@ void fragment() {
 	vec3 leaf = mix(vec3(light), c.rgb, 0.80) * tint * mix(vec3(0.84, 0.98, 0.94), vec3(1.16, 1.08, 0.84), hue);
 	// Real trees shade themselves: more towards the ground.
 	ALBEDO = leaf * mix(0.46, 0.25, spot.y);
+	float lie = snow * smoothstep(0.54, 0.88, texture(bump, UV).g * 0.8 + light * 1.1 + (hue - 0.5) * 0.12);
+	ALBEDO = mix(ALBEDO, vec3(0.66, 0.72, 0.80) * mix(1.0, 0.7, spot.y), lie * 0.9);
 	ROUGHNESS = 0.9;
-	BACKLIGHT = leaf * 0.10;
+	BACKLIGHT = leaf * 0.10 * (1.0 - lie);
 }

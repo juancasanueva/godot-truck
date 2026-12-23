@@ -18,6 +18,11 @@ var grass: ShaderMaterial
 var density := 1.0
 var far_material: Material
 
+## Models and skins by file, gathered before the jobs start: they run on many threads, and loading is not safe there.
+var _models := {}
+var _skins := {}
+var _plant_kinds: Array = []
+var _rock_kinds: Array = []
 var _jobs: Array[Callable] = []
 var _results: Array = []
 
@@ -30,6 +35,7 @@ func build(ground_: RouteGround, massif_: Massif, look_: Dictionary, density_: f
 	grass = Materials.shader("res://scenery/plants/grass.gdshader", {
 		"low": look.low, "fresh": look.fresh, "dry": look.dry, "noise": Materials.noise()})
 	var tufts := Materials.meshes("res://scenery/plants/grass.glb")
+	_gather()
 	var from := -RouteTerrain.RUN_IN
 	var to := ground.road.length + RouteTerrain.RUN_IN * 2.0
 	var x := from
@@ -54,6 +60,26 @@ func build(ground_: RouteGround, massif_: Massif, look_: Dictionary, density_: f
 			_show(b)
 	_jobs.clear()
 	_results.clear()
+
+
+func _gather() -> void:
+	_plant_kinds = [["dandelion", "Dandelion", 3, 46.0 * look.flowers, 1.5, 7.0, 1.25, 0.0], ["periwinkle", "Periwinkle", 3, 60.0 * look.flowers, 1.9, 9.0, 1.1, 0.5],
+		["fern", "Fern", 4, 34.0 * look.ferns, 2.6, 16.0, 1.0, 0.0]]
+	for kind: Array in _plant_kinds:
+		_models[kind[0]] = Materials.meshes("res://scenery/plants/%s.glb" % kind[0])
+		_skins[kind[0]] = Materials.scan("res://scenery/plants/%s" % kind[0], Color(1.15, 1.2, 1.0), true)
+	_rock_kinds = [["grey", "Grey%d", 7, 5.0 * look.rocks, 0.35, 1.5, Color(1.32, 1.27, 1.18)], ["boulder", "Boulder", 1, 2.0 * look.rocks, 0.9, 2.6, Color(1.05, 1.08, 1.08)]]
+	if look.look_name == "forest" or look.look_name == "winter":
+		_rock_kinds.append(["stump", "Stump", 1, 4.0, 0.7, 1.15, Color(1.1, 1.05, 1.0)])
+	elif look.look_name == "scree":
+		_rock_kinds.append(["warm", "Warm%d", 6, 4.0, 0.4, 1.6, Color(1.15, 1.12, 1.08)])
+		_rock_kinds.append(["cliff", "Cliff", 1, 1.0, 1.0, 1.7, Color(1.1, 1.08, 1.04)])
+	for kind: Array in _rock_kinds:
+		var at := "res://scenery/rocks/" + String(kind[0])
+		_models[kind[0]] = Materials.meshes(at + ".glb")
+		_skins[kind[0]] = Materials.scan(at, kind[6]) if look.snowed == 0.0 else Materials.frosted(at, kind[6])
+	_skins.stones = Materials.scan("res://scenery/rocks/grey", Color(1.75, 1.62, 1.46) * look.trail_tint)
+	_models.trees = Materials.meshes("res://scenery/trees/trees.glb")
 
 
 func _show(b: Dictionary) -> void:
@@ -106,11 +132,17 @@ func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 		var z := side * off
 		var bare := ground.bare(x, z)
 		var patch := ground.patch(x, z) * 0.5 + 0.5
-		if ground.snow(x, z) > 0.25 or r.randf() < bare * 1.15 + maxf(0.42 - patch, 0.0) * 1.6 or ground.road.height(x) - ground.road.bed(x) > 0.8:
+		if look.snowed > 0.0:
+			# Only a few dead stalks reach through deep snow.
+			if off < 2.5 or patch < 0.46 or r.randf() > 0.16:
+				continue
+		elif ground.snow(x, z) > 0.25 or r.randf() < bare * 1.15 + maxf(0.42 - patch, 0.0) * 1.6 or ground.road.height(x) - ground.road.bed(x) > 0.8:
 			continue
 		var lie := RouteTerrain.lie(ground, x, z)
 		var y := lie.y
 		var lush := patch + r.randf_range(-0.2, 0.2) + clampf((off - 4.0) * 0.02, 0.0, 0.18)
+		if look.snowed > 0.0:
+			lush = r.randf_range(0.66, 0.9)
 		var kind := 0 if lush < 0.42 else (1 if lush < 0.56 else (2 if lush < 0.74 else 3))
 		var n := Vector3(-lie.x, 1.0, -lie.z).normalized()
 		if n.y < 0.74:
@@ -131,12 +163,11 @@ func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 ## Loose stones on the shoulders, small enough to drive past.
 func _stones(x0: float) -> Array:
 	var r := _luck(x0, 3)
-	var rocks := Materials.meshes("res://scenery/rocks/grey.glb")
-	var skin := Materials.scan("res://scenery/rocks/grey", Color(1.75, 1.62, 1.46) * look.trail_tint)
+	var rocks: Dictionary = _models.grey
 	var out := []
 	for k in 3:
 		var rows := PackedFloat32Array()
-		for i in int(150 * (0.6 + 0.5 * look.rocks)):
+		for i in int(150 * (0.6 + 0.5 * look.rocks) * (0.12 if look.snowed > 0.0 else 1.0)):
 			var x := x0 + r.randf() * STRETCH
 			var side := -1.0 if r.randf() < 0.55 else 1.0
 			var z := side * (0.2 + absf(r.randfn(1.75, 0.75)))
@@ -146,7 +177,7 @@ func _stones(x0: float) -> Array:
 				continue
 			_row(rows, Transform3D(Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * TAU).scaled_local(Vector3.ONE * size),
 				Vector3(x, RouteTerrain.lie(ground, x, z).y + size * 0.1, z)))
-		out.append({"mesh": rocks["Grey%d" % (k * 2)], "rows": rows, "material": skin, "box": _box(x0, 4.0), "end": 48.0, "lod": 0.03})
+		out.append({"mesh": rocks["Grey%d" % (k * 2)], "rows": rows, "material": _skins.stones, "box": _box(x0, 4.0), "end": 48.0, "lod": 0.03})
 	return out
 
 
@@ -164,10 +195,8 @@ func _box(x0: float, wide: float) -> AABB:
 func _plants(x0: float) -> Array:
 	var r := _luck(x0, 4)
 	var out := []
-	for kind: Array in [["dandelion", "Dandelion", 3, 46.0 * look.flowers, 1.5, 7.0, 1.25, 0.0], ["periwinkle", "Periwinkle", 3, 60.0 * look.flowers, 1.9, 9.0, 1.1, 0.5],
-			["fern", "Fern", 4, 34.0 * look.ferns, 2.6, 16.0, 1.0, 0.0]]:
-		var models := Materials.meshes("res://scenery/plants/%s.glb" % kind[0])
-		var skin := Materials.scan("res://scenery/plants/%s" % kind[0], Color(1.15, 1.2, 1.0), true)
+	for kind: Array in _plant_kinds:
+		var models: Dictionary = _models[kind[0]]
 		for k: int in kind[2]:
 			var rows := PackedFloat32Array()
 			var x := 0.0
@@ -183,22 +212,15 @@ func _plants(x0: float) -> Array:
 					continue
 				var size: float = kind[6] * r.randf_range(0.7, 1.25)
 				_row(rows, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled_local(Vector3.ONE * size), Vector3(px, RouteTerrain.lie(ground, px, pz).y, pz)))
-			out.append({"mesh": models["%s%d" % [kind[1], k]], "rows": rows, "material": skin, "box": _box(x0, 20.0), "end": 42.0, "lod": 0.4, "shadow": kind[0] == "fern"})
+			out.append({"mesh": models["%s%d" % [kind[1], k]], "rows": rows, "material": _skins[kind[0]], "box": _box(x0, 20.0), "end": 42.0, "lod": 0.4, "shadow": kind[0] == "fern"})
 	return out
 
 
 func _rocks(x0: float) -> Array:
 	var r := _luck(x0, 5)
 	var out := []
-	var kinds := [["grey", "Grey%d", 7, 5.0 * look.rocks, 0.35, 1.5, Color(1.32, 1.27, 1.18)], ["boulder", "Boulder", 1, 2.0 * look.rocks, 0.9, 2.6, Color(1.05, 1.08, 1.08)]]
-	if look.look_name == "forest":
-		kinds.append(["stump", "Stump", 1, 4.0, 0.7, 1.15, Color(1.1, 1.05, 1.0)])
-	elif look.look_name == "scree":
-		kinds.append(["warm", "Warm%d", 6, 4.0, 0.4, 1.6, Color(1.15, 1.12, 1.08)])
-		kinds.append(["cliff", "Cliff", 1, 1.0, 1.0, 1.7, Color(1.1, 1.08, 1.04)])
-	for kind: Array in kinds:
-		var models := Materials.meshes("res://scenery/rocks/%s.glb" % kind[0])
-		var skin := Materials.scan("res://scenery/rocks/" + kind[0], kind[6])
+	for kind: Array in _rock_kinds:
+		var models: Dictionary = _models[kind[0]]
 		for k: int in kind[2]:
 			var rows := PackedFloat32Array()
 			for i in int(ceilf(kind[3])):
@@ -214,7 +236,7 @@ func _rocks(x0: float) -> Array:
 				var n := ground.normal(x, z, 0.8) if kind[0] != "stump" else Vector3.UP
 				var basis := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, r.randf() * TAU)
 				_row(rows, Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.25), size)), Vector3(x, ground.height(x, z) - size * 0.13, z)))
-			out.append({"mesh": models[kind[1] % k if "%" in kind[1] else kind[1]], "rows": rows, "material": skin, "box": _box(x0, 28.0), "shadow": true, "end": 150.0, "lod": 0.7})
+			out.append({"mesh": models[kind[1] % k if "%" in kind[1] else kind[1]], "rows": rows, "material": _skins[kind[0]], "box": _box(x0, 28.0), "shadow": true, "end": 150.0, "lod": 0.7})
 	return out
 
 
@@ -261,7 +283,7 @@ func _trees(x0: float) -> Array:
 		_row(near_[TREES[kind]], Transform3D(basis, at))
 		_far(far, at, kind, size, r)
 	var out := []
-	var models := Materials.meshes("res://scenery/trees/trees.glb")
+	var models: Dictionary = _models.trees
 	for name: String in near_:
 		out.append({"mesh": models[name], "rows": near_[name], "box": _box(x0, DEEP), "shadow": true, "end": 80.0})
 	out.append({"mesh": _card(), "rows": far, "material": "far", "box": _box(x0, DEEP), "begin": 80.0})

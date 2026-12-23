@@ -1,6 +1,6 @@
 class_name Looks
 extends RefCounted
-## Weather, light and ground for each haul. Bearings are degrees from straight ahead of the side camera
+## Land, weather and light. Every landscape brings its own daylight; the hour of a haul replaces that light. Bearings are degrees from straight ahead of the side camera
 ## (away from it), clockwise: 90 is the way the truck drives.
 
 const ALL := {
@@ -37,10 +37,91 @@ const ALL := {
 		"grass": 0.42, "low": Color(0.19, 0.17, 0.07), "fresh": Color(0.38, 0.36, 0.15), "dry": Color(0.66, 0.52, 0.27), "dryness": 0.68,
 		"flowers": 0.15, "ferns": 0.0, "rocks": 2.2, "trees": 0.10, "tree_tint": Color(0.99, 1.14, 0.88), "snow_line": 320.0, "wet": 0.35, "snags": 1.0,
 	},
+	"winter": {
+		"land": Color(0.62, 0.66, 0.72), "scatter": 0.12, "dust": Color(0.88, 0.91, 0.96),
+		"sky": "res://scenery/sky/pasture.webp", "sun_at": 214.3 / 360.0, "sky_energy": 1.0,
+		"bearing": 112.0, "height": 24.0, "sun": Color(1.0, 0.90, 0.78), "sun_energy": 2.5,
+		"haze": Color(0.70, 0.79, 0.90), "haze_energy": 1.0, "haze_height": 0.10, "fog": 0.0002, "mist": 0.0014, "exposure": 0.86,
+		"ambient": 0.85,
+		"soil": "meadow", "over": "scree", "over_amount": Vector3(0.62, 0.80, 0.0),
+		"soil_tint": Color(0.66, 0.62, 0.50), "soil_dry": Color(0.86, 0.78, 0.60), "trail_tint": Color(0.66, 0.62, 0.58), "over_tint": Color(0.86, 0.90, 0.96),
+		"grass": 0.5, "low": Color(0.27, 0.22, 0.13), "fresh": Color(0.52, 0.45, 0.29), "dry": Color(0.80, 0.74, 0.60), "dryness": 0.7,
+		"flowers": 0.0, "ferns": 0.0, "rocks": 1.3, "trees": 0.7, "tree_tint": Color(0.90, 1.05, 0.95), "snow_line": -500.0, "wet": 0.5, "snags": 0.5,
+		"snowed": 1.0,
+	},
+}
+
+## Light by the hour. "day" and "evening" keep the light that belongs to the landscape.
+const HOURS := {
+	"day": {},
+	"evening": {"lamps": true},
+	"dawn": {
+		"sky": "res://scenery/sky/dawn.webp", "sun_at": 214.8 / 360.0, "sky_energy": 0.80,
+		"bearing": 58.0, "height": 9.0, "sun": Color(1.0, 0.72, 0.50), "sun_energy": 3.4,
+		"haze": Color(0.86, 0.72, 0.68), "haze_energy": 0.80, "haze_height": 0.12, "fog": 0.0010, "mist": 0.0095, "exposure": 1.12,
+		"ambient": 0.95, "lamps": true,
+	},
+	"dusk": {
+		"sky": "res://scenery/sky/dusk.webp", "sun_at": 217.7 / 360.0, "sky_energy": 0.62,
+		"bearing": 64.0, "height": 6.5, "sun": Color(1.0, 0.55, 0.32), "sun_energy": 3.0,
+		"haze": Color(0.58, 0.49, 0.58), "haze_energy": 0.52, "haze_height": 0.10, "fog": 0.0007, "mist": 0.0042, "exposure": 1.15,
+		"ambient": 1.0, "lamps": true,
+	},
+	"night": {
+		"sky": "res://scenery/sky/night.webp", "sun_at": 216.5 / 360.0, "sky_energy": 0.055, "disc": 0.0, "sky_tint": Vector3(0.55, 0.80, 1.25),
+		"moon_size": 0.019, "moon_bearing": 17.0, "moon_height": 10.5, "bearing": 122.0, "height": 48.0, "sun": Color(0.60, 0.74, 1.0), "sun_energy": 0.34,
+		"haze": Color(0.32, 0.44, 0.72), "haze_energy": 0.055, "haze_height": 0.12, "fog": 0.0004, "mist": 0.0055, "exposure": 1.45,
+		"ambient": 1.5, "lamps": true, "dark": true, "scatter": 0.0,
+	},
+}
+## Thick cloud with falling snow hides the sun and swallows the distance.
+const SNOWFALL := {
+	"sky": "res://scenery/sky/snow.webp", "sun_at": 222.1 / 360.0, "fog": 0.0032, "mist": 0.008, "haze_height": 0.5, "veiled": true,
 }
 
 
+## The landscape of a haul in the light of its hour.
+static func of(haul: Dictionary) -> Dictionary:
+	var look: Dictionary = ALL[haul.look].duplicate()
+	look.look_name = haul.look
+	look.merge({"snowed": 0.0, "lamps": false, "dark": false, "disc": 1.0, "sky_tint": Vector3.ONE, "moon_size": 0.0, "veiled": false, "snowfall": haul.get("snowfall", 0.0)})
+	look.merge(HOURS[haul.get("hour", "day")], true)
+	if look.snowfall > 0.0:
+		var energy: float = look.sky_energy
+		look.merge(SNOWFALL, true)
+		look.sky_energy = energy * (0.75 if look.dark else 0.9)
+		look.sun_energy *= 0.8 if look.dark else 0.35
+		look.ambient *= 1.35 if look.dark else 1.0
+		look.sun = look.sun.lerp(Color(0.80, 0.86, 1.0), 0.6)
+		look.haze = look.haze.lerp(Color(0.62, 0.70, 0.82), 0.5)
+		look.disc = 0.0
+		look.moon_size = 0.0
+	if look.snowed > 0.0 and not look.dark:
+		# White ground throws the light back.
+		look.exposure = minf(look.exposure, 0.95)
+	if look.dark and look.look_name == "forest":
+		# Under tall trees hardly any moonlight comes through.
+		look.ambient *= 1.35
+	return look
+
+
+## The background sound that belongs to a haul.
+static func air(haul: Dictionary) -> String:
+	if haul.look == "winter":
+		return "winter"
+	return "night" if haul.get("hour", "day") == "night" else haul.look
+
+
 static func sun_direction(look: Dictionary) -> Vector3:
-	var a := deg_to_rad(look.bearing)
-	var h := deg_to_rad(look.height)
+	return _towards(look.bearing, look.height)
+
+
+## The moon is painted where the player can see it; its light comes from beside the camera, so that the truck keeps its colours.
+static func moon_direction(look: Dictionary) -> Vector3:
+	return _towards(look.get("moon_bearing", look.bearing), look.get("moon_height", look.height))
+
+
+static func _towards(bearing: float, height: float) -> Vector3:
+	var a := deg_to_rad(bearing)
+	var h := deg_to_rad(height)
 	return Vector3(sin(a) * cos(h), sin(h), -cos(a) * cos(h))

@@ -17,7 +17,7 @@ var _lamps: Array[Light3D] = []
 var _glows := {}
 
 
-func dress(truck_: Truck, lights: bool) -> void:
+func dress(truck_: Truck, look: Dictionary) -> void:
 	truck = truck_
 	var models := Materials.meshes("res://truck/truck.glb")
 	for name: String in ["Cab", "Frame", "Bed", "Crew"]:
@@ -38,7 +38,7 @@ func dress(truck_: Truck, lights: bool) -> void:
 	glass.metallic_specular = 0.75
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_part(models["Glass"], glass, self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_lights(models["Lamps"], lights)
+	_lights(models["Lamps"], look.lamps, look.dark or look.veiled)
 	for w in truck.wheels:
 		var wheel := _part(models["Wheel"], Materials.skin("res://truck/skin/Wheel"), self)
 		_wheels.append(wheel)
@@ -55,7 +55,7 @@ func _part(mesh: Mesh, skin: Material, parent: Node3D) -> MeshInstance3D:
 	return node
 
 
-func _lights(mesh: Mesh, on: bool) -> void:
+func _lights(mesh: Mesh, on: bool, dark: bool) -> void:
 	var node := _part(mesh, null, self)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in mesh.get_surface_count():
@@ -83,13 +83,31 @@ func _lights(mesh: Mesh, on: bool) -> void:
 		beam.rotation = Vector3(0.0, -PI / 2.0, 0.0)
 		beam.rotate_object_local(Vector3.RIGHT, -0.06)
 		beam.light_color = Color(1.0, 0.86, 0.62)
-		beam.light_energy = 5.0
-		beam.spot_range = 24.0
-		beam.spot_angle = 24.0
-		beam.spot_attenuation = 1.2
-		beam.light_volumetric_fog_energy = 2.0
+		beam.light_energy = 14.0 if dark else 5.0
+		beam.spot_range = 46.0 if dark else 24.0
+		beam.spot_angle = 27.0 if dark else 24.0
+		beam.spot_attenuation = 0.9 if dark else 1.2
+		beam.light_volumetric_fog_energy = 1.6 if dark else 2.0
+		# One shadow is enough: the two beams nearly cover each other.
+		beam.shadow_enabled = dark and side > 0.0
+		beam.shadow_blur = 1.5
 		add_child(beam)
 		_lamps.append(beam)
+	if dark:
+		_small_lamps()
+
+
+## At night a lamp over the bed shows the load, and the tail lights redden the road.
+func _small_lamps() -> void:
+	for lamp: Array in [[Vector3(0.62, 2.62, 0.0), Color(1.0, 0.78, 0.50), 0.9, 4.2], [Vector3(-2.85, 0.95, 0.0), Color(1.0, 0.10, 0.05), 0.28, 3.2]]:
+		var glow := OmniLight3D.new()
+		glow.position = lamp[0]
+		glow.light_color = lamp[1]
+		glow.light_energy = lamp[2]
+		glow.omni_range = lamp[3]
+		glow.omni_attenuation = 1.3
+		glow.light_specular = 0.4
+		add_child(glow)
 
 
 func _physics_process(dt: float) -> void:

@@ -39,7 +39,7 @@ func follow(haul_: Haul) -> void:
 	haul = haul_
 	if _loops.has("air"):
 		_loops["air"].queue_free()
-	_loops["air"] = _player("res://sound/air_%s.ogg" % haul.info.look, true)
+	_loops["air"] = _player("res://sound/air_%s.ogg" % Looks.air(haul.info), true)
 	_quiet.resize(haul.cargo.items.size())
 	_quiet.fill(0.6)
 	for body in haul.cargo.items:

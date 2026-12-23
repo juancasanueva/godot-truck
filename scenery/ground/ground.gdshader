@@ -20,6 +20,9 @@ uniform vec3 over_tint = vec3(1.0);
 // How much scree or snow lies on the land: from, to, and whether it prefers flat ground.
 uniform vec3 over_amount = vec3(2.0, 3.0, 0.0);
 uniform float wet = 0.25;
+// Stretches of ice on the road, as from and to along x.
+uniform vec2 ice[16];
+uniform int ice_count = 0;
 
 varying vec3 place;
 varying vec3 facing;
@@ -94,8 +97,24 @@ void fragment() {
 		detail = mix(detail, texture(snow_detail, uv), cover);
 		glint = mix(glint, 0.5, cover);
 	}
+	float glaze = 0.0;
+	for (int i = 0; i < ice_count; i++) {
+		glaze = max(glaze, smoothstep(ice[i].x - 0.6, ice[i].x + 1.2, at.x + (mid.b - 0.5) * 3.0) * smoothstep(ice[i].y + 0.6, ice[i].y - 1.2, at.x + (mid.r - 0.5) * 3.0));
+	}
+	if (glaze > 0.004) {
+		// Clear dark ice from edge to edge, with snow blown across it and pale cracks inside.
+		glaze *= smoothstep(2.25, 1.75, abs(at.y) + (mid.g - 0.5) * 0.7);
+		float crack = smoothstep(0.035, 0.0, abs(texture(noise, at * vec2(0.09, 0.16)).g - 0.5)) * 0.5 + smoothstep(0.02, 0.0, abs(texture(noise, at * vec2(0.23, 0.31) + 0.4).r - 0.5)) * 0.35;
+		float drift = smoothstep(0.52, 0.70, texture(noise, at * vec2(0.05, 0.21) + 0.7).b);
+		vec3 deep = mix(vec3(0.16, 0.27, 0.33), vec3(0.33, 0.47, 0.53), wide.g) + crack * 0.22;
+		float clear = glaze * (1.0 - drift * 0.75);
+		color.rgb = mix(color.rgb, deep, clear);
+		detail = mix(detail, vec4(0.5, 0.5, 0.0, 1.0), clear);
+		glint = mix(glint, 0.85, clear);
+		glaze = clear;
+	}
 	ALBEDO = color.rgb;
-	ROUGHNESS = clamp(detail.b, 0.3, 1.0);
+	ROUGHNESS = mix(clamp(detail.b, 0.3, 1.0), 0.09, glaze);
 	SPECULAR = glint;
 	AO = detail.a;
 	AO_LIGHT_AFFECT = 0.4;

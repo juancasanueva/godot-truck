@@ -34,8 +34,8 @@ func height(x: float, z: float) -> float:
 	way += _fine.get_noise_2d(x, z) * (0.028 + 0.05 * smoothstep(1.2, HALF, a))
 	if a < HALF:
 		return way
-	# A loose berm, then the shoulder blends into the meadow.
-	way += 0.13 * exp(-pow((a - HALF - 0.35) / 0.33, 2.0)) * (0.6 + _mid.get_noise_2d(x * 3.0, z))
+	# A loose berm, or a bank left by the snow plough, then the shoulder blends into the meadow.
+	way += (0.34 if look == "winter" else 0.13) * exp(-pow((a - HALF - 0.35) / 0.33, 2.0)) * (0.6 + _mid.get_noise_2d(x * 3.0, z))
 	var off := smoothstep(HALF + 0.3, HALF + (4.4 if z > 0.0 else 5.6), a)
 	var land := road.soft(x) - cut * smoothstep(60.0, 14.0, a) + _land(x, z, a)
 	# The outer edge sinks to the apron of the mountains.
@@ -69,8 +69,13 @@ func bare(x: float, z: float) -> float:
 	return clampf(1.0 - smoothstep(HALF - 0.1, HALF + 1.0, a) - crown * (0.5 + _mid.get_noise_2d(x, 9.0)), 0.0, 1.0)
 
 
-## Old snow lies in patches towards the top of the pass, never on the road itself.
+## Old snow lies in patches towards the top of the pass, never on the road itself. In winter it covers everything.
 func snow(x: float, z: float) -> float:
+	if look == "winter":
+		# Deep everywhere, pressed thin on the road and worn through in the ruts.
+		var a := absf(z)
+		var worn := 0.34 + 0.30 * exp(-pow((a - RUT) / 0.30, 2.0)) - 0.34 * _mid.get_noise_2d(x * 0.9 + 12.0, z * 1.6)
+		return clampf(1.0 - worn * smoothstep(HALF + 0.25, HALF - 0.35, a), 0.0, 1.0)
 	if look != "scree":
 		return 0.0
 	var climb := smoothstep(0.12, 0.75, x / road.length)
