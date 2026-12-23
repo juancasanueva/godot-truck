@@ -7,6 +7,8 @@ const PATCH := 8.0
 const STRETCH := 32.0
 ## Metres one cell of the distant tree sheet covers in width; its height is twice that.
 const FAR_CELL := [8.066, 5.438, 2.751, 9.627]
+## Trees further from the road than this are always pictures.
+const DEEP := 30.0
 const TREES := ["SpruceTall", "SpruceMid", "SpruceYoung", "SpruceOld"]
 
 var ground: RouteGround
@@ -89,11 +91,13 @@ func _luck(x: float, salt: int) -> RandomNumberGenerator:
 func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 	var r := _luck(x0, 1 if side > 0.0 else 2)
 	var names := ["Lawn", "Short", "Meadow", "Tall"]
-	var rows := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
-	var reach := 15.0 if side > 0.0 else 34.0
+	var rows: Array[PackedFloat32Array] = []
+	for k in 8:
+		rows.append(PackedFloat32Array())
+	var reach := 15.0 if side > 0.0 else 32.0
 	var low := INF
 	var high := -INF
-	var count := int(PATCH * 235.0 * look.grass * density)
+	var count := int(PATCH * 185.0 * look.grass * density)
 	for i in count:
 		# Dense beside the road, thinner and larger further away.
 		var f := r.randf()
@@ -102,7 +106,7 @@ func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 		var z := side * off
 		var bare := ground.bare(x, z)
 		var patch := ground.patch(x, z) * 0.5 + 0.5
-		if r.randf() < bare * 1.15 + maxf(0.42 - patch, 0.0) * 1.6 or ground.road.height(x) - ground.road.bed(x) > 0.8:
+		if ground.snow(x, z) > 0.25 or r.randf() < bare * 1.15 + maxf(0.42 - patch, 0.0) * 1.6 or ground.road.height(x) - ground.road.bed(x) > 0.8:
 			continue
 		var lie := RouteTerrain.lie(ground, x, z)
 		var y := lie.y
@@ -113,14 +117,14 @@ func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 			continue
 		var size := r.randf_range(0.75, 1.3) * (1.0 + off * 0.022) * (0.6 if bare > 0.05 else 1.0)
 		var basis := Basis(Quaternion(Vector3.UP, n.slerp(Vector3.UP, 0.5))) * Basis(Vector3.UP, r.randf() * TAU)
-		_row(rows[kind], Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.2), size)), Vector3(x, y - 0.012, z)),
+		_row(rows[kind + (4 if off > 9.0 else 0)], Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.2), size)), Vector3(x, y - 0.012, z)),
 			r.randf(), clampf(look.dryness + (0.5 - patch) * 0.9 + bare * 0.4 + r.randf_range(-0.12, 0.12), 0.0, 1.0), 0.0)
 		low = minf(low, y)
 		high = maxf(high, y)
 	var box := AABB(Vector3(x0 - 0.5, low - 0.2, minf(side * 1.7, side * (reach + 2.0))), Vector3(PATCH + 1.0, high - low + 1.2, reach + 0.4))
 	var out := []
-	for k in 4:
-		out.append({"mesh": tufts[names[k]], "rows": rows[k], "material": grass, "box": box, "end": 62.0})
+	for k in 8:
+		out.append({"mesh": tufts[names[k % 4]], "rows": rows[k], "material": grass, "box": box, "end": 60.0 if k < 4 else 46.0})
 	return out
 
 
@@ -142,7 +146,7 @@ func _stones(x0: float) -> Array:
 				continue
 			_row(rows, Transform3D(Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * TAU).scaled_local(Vector3.ONE * size),
 				Vector3(x, RouteTerrain.lie(ground, x, z).y + size * 0.1, z)))
-		out.append({"mesh": rocks["Grey%d" % (k * 2)], "rows": rows, "material": skin, "box": _box(x0, 4.0), "end": 55.0, "lod": 0.6})
+		out.append({"mesh": rocks["Grey%d" % (k * 2)], "rows": rows, "material": skin, "box": _box(x0, 4.0), "end": 48.0, "lod": 0.03})
 	return out
 
 
@@ -175,23 +179,29 @@ func _plants(x0: float) -> Array:
 					z = (-1.0 if r.randf() < 0.6 else 1.0) * (RouteGround.HALF + kind[4] * r.randf() + pow(r.randf(), 2.0) * kind[5])
 				var px := x + r.randfn(0.0, 0.42)
 				var pz := z + r.randfn(0.0, 0.42)
-				if ground.bare(px, pz) > 0.3 or ground.road.height(px) - ground.road.bed(px) > 0.3:
+				if ground.bare(px, pz) > 0.3 or ground.snow(px, pz) > 0.3 or ground.road.height(px) - ground.road.bed(px) > 0.3:
 					continue
 				var size: float = kind[6] * r.randf_range(0.7, 1.25)
 				_row(rows, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled_local(Vector3.ONE * size), Vector3(px, RouteTerrain.lie(ground, px, pz).y, pz)))
-			out.append({"mesh": models["%s%d" % [kind[1], k]], "rows": rows, "material": skin, "box": _box(x0, 20.0), "end": 48.0, "shadow": kind[0] == "fern"})
+			out.append({"mesh": models["%s%d" % [kind[1], k]], "rows": rows, "material": skin, "box": _box(x0, 20.0), "end": 42.0, "lod": 0.4, "shadow": kind[0] == "fern"})
 	return out
 
 
 func _rocks(x0: float) -> Array:
 	var r := _luck(x0, 5)
 	var out := []
-	for kind: Array in [["grey", "Grey%d", 7, 5.0, 0.35, 1.5, Color(1.0, 0.98, 0.94)], ["boulder", "Boulder", 1, 2.0, 0.9, 2.6, Color(0.70, 0.74, 0.76)]]:
+	var kinds := [["grey", "Grey%d", 7, 5.0 * look.rocks, 0.35, 1.5, Color(1.32, 1.27, 1.18)], ["boulder", "Boulder", 1, 2.0 * look.rocks, 0.9, 2.6, Color(1.05, 1.08, 1.08)]]
+	if look.look_name == "forest":
+		kinds.append(["stump", "Stump", 1, 4.0, 0.7, 1.15, Color(1.1, 1.05, 1.0)])
+	elif look.look_name == "scree":
+		kinds.append(["warm", "Warm%d", 6, 4.0, 0.4, 1.6, Color(1.15, 1.12, 1.08)])
+		kinds.append(["cliff", "Cliff", 1, 1.0, 1.0, 1.7, Color(1.1, 1.08, 1.04)])
+	for kind: Array in kinds:
 		var models := Materials.meshes("res://scenery/rocks/%s.glb" % kind[0])
 		var skin := Materials.scan("res://scenery/rocks/" + kind[0], kind[6])
 		for k: int in kind[2]:
 			var rows := PackedFloat32Array()
-			for i in int(ceilf(kind[3] * look.rocks)):
+			for i in int(ceilf(kind[3])):
 				var x := x0 + r.randf() * STRETCH
 				var side := -1.0 if r.randf() < 0.72 else 1.0
 				var size := lerpf(kind[4], kind[5], pow(r.randf(), 2.2))
@@ -199,10 +209,12 @@ func _rocks(x0: float) -> Array:
 				# Nothing tall between the camera and the truck.
 				if side > 0.0:
 					size = minf(size, 0.55 + maxf(z - 20.0, 0.0) * 0.1)
-				var n := ground.normal(x, z, 0.8)
+				if kind[0] == "cliff":
+					z = -r.randf_range(24.0, 40.0)
+				var n := ground.normal(x, z, 0.8) if kind[0] != "stump" else Vector3.UP
 				var basis := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, r.randf() * TAU)
 				_row(rows, Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.25), size)), Vector3(x, ground.height(x, z) - size * 0.13, z)))
-			out.append({"mesh": models[kind[1] % k if "%" in kind[1] else kind[1]], "rows": rows, "material": skin, "box": _box(x0, 28.0), "shadow": true, "end": 160.0})
+			out.append({"mesh": models[kind[1] % k if "%" in kind[1] else kind[1]], "rows": rows, "material": skin, "box": _box(x0, 28.0), "shadow": true, "end": 150.0, "lod": 0.7})
 	return out
 
 
@@ -211,6 +223,7 @@ func _trees(x0: float) -> Array:
 	var r := _luck(x0, 6)
 	var near_ := {}
 	var far := PackedFloat32Array()
+	var back_rows := PackedFloat32Array()
 	for name: String in TREES:
 		near_[name] = PackedFloat32Array()
 	near_["Snag"] = PackedFloat32Array()
@@ -241,13 +254,18 @@ func _trees(x0: float) -> Array:
 		if r.randf() < 0.05 * look.snags:
 			_row(near_["Snag"], Transform3D(basis, at))
 			continue
+		# From a distance no one can tell a picture from the real tree.
+		if z < -DEEP or z > DEEP:
+			_far(back_rows, at, kind, size, r)
+			continue
 		_row(near_[TREES[kind]], Transform3D(basis, at))
 		_far(far, at, kind, size, r)
 	var out := []
 	var models := Materials.meshes("res://scenery/trees/trees.glb")
 	for name: String in near_:
-		out.append({"mesh": models[name], "rows": near_[name], "box": _box(x0, 72.0), "shadow": true, "end": 95.0})
-	out.append({"mesh": _card(), "rows": far, "material": "far", "box": _box(x0, 72.0), "begin": 95.0})
+		out.append({"mesh": models[name], "rows": near_[name], "box": _box(x0, DEEP), "shadow": true, "end": 80.0})
+	out.append({"mesh": _card(), "rows": far, "material": "far", "box": _box(x0, DEEP), "begin": 80.0})
+	out.append({"mesh": _card(), "rows": back_rows, "material": "far", "box": _box(x0, 72.0)})
 	return out
 
 

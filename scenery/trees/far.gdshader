@@ -7,6 +7,7 @@ uniform sampler2D bump : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint = vec3(1.0);
 
 varying flat float hue;
+varying float low;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -18,6 +19,7 @@ void vertex() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(back, 0.0)).xyz);
 	TANGENT = normalize((VIEW_MATRIX * vec4(side, 0.0)).xyz);
 	BINORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	low = UV.y;
 	UV = (UV + floor(INSTANCE_CUSTOM.xy + 0.5)) / vec2(4.0, 2.0);
 	hue = INSTANCE_CUSTOM.z;
 }
@@ -33,7 +35,8 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.9;
 	float light = dot(c.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 leaf = mix(vec3(light), c.rgb, 0.80) * tint * mix(vec3(0.84, 0.98, 0.94), vec3(1.16, 1.08, 0.84), hue);
-	ALBEDO = leaf * 0.72;
+	// Real trees shade themselves: more towards the ground.
+	ALBEDO = leaf * mix(0.62, 0.36, low);
 	ROUGHNESS = 0.9;
 	BACKLIGHT = leaf * 0.18;
 }

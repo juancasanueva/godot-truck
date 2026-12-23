@@ -9,6 +9,8 @@ uniform vec3 tint = vec3(1.0);
 uniform vec3 haze : source_color = vec3(0.6, 0.7, 0.8);
 uniform float haze_height = 0.10;
 uniform float haze_energy = 1.0;
+// What metal and shadows see below the horizon.
+uniform vec3 land : source_color = vec3(0.2, 0.2, 0.12);
 
 void sky() {
 	vec3 d = EYEDIR;
@@ -22,5 +24,5 @@ void sky() {
 	c += LIGHT0_COLOR * (pow(glow, 1400.0) * 14.0 + pow(glow, 60.0) * 0.22) * energy;
 	vec3 mist = haze * haze_energy * (1.0 + 0.9 * pow(glow, 5.0));
 	c = mix(c, mist, exp(-max(d.y, 0.0) / haze_height) * 0.86);
-	COLOR = mix(c, mist * 0.55, smoothstep(0.0, -0.12, d.y));
+	COLOR = mix(c, land * (0.35 + 0.65 * max(LIGHT0_DIRECTION.y, 0.0)) * LIGHT0_ENERGY * 0.5, smoothstep(0.01, -0.05, d.y));
 }

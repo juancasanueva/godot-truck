@@ -1,5 +1,5 @@
 shader_type spatial;
-// The land beside and under the road. Vertex colour: bare, patch, steep.
+// The land beside and under the road. Vertex colour: bare, patch, steep, snow.
 
 uniform sampler2D trail_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D trail_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -9,6 +9,8 @@ uniform sampler2D rock_color : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D rock_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D over_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D over_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 trail_tint = vec3(1.0);
 uniform vec3 soil_tint = vec3(1.0);
@@ -81,9 +83,20 @@ void fragment() {
 		d.xy = mix(d.xy, vec2(0.5), rut * 0.35);
 		lay(color, detail, level, c, d, bare);
 	}
+	float glint = 0.35;
+	if (COLOR.a > 0.004) {
+		vec2 uv = at * 0.30;
+		vec4 c = texture(snow_color, uv);
+		// The edges of a patch thaw into the stones around it.
+		float cover = smoothstep(0.30, 0.62, COLOR.a + (mid.b - 0.5) * 0.5 - color.a * 0.18);
+		color.rgb *= mix(1.0, 0.72, smoothstep(0.0, 0.3, COLOR.a));
+		color.rgb = mix(color.rgb, mix(vec3(0.62, 0.66, 0.72), vec3(0.86, 0.89, 0.93), cover) * (0.82 + 0.25 * c.g), cover);
+		detail = mix(detail, texture(snow_detail, uv), cover);
+		glint = mix(glint, 0.5, cover);
+	}
 	ALBEDO = color.rgb;
 	ROUGHNESS = clamp(detail.b, 0.3, 1.0);
-	SPECULAR = 0.35;
+	SPECULAR = glint;
 	AO = detail.a;
 	AO_LIGHT_AFFECT = 0.4;
 	vec3 n = vec3(detail.xy, 0.0);

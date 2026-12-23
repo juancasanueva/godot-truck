@@ -40,9 +40,9 @@ func _light(quality: int) -> void:
 	sun.light_energy = look.sun_energy
 	sun.light_angular_distance = 0.5
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality > 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [60.0, 95.0, 130.0][quality]
-	sun.directional_shadow_split_1 = 0.16
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality > 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = [50.0, 72.0, 110.0][quality]
+	sun.directional_shadow_split_1 = 0.16 if quality > 1 else 0.36
 	sun.directional_shadow_split_2 = 0.30
 	sun.directional_shadow_split_3 = 0.55
 	sun.directional_shadow_fade_start = 0.85
@@ -60,13 +60,13 @@ func _light(quality: int) -> void:
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky.sky_material = Materials.shader("res://scenery/sky/sky.gdshader", {
-		"picture": load(look.sky), "sun_at": look.sun_at, "energy": look.sky_energy, "haze": look.haze, "haze_energy": look.haze_energy, "haze_height": look.haze_height})
+		"picture": load(look.sky), "sun_at": look.sun_at, "energy": look.sky_energy, "haze": look.haze, "haze_energy": look.haze_energy, "haze_height": look.haze_height, "land": look.land})
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = look.ambient
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = look.exposure
-	env.ssao_enabled = true
+	env.ssao_enabled = quality > 0
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 2.2
 	env.ssao_power = 1.4
@@ -82,7 +82,7 @@ func _light(quality: int) -> void:
 	env.fog_light_energy = look.haze_energy
 	env.fog_density = look.fog
 	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.22
+	env.fog_sun_scatter = look.scatter
 	env.fog_aerial_perspective = 0.35
 	if quality > 0:
 		env.volumetric_fog_enabled = true
@@ -105,7 +105,7 @@ func _soil() -> ShaderMaterial:
 	var at := "res://scenery/ground/%s_%s.webp"
 	var values := {"noise": Materials.noise(), "trail_tint": look.trail_tint, "soil_tint": look.soil_tint, "soil_tint_dry": look.soil_dry,
 		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet}
-	for layer: Array in [["trail", "trail"], ["soil", look.soil], ["rock", "rock"], ["over", look.over]]:
+	for layer: Array in [["trail", "trail"], ["soil", look.soil], ["rock", "rock"], ["over", look.over], ["snow", "snow"]]:
 		values[layer[0] + "_color"] = load(at % [layer[1], "color"])
 		values[layer[0] + "_detail"] = load(at % [layer[1], "detail"])
 	return Materials.shader("res://scenery/ground/ground.gdshader", values)
