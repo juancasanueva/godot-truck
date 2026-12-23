@@ -74,16 +74,27 @@ func _solids() -> void:
 	var mid := BED.get_center().x
 	var walls := [
 		# Cab, split so the windscreen leans back.
-		[Vector3(1.62, 1.28, 0.0), Vector3(1.66, 1.15, 2.0)],
+		[Vector3(1.62, 1.44, 0.0), Vector3(1.66, 0.83, 2.0)],
 		[Vector3(1.52, 2.1, 0.0), Vector3(1.36, 0.62, 1.86)],
 		# Chassis, deck, headboard, sides and tailgate.
-		[Vector3(-0.1, 0.84, 0.0), Vector3(4.9, 0.24, 0.9)],
+		[Vector3(-0.3, 0.84, 0.0), Vector3(4.5, 0.24, 0.9)],
 		[Vector3(mid, bed_y - 0.09, 0.0), Vector3(3.36, 0.18, 2.12)],
 		[Vector3(0.74, bed_y + 0.5, 0.0), Vector3(0.12, 1.0, 2.1)],
 		[Vector3(mid, bed_y + 0.2, 1.03), Vector3(3.36, 0.4, 0.1)],
 		[Vector3(mid, bed_y + 0.2, -1.03), Vector3(3.36, 0.4, 0.1)],
 		[Vector3(-2.58, bed_y + 0.21, 0.0), Vector3(0.1, 0.42, 2.1)],
 	]
+	# The nose is cut away underneath, so that it rides up a bump instead of digging into it.
+	var nose := ConvexPolygonShape3D.new()
+	var corners := PackedVector3Array()
+	for z: float in [-1.0, 1.0]:
+		for at: Vector2 in [Vector2(0.79, 0.72), Vector2(1.95, 0.72), Vector2(2.45, 1.03), Vector2(0.79, 1.03)]:
+			corners.append(Vector3(at.x, at.y, z))
+	nose.points = corners
+	nose.margin = 0.01
+	var front := CollisionShape3D.new()
+	front.shape = nose
+	add_child(front)
 	for wall: Array in walls:
 		var box := BoxShape3D.new()
 		box.size = wall[1]

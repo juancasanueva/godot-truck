@@ -63,9 +63,30 @@ func _run() -> void:
 		await physics_frame
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
 	haul.queue_free()
+	await _nose()
 	await _fall()
 	_loads()
 	_t.finish(self)
+
+
+## Ahead of the front wheels nothing may hang low, or the truck digs into the next bump and stays there.
+func _nose() -> void:
+	var truck := Truck.new()
+	root.add_child(truck)
+	truck.hold(Vector3(0.0, 500.0, 0.0))
+	await physics_frame
+	await physics_frame
+	var probe := PhysicsPointQueryParameters3D.new()
+	probe.collision_mask = 2
+	var clear := true
+	for z: float in [-0.8, -0.3, 0.3, 0.8]:
+		for at: Vector2 in [Vector2(2.10, 0.74), Vector2(2.30, 0.74), Vector2(2.30, 0.88), Vector2(2.42, 0.95)]:
+			probe.position = truck.global_transform * Vector3(at.x, at.y, z)
+			clear = clear and truck.get_world_3d().direct_space_state.intersect_point(probe).is_empty()
+	_t.that(clear, "the nose is cut away underneath")
+	probe.position = truck.global_transform * Vector3(2.3, 1.2, 0.0)
+	_t.that(not truck.get_world_3d().direct_space_state.intersect_point(probe).is_empty(), "the bumper is still solid")
+	truck.queue_free()
 
 
 ## Missing the far side of a broken bridge ends the haul, and says why.

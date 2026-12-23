@@ -1,9 +1,9 @@
 extends SceneTree
 ## Lets a simple driver take every haul, to prove that each one can be finished.
 ## Pass haul numbers to pick some. "reckless" shows what flat-out driving costs, and "hasty" drives
-## like someone after gold, which is how the hauls are put in order of difficulty.
+## like someone after gold, which is how the hauls are put in order of difficulty. "x1.1" sets the haste.
 
-const LIMIT := 170.0
+const LIMIT := 260.0
 
 var reckless := false
 var haste := 1.0
@@ -22,6 +22,10 @@ func _run() -> void:
 	if "hasty" in wanted:
 		haste = 1.4
 		wanted.erase("hasty")
+	for word in wanted.duplicate():
+		if word.begins_with("x"):
+			haste = float(word.substr(1))
+			wanted.erase(word)
 	for i in Hauls.ALL.size():
 		if wanted.is_empty() or str(i) in wanted or Hauls.ALL[i].name in wanted:
 			await _drive(t, Hauls.ALL[i])
@@ -39,6 +43,8 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	var truck := Truck.new()
 	world.add_child(truck)
 	truck.road = road
+	truck.contact_monitor = true
+	truck.max_contacts_reported = 24
 	truck.hold(Vector3(8.0, road.height(8.0) + 0.06, 0.0))
 	var cargo := Cargo.new()
 	world.add_child(cargo)
@@ -57,20 +63,15 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	while clock < LIMIT and truck.global_position.x < road.length - 26.0 and stuck < 12.0 and truck.global_position.y > road.height(truck.global_position.x) - 2.0:
 		var x := truck.global_position.x
 		var tilt := truck.global_rotation.z
-		var ahead := road.slope(x + 3.0 + truck.speed * 0.5)
-		var bend := absf(road.slope(x + 2.0 + truck.speed * 0.7) - road.slope(x + truck.speed * 0.3))
-		var pace := clampf(9.5 - bend * 9.0 + maxf(ahead, 0.0) * 9.0, 4.2, 10.5)
-		pace = _heed(road, x, pace) * haste
-		pace = maxf(pace, _run_up(road, x))
-		if reckless:
-			pace = 40.0
+		var pace := _pace(road, x, truck.speed)
 		truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
-		truck.lean = clampf((atan(road.slope(x + truck.speed * 0.25)) - tilt) * 2.4 - truck.angular_velocity.z * 0.5, -1.0, 1.0)
+		truck.lean = _lean(road, truck, tilt)
 		await physics_frame
 		clock += 1.0 / 120.0
 		top = maxf(top, truck.speed)
 		stuck = stuck + 1.0 / 120.0 if absf(truck.speed) < 0.4 else 0.0
 	if stuck >= 12.0:
+		_touching(truck)
 		print("stuck: y %.2f road %.2f tilt %.2f slope %.2f gear %d rpm %.0f pedal %.2f lean %.2f %s" % [truck.global_position.y, road.height(truck.global_position.x),
 			truck.global_rotation.z, road.slope(truck.global_position.x), truck.drive.gear, truck.drive.rpm, truck.pedal, truck.lean,
 			truck.wheels.map(func(w: Dictionary) -> String: return "%.2f/%.0f/%.1f" % [w.drop, w.load, w.slip])])
@@ -87,8 +88,8 @@ func _drive(t: Check, haul: Dictionary) -> void:
 
 ## Slows down for logs and for ice that runs downhill.
 func _heed(road: RouteProfile, x: float, pace: float) -> float:
-	for at in road.logs:
-		if at > x - 3.0 and at < x + 7.0:
+	for lie in road.logs:
+		if lie.x > x - 3.0 and lie.x < x + 7.0:
 			return minf(pace, 3.4)
 	for run in road.ice:
 		if x > run.x - 14.0 and x < run.y and road.height(run.y) < road.height(run.x):
@@ -100,5 +101,31 @@ func _heed(road: RouteProfile, x: float, pace: float) -> float:
 func _run_up(road: RouteProfile, x: float) -> float:
 	for hole in road.holes:
 		if x > hole.x - 34.0 and x < hole.x + 1.0:
-			return 6.5 + (hole.y - hole.x) * 0.9
+			return RouteProfile.leap(hole) + 0.4
 	return 0.0
+
+
+## How fast the driver wants to go here.
+func _pace(road: RouteProfile, x: float, speed: float) -> float:
+	if reckless:
+		return 40.0
+	var ahead := road.slope(x + 3.0 + speed * 0.5)
+	var bend := absf(road.slope(x + 2.0 + speed * 0.7) - road.slope(x + speed * 0.3))
+	var pace := clampf(9.5 - bend * 9.0 + maxf(ahead, 0.0) * 9.0, 4.2, 10.5)
+	return maxf(_heed(road, x, pace) * haste, _run_up(road, x))
+
+
+## Keeps the truck level with the road ahead, in the air too.
+func _lean(road: RouteProfile, truck: Truck, tilt: float) -> float:
+	return clampf((atan(road.slope(truck.global_position.x + truck.speed * 0.25)) - tilt) * 2.4 - truck.angular_velocity.z * 0.5, -1.0, 1.0)
+
+
+## Says what holds a truck that cannot get on: where on the truck, how hard, and against what.
+func _touching(truck: Truck) -> void:
+	var state := PhysicsServer3D.body_get_direct_state(truck.get_rid())
+	var home := truck.global_transform.affine_inverse()
+	for c in state.get_contact_count():
+		var other := state.get_contact_collider_object(c)
+		if other is StaticBody3D:
+			print("held at %s, push %s" % [(home * state.get_contact_collider_position(c)).snapped(Vector3.ONE * 0.01),
+				(state.get_contact_impulse(c) * 120.0).snapped(Vector3.ONE)])

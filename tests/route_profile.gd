@@ -46,6 +46,12 @@ func _init() -> void:
 			steep = maxf(steep, road.height(x + 1.5) - road.height(x))
 			sheer = maxf(sheer, road.height(x) - road.height(x + 1.5))
 			x += 0.5
+		var run_up := true
+		for i in haul.sections.size():
+			if haul.sections[i].kind == "jump":
+				var before: Dictionary = haul.sections[i - 1]
+				run_up = run_up and before.kind == "run" and before.len >= 20.0 and before.rise < 0.0
+		t.that(run_up, haul.name + " gives every jump a downhill run-up")
 		t.that(steep < 1.75, "%s can be climbed, steepest %.2f m in 1.5 m" % [haul.name, steep])
 		t.that(sheer < 1.35, "%s has no cliffs, steepest %.2f m down in 1.5 m" % [haul.name, sheer])
 	t.finish(self)
@@ -63,8 +69,8 @@ func _dangers(t: Check) -> void:
 	], 7, 0.0, 0.8)
 	t.that(p.logs.size() == 5, "every log is listed")
 	var inside := true
-	for x in p.logs:
-		inside = inside and x > 31.0 and x < 49.0
+	for lie in p.logs:
+		inside = inside and lie.x > 31.0 and lie.x < 49.0
 	t.that(inside, "logs lie well inside their section")
 	t.near(p.height(50.0), 1.0, 0.01, "a road with logs can climb")
 	t.near(p.height(60.0), -0.2, 0.02, "a sagging bridge hangs lowest in the middle")

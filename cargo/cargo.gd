@@ -18,7 +18,7 @@ var counting := false
 var _away := PackedFloat32Array()
 
 
-## What can be loaded: cheese stacks as (x, z, how many), and churns as (x, z).
+## What can be loaded: cheese stacks as (x, z, how many), and churns as (x, z, on how many cheeses).
 const LOADS := {
 	# Ten wheels in leaning stacks and four churns behind them.
 	"dairy": {"cheese": [[0.30, -0.42, 3], [0.30, 0.42, 3], [-0.40, -0.44, 2], [-0.40, 0.40, 2]],
@@ -26,9 +26,12 @@ const LOADS := {
 	# Churns only: tall, light and quick to topple.
 	"churns": {"cheese": [], "churn": [[0.36, -0.62], [0.34, 0.0], [0.36, 0.62], [-0.16, -0.60], [-0.18, 0.02], [-0.16, 0.62],
 		[-0.68, -0.62], [-0.70, 0.0], [-0.68, 0.60], [-1.20, -0.60], [-1.22, 0.02], [-1.20, 0.62]]},
+	# A feast: churns balanced on top of the cheese.
+	"feast": {"cheese": [[0.30, -0.42, 2], [0.30, 0.42, 2], [-0.40, -0.44, 2], [-0.40, 0.40, 2]],
+		"churn": [[0.32, -0.42, 2], [0.32, 0.42, 2], [-0.38, -0.44, 2], [-0.38, 0.40, 2], [-1.04, -0.5], [-1.06, 0.42]]},
 	# Market day: every stack stands well above the sides.
-	"market": {"cheese": [[0.30, -0.42, 4], [0.30, 0.42, 4], [-0.40, -0.44, 3], [-0.40, 0.40, 3]],
-		"churn": [[-1.02, -0.5], [-1.04, 0.42]]},
+	"market": {"cheese": [[0.30, -0.42, 5], [0.30, 0.42, 5], [-0.40, -0.44, 4], [-0.40, 0.40, 4]],
+		"churn": []},
 }
 
 
@@ -48,7 +51,7 @@ static func plan(kind := "dairy") -> Array:
 		for k: int in stack[2]:
 			load_.append(["cheese", Vector3(stack[0] + 0.015 * k, y + WHEEL_H * (k + 0.5) + 0.004 * k, stack[1])])
 	for at: Array in LOADS[kind].churn:
-		load_.append(["churn", Vector3(at[0], y + CHURN_H * 0.5 + 0.005, at[1])])
+		load_.append(["churn", Vector3(at[0], y + CHURN_H * 0.5 + 0.005 + (0.0 if at.size() < 3 else at[2] * (WHEEL_H + 0.004)), at[1])])
 	return load_
 
 
