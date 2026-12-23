@@ -86,7 +86,7 @@ func _chunk(x0: float) -> Array:
 			verts[v] = Vector3(x, h[k], z)
 			normals[v] = n
 			colors[v] = Color(ground.bare(x, z), ground.patch(x, z) * 0.5 + 0.5,
-				smoothstep(0.86, 0.6, n.y), 1.0)
+				smoothstep(0.86, 0.6, n.y), ground.snow(x, z))
 	var faces := PackedInt32Array()
 	var solid := PackedVector3Array()
 	for i in nx - 1:

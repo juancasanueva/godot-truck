@@ -54,6 +54,8 @@ words_ = bpy.data.curves.new('t', 'FONT')
 # Bridge plank (runs across the road, along y) and a trestle frame.
 cross = timber('Bridge plank', (.95, .92, .88), .40, mud=.6, along='y')
 logs = timber('Logs', (.80, .72, .62), .45, mud=.4)
+upright = timber('Upright logs', (.80, .72, .62), .45, mud=.4, along='z')
+across = timber('Cross logs', (.80, .72, .62), .45, mud=.4, along='y')
 nails = worn('Nails', (.10, .09, .08), .6, .6, rust=1., mud=.4)
 box('Plank', cross, (0, 0, 0), (.285, 4.0, .10), .010)
 for s_ in (-1, 1):
@@ -61,22 +63,23 @@ for s_ in (-1, 1):
         lathe('Plank', nails, [(0, .056), (.010, .054), (.012, .048)], (e, s_ * 1.45, 0), 'z', 10)
 for s_ in (-1, 1):
     rod('Trestle', logs, (-1.7, s_ * 1.45, -.19), (1.7, s_ * 1.45, -.19), .135, .125, 18, .012)
-    rod('Trestle', logs, (0, s_ * 1.55, -.36), (0, s_ * 1.95, -5.2), .125, .15, 16, .01)
-    rod('Trestle', logs, (0, s_ * 1.70, -2.3), (0, -s_ * 1.62, -.75), .06, .06, 12, .006)
-rod('Trestle', logs, (0, -1.95, -.44), (0, 1.95, -.44), .125, .125, 16, .012)
-rod('Trestle', logs, (0, -1.95, -2.4), (0, 1.95, -2.4), .085, .085, 14, .01)
+    rod('Trestle', upright, (0, s_ * 1.55, -.36), (0, s_ * 1.95, -5.2), .125, .15, 16, .01)
+    rod('Trestle', across, (0, s_ * 1.70, -2.3), (0, -s_ * 1.62, -.75), .06, .06, 12, .006)
+rod('Trestle', across, (0, -1.95, -.44), (0, 1.95, -.44), .125, .125, 16, .012)
+rod('Trestle', across, (0, -1.95, -2.4), (0, 1.95, -2.4), .085, .085, 14, .01)
 
 # Snow pole and a dry stone cairn's post; the finish gantry of the market.
 pole = worn('Pole', (.42, .035, .020), .5, chip=.7, rust=.3, mud=.5, dust=.2, upper=(.62, .60, .55), split=1.05, mud_low=-.1, mud_high=.6)
 rod('Pole', pole, (0, 0, -.4), (0, 0, 1.55), .035, .030, 14, .006)
-post = timber('Posts', (1.05, .95, .82), .40, mud=.3)
+post = timber('Posts', (1.05, .95, .82), .40, mud=.3, along='z')
+lintel = timber('Lintel', (1.05, .95, .82), .40, mud=.3, along='y')
 sign = timber('Sign', (1.35, 1.2, 1.0), .35, mud=.15, along='y')
 ink = plain('Sign paint', (.62, .56, .43), .7, 0., .5, 40.)
 for s_ in (-1, 1):
     box('Gantry', post, (0, s_ * 2.75, 2.2), (.24, .24, 5.6), .02)
     beam('Gantry', post, (0, s_ * 2.70, 3.7), (0, s_ * 1.75, 4.62), .15, .15, .012)
     prism('Gantry', post, [(s_ * 2.75 - .33, 5.0), (s_ * 2.75 + .33, 5.0), (s_ * 2.75, 5.28)], -.24, .24, .01, 'yz')
-box('Gantry', post, (0, 0, 4.72), (.24, 5.8, .26), .02)
+box('Gantry', lintel, (0, 0, 4.72), (.24, 5.8, .26), .02)
 for k in range(4):
     box('Gantry', sign, (0, 0, 4.03 + k * .15), (.06, 3.5, .144), .006)
 for s_, turn in ((-1, pi / 2), (1, -pi / 2)):
@@ -92,7 +95,7 @@ for s_, turn in ((-1, pi / 2), (1, -pi / 2)):
     keep('Gantry', o, ink, 0.)
 for y in (-1.2, 1.2):
     rod('Gantry', nails, (0, y, 4.6), (0, y, 4.5), .012, sides=8)
-sizes = {'Cheese': 1024, 'Churn': 1024, 'Plank': 512, 'Trestle': 1024, 'Pole': 256, 'Gantry': 1024}
+sizes = {'Cheese': 1024, 'Churn': 1024, 'Plank': 512, 'Trestle': 1024, 'Pole': 256, 'Gantry': 2048}
 made = []
 for group in list(pieces):
     o = gather(group, group)

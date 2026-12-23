@@ -78,8 +78,8 @@ func _solids() -> void:
 		[Vector3(-0.1, 0.84, 0.0), Vector3(4.9, 0.24, 0.9)],
 		[Vector3(mid, bed_y - 0.09, 0.0), Vector3(3.36, 0.18, 2.12)],
 		[Vector3(0.74, bed_y + 0.5, 0.0), Vector3(0.12, 1.0, 2.1)],
-		[Vector3(mid, bed_y + 0.3, 1.03), Vector3(3.36, 0.6, 0.1)],
-		[Vector3(mid, bed_y + 0.3, -1.03), Vector3(3.36, 0.6, 0.1)],
+		[Vector3(mid, bed_y + 0.2, 1.03), Vector3(3.36, 0.4, 0.1)],
+		[Vector3(mid, bed_y + 0.2, -1.03), Vector3(3.36, 0.4, 0.1)],
 		[Vector3(-2.58, bed_y + 0.21, 0.0), Vector3(0.1, 0.42, 2.1)],
 	]
 	for wall: Array in walls:

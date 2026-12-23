@@ -222,8 +222,8 @@ def timber(name, tint=(1., 1., 1.), scale=.9, source='weathered_planks', mud=.35
     x = t.nodes.new('ShaderNodeSeparateXYZ')
     t.links.new(at, x.inputs[0])
     flat = t.nodes.new('ShaderNodeCombineXYZ')
-    long, wide = (0, 1) if along == 'x' else (1, 0)
-    t.links.new(calc(t, 'ADD', x.outputs[wide], x.outputs[2]), flat.inputs[0])
+    long, wide, deep_ = {'x': (0, 1, 2), 'y': (1, 0, 2), 'z': (2, 0, 1)}[along]
+    t.links.new(calc(t, 'ADD', x.outputs[wide], x.outputs[deep_]), flat.inputs[0])
     t.links.new(x.outputs[long], flat.inputs[1])
     at = flat.outputs[0]
     color = photo(t, source + '/' + source + '_diff_2k.jpg', scale, at, box=False)

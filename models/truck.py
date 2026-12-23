@@ -328,17 +328,17 @@ for i in range(10):
     box('Bed', deck, (-.92, y, FLOOR - .026 + luck.uniform(-.002, .002)), (3.24, .190, .052), .004)
 for s in (-1, 1):
     box('Frame', red, (-.92, s * 1.012, FLOOR - .055), (3.36, .055, .13), .008)
-    for k in range(3):
+    for k in range(2):
         box('Bed', board, (-.92 + luck.uniform(-.006, .006), s * .999, FLOOR + .105 + k * .198), (3.26, .036, .182), .005)
     for x in (-2.44, -1.68, -.92, -.16, .60):
-        box('Frame', red, (x, s * 1.043, FLOOR + .24), (.062, .048, .74), .005)
-        for k in range(3):
+        box('Frame', red, (x, s * 1.043, FLOOR + .14), (.062, .048, .54), .005)
+        for k in range(2):
             for e in (-.045, .045):
                 rod('Frame', zinc, (x, s * 1.066, FLOOR + .105 + k * .198 + e), (x, s * 1.074, FLOOR + .105 + k * .198 + e), .009, sides=6)
     for x in (-2.0, -1.3, -.55, .2):
         pipe('Frame', zinc, [(x, s * 1.045, FLOOR - .10), (x, s * 1.075, FLOOR - .10), (x, s * 1.075, FLOOR - .15), (x, s * 1.045, FLOOR - .15)], .007, corner=.012)
     box('Frame', red, (-2.565, s * .985, FLOOR + .20), (.06, .07, .50), .005)
-    pts = [Vector((-2.60, s * .90, FLOOR + .38)).lerp(Vector((-2.45, s * 1.01, FLOOR + .60)), k / 9) - Vector((0, 0, .05 * sin(pi * k / 9))) for k in range(10)]
+    pts = [Vector((-2.60, s * .90, FLOOR + .38)).lerp(Vector((-2.45, s * 1.01, FLOOR + .40)), k / 9) - Vector((0, 0, .05 * sin(pi * k / 9))) for k in range(10)]
     pipe('Frame', zinc, pts, .006)
     lathe('Frame', black, [(.02, -.02), (.058, -.01), (.06, .02), (.052, .024), (0, .024)], (-2.605, s * .80, 1.03), 'x', 32)
     lathe('Lamps', plain('Red lens', (.55, .015, .01), .16, 0., 0.), [(0, -.055), (.02, -.053), (.045, -.042), (.052, -.024)], (-2.585, s * .80, 1.03), 'x', 28)

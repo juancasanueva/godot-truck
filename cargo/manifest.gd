@@ -40,3 +40,7 @@ func medal(seconds: float, par: float) -> Medal:
 
 func score(seconds: float, par: float) -> int:
 	return aboard() * EACH + int(maxf(par - seconds, 0.0)) * PER_SECOND
+
+
+func fell(item: int) -> bool:
+	return _gone.has(item)

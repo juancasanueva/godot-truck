@@ -4,8 +4,8 @@ extends Node3D
 
 signal dropped(item: int, body: RigidBody3D)
 
-const WHEEL_R := 0.3
-const WHEEL_H := 0.17
+const WHEEL_R := 0.32
+const WHEEL_H := 0.2
 const CHURN_R := 0.19
 const CHURN_H := 0.62
 const GRACE := 0.55
@@ -22,10 +22,10 @@ var _away := PackedFloat32Array()
 static func plan() -> Array:
 	var y := Truck.BED.position.y
 	var load_ := []
-	for stack: Array in [[0.32, -0.42, 3], [0.32, 0.42, 3], [-0.36, -0.46, 2], [-0.36, 0.38, 2]]:
+	for stack: Array in [[0.30, -0.42, 3], [0.30, 0.42, 3], [-0.40, -0.44, 2], [-0.40, 0.40, 2]]:
 		for k: int in stack[2]:
 			load_.append(["cheese", Vector3(stack[0] + 0.015 * k, y + WHEEL_H * (k + 0.5) + 0.004 * k, stack[1])])
-	for at: Array in [[-1.0, -0.5], [-1.02, 0.42], [-1.5, -0.3], [-1.52, 0.5]]:
+	for at: Array in [[-1.02, -0.5], [-1.04, 0.42], [-1.52, -0.3], [-1.54, 0.5]]:
 		load_.append(["churn", Vector3(at[0], y + CHURN_H * 0.5 + 0.005, at[1])])
 	return load_
 

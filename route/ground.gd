@@ -69,5 +69,14 @@ func bare(x: float, z: float) -> float:
 	return clampf(1.0 - smoothstep(HALF - 0.1, HALF + 1.0, a) - crown * (0.5 + _mid.get_noise_2d(x, 9.0)), 0.0, 1.0)
 
 
+## Old snow lies in patches towards the top of the pass, never on the road itself.
+func snow(x: float, z: float) -> float:
+	if look != "scree":
+		return 0.0
+	var climb := smoothstep(0.12, 0.75, x / road.length)
+	var lie := _mid.get_noise_2d(x * 0.42 - 31.0, z * 0.62) + _broad.get_noise_2d(x * 1.7, z * 1.7 + 80.0) * 0.8
+	return smoothstep(0.34, 0.44, lie + climb * 0.42) * smoothstep(HALF + 0.35, HALF + 1.3, absf(z))
+
+
 func patch(x: float, z: float) -> float:
 	return _mid.get_noise_2d(x * 0.6 + 70.0, z * 0.6)
