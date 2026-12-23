@@ -1,0 +1,198 @@
+class_name Hud
+extends Control
+## What the driver needs while hauling: the load, the clock, and the lie of the road.
+
+var haul: Haul
+var hints := 0.0
+## Whether the last thing touched was a gamepad.
+var pad := false
+
+var _line := PackedVector2Array()
+var _road: RouteProfile
+var _low := 0.0
+var _high := 1.0
+var _fell := {}
+
+
+func watch(haul_: Haul) -> void:
+	haul = haul_
+	_fell.clear()
+	if _road != haul.world.road:
+		_road = haul.world.road
+		_line.clear()
+		_low = INF
+		_high = -INF
+		for i in 221:
+			var y := _road.height(_road.length * i / 220.0)
+			_line.append(Vector2(i / 220.0, y))
+			_low = minf(_low, y)
+			_high = maxf(_high, y)
+	if not haul.spilled.is_connected(_on_spill):
+		haul.spilled.connect(_on_spill)
+
+
+func _on_spill(item: int) -> void:
+	_fell[item] = 1.0
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		pad = false
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		pad = true
+
+
+func _process(dt: float) -> void:
+	for k: int in _fell:
+		_fell[k] = maxf(_fell[k] - dt * 0.9, 0.0)
+	if visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if haul == null or haul.cargo == null:
+		return
+	_tally(Vector2(44, 40))
+	_clock(Vector2(size.x - 44, 40))
+	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
+	if hints > 0.01:
+		_hints(hints)
+
+
+## One small drawing for every piece; those that fell off stay as outlines.
+func _tally(at: Vector2) -> void:
+	var x := at.x
+	for i in haul.cargo.items.size():
+		var cheese: bool = haul.cargo.items[i].get_meta("kind") == "cheese"
+		var gone := haul.cargo.manifest.fell(i)
+		var flash: float = _fell.get(i, 0.0)
+		if i > 0 and not cheese and haul.cargo.items[i - 1].get_meta("kind") == "cheese":
+			x += 10.0
+		var c := Vector2(x + 13, at.y + 16 + flash * flash * 14.0)
+		if cheese:
+			if gone:
+				draw_arc(c, 11.0, 0, TAU, 32, Color(0, 0, 0, 0.35), 4.0, true)
+				draw_arc(c, 11.0, 0, TAU, 32, Ink.CREAM.lerp(Ink.RED, minf(flash * 2.0, 1.0)), 1.6, true)
+			else:
+				draw_circle(c + Vector2(0, 1.5), 13.0, Color(0, 0, 0, 0.35), true, -1, true)
+				draw_circle(c, 12.0, Color(0.71, 0.45, 0.17), true, -1, true)
+				draw_circle(c, 9.6, Color(0.95, 0.77, 0.40), true, -1, true)
+				for hole: Vector3 in [Vector3(-3.4, -2.6, 1.9), Vector3(3.2, 1.0, 2.3), Vector3(-1.4, 4.2, 1.3)]:
+					draw_circle(c + Vector2(hole.x, hole.y), hole.z, Color(0.80, 0.56, 0.22), true, -1, true)
+			x += 29.0
+		else:
+			var body := PackedVector2Array()
+			for p: Array in [[-4, -13], [4, -13], [4.5, -8.5], [8.5, -3.5], [8.5, 12], [-8.5, 12], [-8.5, -3.5], [-4.5, -8.5]]:
+				body.append(c + Vector2(p[0], p[1]))
+			if gone:
+				body.append(body[0])
+				draw_polyline(body, Color(0, 0, 0, 0.35), 4.0, true)
+				draw_polyline(body, Ink.CREAM.lerp(Ink.RED, minf(flash * 2.0, 1.0)), 1.6, true)
+			else:
+				var under := PackedVector2Array()
+				for p in body:
+					under.append(p + Vector2(0.5, 2.0))
+				draw_colored_polygon(under, Color(0, 0, 0, 0.35))
+				draw_polygon(body, PackedColorArray([Color(0.80, 0.83, 0.85), Color(0.80, 0.83, 0.85), Color(0.7, 0.73, 0.75), Color(0.60, 0.63, 0.66), Color(0.50, 0.53, 0.56), Color(0.78, 0.81, 0.83), Color(0.92, 0.94, 0.95), Color(0.9, 0.92, 0.93)]))
+				draw_line(c + Vector2(-6.5, -9.5), c + Vector2(6.5, -9.5), Color(0.33, 0.35, 0.37), 2.0, true)
+			x += 24.0
+	Ink.write(self, Ink.semi, Vector2(at.x, at.y + 62), "%d of %d aboard" % [haul.cargo.manifest.aboard(), haul.cargo.items.size()], 25, Ink.CREAM, 1.0)
+
+
+## Every digit keeps its place, so the clock never jitters.
+func _clock(at: Vector2) -> void:
+	var text := "%s.%d" % [Ink.clock(haul.time), int(haul.time * 10.0) % 10]
+	var late: bool = haul.time > haul.info.par
+	var x := at.x
+	for i in range(text.length() - 1, -1, -1):
+		var big := 58 if i < text.length() - 2 else 36
+		var cell := (0.30 if text[i] in ":." else 0.475) * big
+		var wide := Ink.bold.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+		x -= cell
+		Ink.write(self, Ink.bold, Vector2(x + (cell - wide) * 0.5, at.y + 38), text[i], big, Ink.CREAM, 1.0)
+	var par := "Gold within " + Ink.clock(haul.info.par)
+	var w := Ink.semi.get_string_size(par, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 62 + 6), par, 25, Color(Ink.CREAM, 0.55) if late else Ink.YELLOW, 1.0)
+
+
+func _strip(box: Rect2) -> void:
+	var scale_y := box.size.y / maxf(_high - _low, 6.0)
+	var done := clampf(haul.truck.global_position.x / _road.length, 0.0, 1.0)
+	var all := PackedVector2Array()
+	var past := PackedVector2Array()
+	for p in _line:
+		var q := Vector2(box.position.x + p.x * box.size.x, box.end.y - (p.y - _low) * scale_y)
+		all.append(q)
+		if p.x <= done:
+			past.append(q)
+	draw_polyline(all, Color(0, 0, 0, 0.16), 13.0, true)
+	draw_polyline(all, Color(0, 0, 0, 0.34), 7.0, true)
+	draw_polyline(all, Color(Ink.CREAM, 0.92), 2.6, true)
+	if past.size() > 1:
+		draw_polyline(past, Ink.YELLOW, 4.6, true)
+	for gap in _road.gaps:
+		var a := Vector2(box.position.x + gap.x / _road.length * box.size.x, box.end.y - (_road.height(gap.x) - _low) * scale_y)
+		var b := Vector2(box.position.x + gap.y / _road.length * box.size.x, box.end.y - (_road.height(gap.y) - _low) * scale_y)
+		for k in 4:
+			var t := a.lerp(b, k / 3.0)
+			draw_line(t, t + Vector2(0, 9), Color(Ink.CREAM, 0.8), 1.6, true)
+	# The market gate at the end.
+	var goal := haul.goal_x / _road.length
+	var g := Vector2(box.position.x + goal * box.size.x, box.end.y - (_road.height(haul.goal_x) - _low) * scale_y)
+	draw_line(g, g - Vector2(0, 25), Color(0, 0, 0, 0.4), 5.0, true)
+	draw_line(g, g - Vector2(0, 25), Ink.CREAM, 2.2, true)
+	draw_colored_polygon(PackedVector2Array([g - Vector2(0, 25), g + Vector2(17, -19), g - Vector2(0, 13)]), Ink.RED)
+	var at := Vector2(box.position.x + done * box.size.x, box.end.y - (_road.height(done * _road.length) - _low) * scale_y - 1.0)
+	draw_circle(at + Vector2(0, 1), 10.5, Color(0, 0, 0, 0.4), true, -1, true)
+	draw_circle(at, 9.0, Ink.CREAM, true, -1, true)
+	draw_circle(at, 6.4, Ink.RED, true, -1, true)
+
+
+func _hints(seen: float) -> void:
+	var rows := [["RT" if pad else "→", "Drive"], ["LT" if pad else "←", "Brake, reverse"], ["Stick" if pad else "↑ ↓", "Lean the truck"], ["Y" if pad else "C", "Camera"], ["X" if pad else "R", "Start again"]]
+	var total := 0.0
+	for r: Array in rows:
+		total += _key_width(r[0]) + 12.0 + Ink.semi.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 34.0
+	var x := (size.x - total + 34.0) * 0.5
+	var y := size.y - 168.0
+	for r: Array in rows:
+		var w := _key_width(r[0])
+		draw_style_box(_cap(seen), Rect2(x, y - 26, w, 36))
+		_glyph(r[0], Vector2(x, y), w, seen)
+		x += w + 12.0
+		x += Ink.write(self, Ink.semi, Vector2(x, y), r[1], 25, Color(Ink.CREAM, seen), seen) + 34.0
+
+
+func _key_width(text: String) -> float:
+	return maxf(36.0, Ink.bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi"), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
+
+
+## Arrows are drawn, because the typeface has none.
+func _glyph(text: String, at: Vector2, w: float, seen: float) -> void:
+	var ink := Color(Ink.BLACK, seen)
+	var c := at + Vector2(w * 0.5, -8)
+	match text:
+		"→": _arrow(c, 0.0, ink)
+		"←": _arrow(c, PI, ink)
+		"↑ ↓":
+			_arrow(c - Vector2(11, 0), -PI / 2.0, ink)
+			_arrow(c + Vector2(11, 0), PI / 2.0, ink)
+		_:
+			var wide := Ink.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+			Ink.write(self, Ink.bold, Vector2(at.x + (w - wide) * 0.5, at.y), text, 23, ink)
+
+
+func _arrow(c: Vector2, turn: float, ink: Color) -> void:
+	var a := Vector2.from_angle(turn)
+	var b := a.orthogonal()
+	draw_line(c - a * 8.0, c + a * 7.0, ink, 2.6, true)
+	draw_polyline(PackedVector2Array([c + a * 1.5 + b * 6.0, c + a * 8.0, c + a * 1.5 - b * 6.0]), ink, 2.6, true)
+
+
+func _cap(seen: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(Ink.CREAM, seen)
+	s.set_corner_radius_all(6)
+	s.border_width_bottom = 3
+	s.border_color = Color(0.62, 0.58, 0.50, seen)
+	return s

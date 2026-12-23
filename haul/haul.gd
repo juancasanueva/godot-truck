@@ -19,6 +19,7 @@ var running := false
 var over := false
 var goal_x := 0.0
 
+var _dust: Dust
 var _stuck := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
@@ -46,6 +47,7 @@ func reset() -> void:
 	if truck:
 		truck.queue_free()
 		cargo.queue_free()
+		_dust.queue_free()
 	time = 0.0
 	running = false
 	over = false
@@ -58,6 +60,10 @@ func reset() -> void:
 	view = TruckView.new()
 	truck.add_child(view)
 	view.dress(truck, info.look != "pasture")
+	var dust := Dust.new()
+	add_child(dust)
+	dust.raise(truck, world.look.dust, world.look.wet)
+	_dust = dust
 	truck.landed.connect(eye.jolt)
 	cargo = Cargo.new()
 	add_child(cargo)
@@ -72,6 +78,8 @@ func _freight(kind: String, _number: int) -> Node3D:
 	var name := kind.capitalize()
 	node.mesh = Materials.meshes("res://cargo/cargo.glb")[name]
 	node.material_override = Materials.skin("res://cargo/skin/" + name)
+	if kind == "cheese":
+		node.scale = Vector3(Cargo.WHEEL_R / 0.30, Cargo.WHEEL_H / 0.17, Cargo.WHEEL_R / 0.30)
 	return node
 
 
