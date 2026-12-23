@@ -23,7 +23,7 @@ const LEAN := 27000.0
 const LEAN_GROUNDED := 9000.0
 
 ## Inside of the bed, in the truck's own space.
-const BED := AABB(Vector3(-2.52, 1.12, -0.98), Vector3(3.2, 1.5, 1.96))
+const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
 
 var pedal := 0.0
 var lean := 0.0

@@ -44,6 +44,20 @@ static func _spread() -> PackedFloat32Array:
 	return all
 
 
+## Height and slope of the drawn ground, which is coarser than the land's own formula.
+static func lie(land: RouteGround, x: float, z: float) -> Vector3:
+	var j := clampi(_lanes.bsearch(z) - 1, 0, _lanes.size() - 2)
+	var x0 := floorf(x / DX) * DX
+	var wide := _lanes[j + 1] - _lanes[j]
+	var u := (x - x0) / DX
+	var v := clampf((z - _lanes[j]) / wide, 0.0, 1.0)
+	var a := land.height(x0, _lanes[j])
+	var b := land.height(x0 + DX, _lanes[j])
+	var c := land.height(x0, _lanes[j + 1])
+	var d := land.height(x0 + DX, _lanes[j + 1])
+	return Vector3((b - a + d - c) * 0.5 / DX, lerpf(lerpf(a, b, u), lerpf(c, d, u), v), (c - a + d - b) * 0.5 / wide)
+
+
 func _chunk(x0: float) -> Array:
 	var nx := int(CHUNK / DX) + 1
 	var nz := _lanes.size()

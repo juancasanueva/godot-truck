@@ -38,6 +38,8 @@ func height(x: float, z: float) -> float:
 	way += 0.13 * exp(-pow((a - HALF - 0.35) / 0.33, 2.0)) * (0.6 + _mid.get_noise_2d(x * 3.0, z))
 	var off := smoothstep(HALF + 0.3, HALF + (4.4 if z > 0.0 else 5.6), a)
 	var land := road.soft(x) - cut * smoothstep(60.0, 14.0, a) + _land(x, z, a)
+	# The outer edge sinks to the apron of the mountains.
+	land = lerpf(land, road.soft(x) - 1.6, smoothstep(44.0, REACH - 3.0, a))
 	return lerpf(way, land, off) + _fine.get_noise_2d(x, z) * 0.05
 
 
