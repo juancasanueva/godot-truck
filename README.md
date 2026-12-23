@@ -10,6 +10,14 @@ An original game made with Godot 4.8 (Forward+) and Blender 5.3.
 
 ## Play
 
+After downloading the game, import its assets once. This takes a couple of minutes:
+
+```
+godot --headless --path . --import
+```
+
+Then start it:
+
 ```
 godot --path .
 ```
