@@ -56,6 +56,7 @@ for t in route_profile manifest drivetrain haul; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in 0 1 2; do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
+python3 tests/fetch.py   # the asset download script, offline
 ```
 
 `tests/drive.gd` drives a whole haul by itself. A careful driver must arrive with a full load on

@@ -1,4 +1,5 @@
-"""ph.py kind id res [fmt] -> downloads into $OUT/id/"""
+"""fetch.py kind id res [fmt] -> downloads into $OUT/id/
+fmt: map names for tex (Diffuse,arm), exr (default) or hdr for hdri; nothing else takes one"""
 import json, sys, os, urllib.request
 OUT=os.environ['OUT']
 def get(u):
@@ -9,7 +10,10 @@ d=os.path.join(OUT,aid); os.makedirs(d,exist_ok=True)
 def save(u,rel):
     p=os.path.normpath(os.path.join(d,rel)); assert p.startswith(d)
     os.makedirs(os.path.dirname(p),exist_ok=True)
-    if not os.path.exists(p): open(p,'wb').write(get(u))
+    if not os.path.exists(p):
+        data=get(u) # before the file exists, so a failed download leaves nothing behind
+        with open(p+'.part','wb') as part: part.write(data)
+        os.replace(p+'.part',p)
     return os.path.getsize(p)
 if kind=='tex':
     want=sys.argv[4].split(',') if len(sys.argv)>4 else ['Diffuse','nor_gl','arm','Displacement']
@@ -21,5 +25,8 @@ elif kind=='model':
     print(sum(save(i['url'],r) for r,i in e['include'].items()))
 elif kind=='hdri':
     if res=='tone': u=f['tonemapped']['url']
-    else: u=f['hdri'][res]['exr']['url'] if len(sys.argv)<5 else f['hdri'][res]['hdr']['url']
+    else:
+        fmt=sys.argv[4] if len(sys.argv)>4 else 'exr'
+        if fmt not in ('exr','hdr'): sys.exit(f'unknown format {fmt}: use exr or hdr')
+        u=f['hdri'][res][fmt]['url']
     print(aid,save(u,os.path.basename(u)))
