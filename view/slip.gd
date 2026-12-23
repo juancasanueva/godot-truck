@@ -2,6 +2,8 @@ class_name Slip
 extends Control
 ## The delivery note at the end of a haul, with its stamp.
 
+signal stamped
+
 const PAPER := Vector2(470, 560)
 
 var rows: Array = []
@@ -42,6 +44,8 @@ func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 
 func _process(dt: float) -> void:
 	if visible:
+		if medal > 0 and _age < 0.65 and _age + dt >= 0.65:
+			stamped.emit()
 		_age += dt
 		queue_redraw()
 
@@ -91,6 +95,3 @@ func _stamp(at: Vector2, down: float) -> void:
 		var a := i * TAU / 12.0
 		draw_line(Vector2.from_angle(a) * 54, Vector2.from_angle(a) * 61, ink, 3.0, true)
 
-
-func stamped() -> bool:
-	return medal > 0 and _age > 0.55

@@ -52,6 +52,7 @@ func _ready() -> void:
 	music.volume_db = -11.0
 	noise = Racket.new()
 	add_child(noise)
+	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	hud.hide()
@@ -69,7 +70,7 @@ func _fit() -> void:
 	v.scaling_3d_scale = clampf(share, 0.4, 1.0)
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < 0.97 else Viewport.SCALING_3D_MODE_BILINEAR
 	v.use_taa = true
-	v.fsr_sharpness = 0.35
+	v.fsr_sharpness = 0.2
 	var size := v.get_visible_rect().size
 	post.position = Vector2(86, 74)
 	slip.position = Vector2(size.x - Slip.PAPER.x - 110, (size.y - Slip.PAPER.y) * 0.5 - 30)

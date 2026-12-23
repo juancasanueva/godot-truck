@@ -31,7 +31,7 @@ void fragment() {
 	// The scan is lit flat; more contrast brings the single needles back.
 	float light = dot(c.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 leaf = mix(vec3(light), c.rgb, 0.80) * smoothstep(-0.02, 0.20, light) * tint * mix(vec3(0.84, 0.98, 0.94), vec3(1.16, 1.08, 0.84), shade.b);
-	ALBEDO = leaf * (0.30 + 0.80 * shade.g);
+	ALBEDO = leaf * (0.36 + 0.92 * shade.g);
 	AO = shade.g;
 	AO_LIGHT_AFFECT = 0.55;
 	ROUGHNESS = 0.78;

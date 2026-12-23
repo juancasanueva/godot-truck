@@ -18,9 +18,10 @@ var time := 0.0
 var running := false
 var over := false
 var goal_x := 0.0
+## Seconds without getting any further along the road.
+var stuck := 0.0
 
 var _dust: Dust
-var _stuck := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
 
@@ -51,7 +52,7 @@ func reset() -> void:
 	time = 0.0
 	running = false
 	over = false
-	_stuck = 0.0
+	stuck = 0.0
 	_tipped = 0.0
 	truck = Truck.new()
 	add_child(truck)
@@ -105,9 +106,9 @@ func _physics_process(dt: float) -> void:
 	_tipped = _tipped + dt if truck.global_basis.y.y < 0.25 and truck.linear_velocity.length() < 1.5 else 0.0
 	if x > _furthest + 0.5:
 		_furthest = x
-		_stuck = 0.0
+		stuck = 0.0
 	else:
-		_stuck += dt
+		stuck += dt
 	if x >= goal_x:
 		_finish(true, "")
 	elif cargo.manifest.aboard() == 0:

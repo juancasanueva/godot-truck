@@ -55,8 +55,10 @@ func _draw() -> void:
 	_tally(Vector2(44, 40))
 	_clock(Vector2(size.x - 44, 40))
 	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
-	if hints > 0.01:
-		_hints(hints)
+	# Someone who is stuck needs to be told about starting again.
+	var help := maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0))
+	if help > 0.01:
+		_hints(help)
 
 
 ## One small drawing for every piece; those that fell off stay as outlines.

@@ -50,6 +50,11 @@ func _run() -> void:
 	_t.that(_said == [[false, "Nothing left to deliver"]], "an empty bed loses")
 
 	_again(haul)
+	_t.that(haul.stuck < 0.1, "a reset forgets being stuck")
+	haul.steer(0.0, 0.0)
+	for i in 240:
+		await physics_frame
+	_t.that(haul.stuck > 1.5, "standing still counts as stuck")
 	haul.truck.global_transform = Transform3D(Basis(Vector3.BACK, PI), haul.truck.global_position + Vector3(0, 2.6, 0))
 	haul.truck.axis_lock_angular_z = true
 	for i in 700:
