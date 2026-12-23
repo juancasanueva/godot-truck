@@ -2,3 +2,5 @@
 .atl/
 .codegraph/
 *.blend1
+models/source/*
+!models/source/.gdignore

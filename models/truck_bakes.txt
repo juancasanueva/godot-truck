@@ -1,0 +1,7 @@
+Axle 512 4
+Head 512 4
+Wheel 2048 5
+Crew 1024 4 Cab
+Bed 2048 5 Frame,Cab
+Frame 2048 5 Bed,Cab
+Cab 2048 6 Frame,Bed
