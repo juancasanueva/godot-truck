@@ -426,3 +426,10 @@ const ALL: Array[Dictionary] = [
 		],
 	},
 ]
+
+
+static func index_of(name: String) -> int:
+	for i in ALL.size():
+		if ALL[i].name == name:
+			return i
+	return 0

@@ -11,6 +11,7 @@ var _signs: Array[Sign] = []
 func fill(heading_: String, signs: Array[Sign]) -> void:
 	heading = heading_
 	for s in _signs:
+		remove_child(s)
 		s.queue_free()
 	_signs = signs
 	var y := 118.0

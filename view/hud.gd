@@ -2,6 +2,8 @@ class_name Hud
 extends Control
 ## What the driver needs while hauling: the load, the clock, and the lie of the road.
 
+const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"]}
+
 var haul: Haul
 var hints := 0.0
 ## Whether the last thing touched was a gamepad.
@@ -55,6 +57,7 @@ func _draw() -> void:
 	_tally(Vector2(44, 40))
 	_clock(Vector2(size.x - 44, 40))
 	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
+	_warn(Vector2(size.x * 0.5, 74))
 	# Someone who is stuck needs to be told about starting again.
 	var help := maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0))
 	if help > 0.01:
@@ -117,6 +120,33 @@ func _clock(at: Vector2) -> void:
 	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 62 + 6), par, 25, Color(Ink.CREAM, 0.55) if late else Ink.YELLOW, 1.0)
 
 
+## Says what the last sign beside the road was about, until it is behind the truck.
+func _warn(at: Vector2) -> void:
+	var x := haul.truck.global_position.x
+	for danger in _road.dangers:
+		if x < danger.sign - 5.0 or x > danger.at:
+			continue
+		var text: String = WARNINGS[danger.kind][0]
+		var advice: String = WARNINGS[danger.kind][1]
+		var ink := Ink.YELLOW
+		if danger.speed > 0:
+			var now := int(maxf(haul.truck.linear_velocity.x, 0.0) * 3.6)
+			advice = "%d km/h or faster, now %d" % [danger.speed, now]
+			ink = Color(0.55, 0.86, 0.36) if now >= danger.speed else Ink.YELLOW
+		var wide := Ink.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		var x0 := at.x - (wide + 56.0) * 0.5
+		var c := Vector2(x0 + 21.0, at.y - 13.0)
+		for ring: Array in [[25.0, Color(0, 0, 0, 0.3)], [22.0, Ink.RED], [12.5, Ink.CREAM]]:
+			var corners := PackedVector2Array()
+			for k in 3:
+				corners.append(c + Vector2(0, 4) + Vector2.from_angle(-PI / 2.0 + k * TAU / 3.0) * ring[0])
+			draw_colored_polygon(corners, ring[1])
+		Ink.write(self, Ink.bold, Vector2(x0 + 56.0, at.y), text, 40, Ink.CREAM, 1.0)
+		var w := Ink.semi.get_string_size(advice, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		Ink.write(self, Ink.semi, Vector2(at.x - w * 0.5, at.y + 34), advice, 27, ink, 1.0)
+		return
+
+
 func _strip(box: Rect2) -> void:
 	var scale_y := box.size.y / maxf(_high - _low, 6.0)
 	var done := clampf(haul.truck.global_position.x / _road.length, 0.0, 1.0)
@@ -138,6 +168,10 @@ func _strip(box: Rect2) -> void:
 		for k in 4:
 			var t := a.lerp(b, k / 3.0)
 			draw_line(t, t + Vector2(0, 9), Color(Ink.CREAM, 0.8), 1.6, true)
+	for hole in _road.holes:
+		var a := Vector2(box.position.x + hole.x / _road.length * box.size.x - 1.5, box.end.y - (_road.height(hole.x) - _low) * scale_y)
+		var b := Vector2(box.position.x + hole.y / _road.length * box.size.x + 1.5, box.end.y - (_road.height(hole.y) - _low) * scale_y)
+		draw_line(a, b, Ink.RED, 5.0, true)
 	# The market gate at the end.
 	var goal := haul.goal_x / _road.length
 	var g := Vector2(box.position.x + goal * box.size.x, box.end.y - (_road.height(haul.goal_x) - _low) * scale_y)

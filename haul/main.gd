@@ -7,6 +7,10 @@ const SAVE := "user://rind.cfg"
 ## Pictures are worked out at about this many million pixels, then sharpened up to the window.
 const PIXELS := [0.75, 1.25, 4.0]
 const QUALITIES := ["Light", "Balanced", "Full"]
+## The paint on the signs of each region, from easy to hard.
+const GRADES := [0, 1, 1, 2, 2]
+## Older versions remembered the last haul by its place in a list of three.
+const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
 
 var state := MENU
 var haul: Haul
@@ -19,14 +23,17 @@ var curtain := ColorRect.new()
 var waiting := Label.new()
 var music := AudioStreamPlayer.new()
 var saved := ConfigFile.new()
+## Where medals and settings are kept; tests use a file of their own.
+var file := SAVE
 var quality := 1
 var view := Eye.SIDE
+var region := 0
 var _busy := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	saved.load(SAVE)
+	saved.load(file)
 	quality = clampi(saved.get_value("game", "quality", 1), 0, 2)
 	view = saved.get_value("game", "camera", Eye.SIDE)
 	AudioServer.set_bus_mute(0, saved.get_value("game", "muted", false))
@@ -59,7 +66,8 @@ func _ready() -> void:
 	slip.hide()
 	after.hide()
 	post.hide()
-	await _load(clampi(saved.get_value("game", "last", 0), 0, Hauls.ALL.size() - 1))
+	var last: Variant = saved.get_value("game", "last", "")
+	await _load(Hauls.index_of(FIRST_THREE[clampi(last, 0, 2)] if last is int else str(last)))
 	_menu()
 
 
@@ -95,7 +103,8 @@ func _load(index: int) -> void:
 	haul.ended.connect(_on_ended)
 	hud.watch(haul)
 	noise.follow(haul)
-	saved.set_value("game", "last", index)
+	saved.set_value("game", "last", Hauls.ALL[index].name)
+	region = index / Hauls.PER_REGION
 	for i in 4:
 		await get_tree().process_frame
 	var fade := create_tween()
@@ -128,18 +137,39 @@ func _menu() -> void:
 	haul.eye.snap()
 	if not music.playing:
 		music.play()
+	region = haul.index / Hauls.PER_REGION
+	_hang(1 + haul.index % Hauls.PER_REGION)
+
+
+## Hangs up the signs of one region, with the focus on the given one.
+func _hang(chosen: int) -> void:
 	var signs: Array[Sign] = []
-	for i in Hauls.ALL.size():
+	var top := _sign(Hauls.REGIONS[region], "", "%d of %d" % [region + 1, Hauls.REGIONS.size()], 500, func() -> void: _turn((post.get_child(0) as Sign).way(), 0))
+	signs.append(top)
+	for i in range(region * Hauls.PER_REGION, (region + 1) * Hauls.PER_REGION):
 		var h: Dictionary = Hauls.ALL[i]
 		var s := _sign(h.name, h.place, "%d m" % int(RouteProfile.of(h).length), 500, _go.bind(i))
 		s.medal = saved.get_value(h.name, "medal", 0)
+		s.grade = GRADES[region]
+		top.dots.append(s.medal)
 		signs.append(s)
+	for i in signs.size():
+		signs[i].turned.connect(_turn.bind(i))
 	signs.append(_sign("Picture: " + QUALITIES[quality], "", "", 290, _change_quality))
 	signs.append(_sign("Sound: " + ("off" if AudioServer.is_bus_mute(0) else "on"), "", "", 290, _change_sound))
 	signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
 	post.fill("Runaway Rind", signs)
 	post.show()
-	signs[haul.index].grab_focus()
+	signs[chosen].grab_focus()
+
+
+## Shows the region before or after this one.
+func _turn(way: int, chosen: int) -> void:
+	if _busy:
+		return
+	noise.hit("click", 0.5, 1.15)
+	region = posmod(region + way, Hauls.REGIONS.size())
+	_hang(chosen)
 
 
 func _change_quality() -> void:
@@ -163,7 +193,7 @@ func _change_sound() -> void:
 
 func _store(key: String, value: Variant) -> void:
 	saved.set_value("game", key, value)
-	saved.save(SAVE)
+	saved.save(file)
 
 
 func _go(index: int) -> void:
@@ -206,7 +236,7 @@ func _on_ended(delivered: bool, why: String) -> void:
 		saved.set_value(info.name, "score", score)
 	if medal > int(saved.get_value(info.name, "medal", 0)):
 		saved.set_value(info.name, "medal", medal)
-	saved.save(SAVE)
+	saved.save(file)
 	noise.hit("delivered" if medal > 0 else "lost", 0.75)
 	await get_tree().create_timer(1.1 if delivered else 1.6).timeout
 	if state != DONE:
@@ -216,7 +246,11 @@ func _on_ended(delivered: bool, why: String) -> void:
 	slip.show_note(haul, delivered, why, best)
 	var signs: Array[Sign] = []
 	if delivered and medal > 0 and haul.index + 1 < Hauls.ALL.size():
-		signs.append(_sign("Next haul", Hauls.ALL[haul.index + 1].name, "", 400, _go.bind(haul.index + 1)))
+		var next := haul.index + 1
+		var name_: String = Hauls.ALL[next].name
+		if next % Hauls.PER_REGION == 0:
+			name_ += ", " + Hauls.REGIONS[next / Hauls.PER_REGION]
+		signs.append(_sign("Next haul", name_, "", 400, _go.bind(next)))
 	signs.append(_sign("Haul it again", haul.info.name, "", 400, _line_up.bind(true)))
 	signs.append(_sign("All hauls", "", "", 290, _menu))
 	after.fill("Delivered" if delivered else "Lost", signs)

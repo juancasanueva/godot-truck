@@ -17,17 +17,20 @@ var _age := 0.0
 
 func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 	var m := haul.cargo.manifest
-	var cheeses := 0
-	var churns := 0
+	var left := {"cheese": 0, "churn": 0}
+	var all := {"cheese": 0, "churn": 0}
 	for i in haul.cargo.items.size():
+		var kind: String = haul.cargo.items[i].get_meta("kind")
+		all[kind] += 1
 		if not m.fell(i):
-			if i < 10:
-				cheeses += 1
-			else:
-				churns += 1
+			left[kind] += 1
 	heading = haul.info.name
 	number = "Delivery note %d" % (haul.index + 1)
-	rows = [["Cheese wheels", "%d of 10" % cheeses], ["Milk churns", "%d of 4" % churns], ["On the road", Ink.clock(haul.time)]]
+	rows = []
+	for line: Array in [["Cheese wheels", "cheese"], ["Milk churns", "churn"]]:
+		if all[line[1]] > 0:
+			rows.append([line[0], "%d of %d" % [left[line[1]], all[line[1]]]])
+	rows.append(["On the road", Ink.clock(haul.time)])
 	medal = 0
 	if delivered:
 		medal = m.medal(haul.time, haul.info.par)

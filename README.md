@@ -1,12 +1,15 @@
 # Runaway Rind
 
-Haul ten cheese wheels and four milk churns down an alpine pass in a tired dairy truck. Nothing is
-tied down. Drive carefully and everything arrives; drive fast and you will be paid for the time,
-if there is anything left in the bed.
+Haul cheese wheels and milk churns over the Alps in a tired dairy truck. Nothing is tied down.
+Drive carefully and everything arrives; drive fast and you will be paid for the time, if there is
+anything left in the bed.
+
+Fifteen hauls in five regions, each region harder than the one before: from a summer pasture at
+noon to a snowstorm at midnight, by headlight, over logs, ice and bridges with the middle missing.
 
 An original game made with Godot 4.8 (Forward+) and Blender 5.3.
 
-![The three hauls, from the side and from behind](docs/hauls.jpg)
+![Six of the fifteen hauls: pasture at dusk, woods and pass at dawn, moonlight, snow, and a snowstorm at night](docs/hauls.jpg)
 
 ## Play
 
@@ -32,8 +35,21 @@ godot --path .
 | Pause | Esc or P | Start |
 | Sound, full screen | M, F11 | |
 
-The clock starts when you first touch the pedal. Gold needs 13 of the 14 pieces within the time
-shown; silver needs 10, bronze 5.
+In the menu, left and right change the region. Every haul is open from the start. The tip of a sign
+tells how hard the road is, as on real Alpine signs: yellow, then white-red-white, then
+white-blue-white.
+
+The clock starts when you first touch the pedal. Gold needs nine tenths of the load within the time
+shown; silver needs seven tenths, bronze a third.
+
+Red triangles beside the road warn of what comes next:
+
+| Sign | What to do |
+|---|---|
+| Logs | Cross them slowly, or the load jumps |
+| Sagging bridge | Let the truck roll through slowly |
+| Broken bridge | Reach the speed on the blue plate before the edge |
+| Ice | Brake before it, not on it |
 
 **Picture** in the menu changes how many pixels are worked out before the picture is scaled up
 to your window: *Light* for integrated graphics that struggle, *Balanced* for recent ones, and
@@ -46,7 +62,7 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, and what you see of them |
 | `cargo/` | The load, and what counts as lost |
-| `haul/` | The three deliveries, their rules, the cameras, and the game flow |
+| `haul/` | The fifteen deliveries, their rules, the cameras, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
 | `sound/` | Every sound, and the mix |
@@ -55,20 +71,21 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `whoops`, `hollow`, `kicker`, `gap`,
-`steps`), so a new road is a few lines of data.
+`steps`, `logs`, `jump`, `ice`) with a landscape, an hour of the day and a load, so a new road is a
+few lines of data. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
 
 ## Check
 
 ```
-for t in route_profile manifest drivetrain haul; do
+for t in route_profile manifest drivetrain haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
-for haul in 0 1 2; do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
+for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
 python3 tests/fetch.py   # the asset download script, offline
 ```
 
-`tests/drive.gd` drives a whole haul by itself. A careful driver must arrive with a full load on
-every road.
+`tests/drive.gd` drives a whole haul by itself. A careful driver must earn at least
+silver on every road.
 
 ## Rebuild the assets
 
@@ -89,9 +106,10 @@ Photographs, scans and skies are from [Poly Haven](https://polyhaven.com) under 
 Rocky Trail, Forrest Ground 01, Forest Ground 04, Mossy Rock, Gray Rocks, Snow 02, Pine Bark,
 Weathered Planks, Fir Sapling Medium, Fern 02,
 Dandelion 01, Periwinkle Plant, Rock Moss Set 01 and 02, Boulder 01, Rock Face 02, Tree Stump 01,
-Kloofendal 48d and 38d Partly Cloudy, and Table Mountain 2.
+Kloofendal 48d and 38d Partly Cloudy, Table Mountain 2, Belfast Sunset, Qwantani Dawn,
+Qwantani Moon Noon, and Snow Field 2.
 
 Lettering is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors,
 under the SIL Open Font License (`view/fonts/OFL.txt`).
 
-The truck, driver, cargo, bridges, gantry, trees, mountains and all sounds were made for this game.
+The truck, driver, cargo, bridges, signs, gantry, trees, mountains and all sounds were made for this game.

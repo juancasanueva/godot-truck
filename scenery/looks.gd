@@ -57,8 +57,8 @@ const HOURS := {
 	"evening": {"lamps": true},
 	"dawn": {
 		"sky": "res://scenery/sky/dawn.webp", "sun_at": 214.8 / 360.0, "sky_energy": 0.80,
-		"bearing": 58.0, "height": 9.0, "sun": Color(1.0, 0.72, 0.50), "sun_energy": 3.4,
-		"haze": Color(0.86, 0.72, 0.68), "haze_energy": 0.80, "haze_height": 0.12, "fog": 0.0010, "mist": 0.0095, "exposure": 1.12,
+		"bearing": 58.0, "height": 9.0, "sun": Color(1.0, 0.76, 0.56), "sun_energy": 3.3,
+		"haze": Color(0.86, 0.72, 0.68), "haze_energy": 0.80, "haze_height": 0.12, "fog": 0.0009, "mist": 0.0060, "exposure": 1.10,
 		"ambient": 0.95, "lamps": true,
 	},
 	"dusk": {
