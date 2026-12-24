@@ -13,6 +13,7 @@ var env: Environment
 var planting: Planting
 var snowfall: Snowfall
 var rain: Rain
+var pools: Pools
 var village: Village
 ## Cows on the meadow, only to look at.
 var grazers: Array[CowView] = []
@@ -23,6 +24,8 @@ func build(haul: Dictionary, quality: int) -> void:
 	road = RouteProfile.of(haul)
 	ground = RouteGround.new(road, haul.seed, haul.look)
 	_light(quality)
+	if look.rain > 0.0:
+		pools = Pools.new(road, haul.seed, Haul.START_X + 8.0)
 	var massif := Massif.new(road)
 	add_child(massif)
 	massif.build(look)
@@ -151,6 +154,9 @@ func _soil() -> ShaderMaterial:
 	var at := "res://scenery/ground/%s_%s.webp"
 	var values := {"noise": Materials.noise(), "trail_tint": look.trail_tint, "soil_tint": look.soil_tint, "soil_tint_dry": look.soil_dry,
 		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet, "rain": look.rain}
+	if pools:
+		values["pools"] = pools.strip()
+		values["pools_span"] = Vector2(pools.from, pools.span)
 	for kind: String in ["ice", "mud"]:
 		var runs := PackedVector2Array(road.get(kind))
 		if runs.size() > MOST_RUNS:

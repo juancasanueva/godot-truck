@@ -45,6 +45,7 @@ const OUTRO := 4.0
 var stuck := 0.0
 
 var _dust: Dust
+var spray: Spray
 var _puddles: Puddles
 var herd: Herd
 var birds: Birds
@@ -128,8 +129,13 @@ func reset() -> void:
 	view.dress(truck, world.look)
 	var dust := Dust.new()
 	add_child(dust)
-	dust.raise(truck, world.look.dust, world.look.wet)
+	dust.raise(truck, Spray.MIST if world.pools else world.look.dust, 0.45 if world.pools else world.look.wet)
 	_dust = dust
+	spray = null
+	if world.pools:
+		spray = Spray.new()
+		dust.add_child(spray)
+		spray.begin(truck, world.pools)
 	truck.thumped.connect(cue.bind("thump"))
 	_puddles = Puddles.new()
 	add_child(_puddles)

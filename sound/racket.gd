@@ -65,6 +65,10 @@ func follow(haul_: Haul) -> void:
 		haul.world.village.tolled.connect(func() -> void: _sound("toll", 0.62))
 		haul.world.village.clapped.connect(func() -> void: _sound("applause", 0.5))
 		haul.birds.flushed.connect(func(_x: float) -> void: _sound("flutter%d" % randi_range(0, 1), 0.5, randf_range(0.93, 1.07)))
+	if haul.spray:
+		haul.spray.hit.connect(func(force: float) -> void:
+			if not haul.replay.rolling:
+				_sound("puddle%d" % randi_range(0, 1), force * 0.7, randf_range(0.9, 1.1)))
 	haul.truck.landed.connect(func(force: float) -> void: _sound("landing", force * 0.9, randf_range(0.92, 1.08)))
 
 

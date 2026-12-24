@@ -5,7 +5,7 @@ extends MultiMeshInstance3D
 
 const DROPS := [2600, 4200, 6000]
 const ROOM := Vector3(18.0, 8.0, 9.0)
-const SPLASHES := 260
+const SPLASHES := 340
 ## Seconds a splash is seen.
 const LIFE := 0.26
 const FALL := Vector3(-1.4, -10.5, 0.4)
@@ -40,8 +40,8 @@ func begin(amount: float, quality: int, ground: RouteGround) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_splash = Materials.shader("res://scenery/splash.gdshader", {"life": LIFE})
 	var crown := QuadMesh.new()
-	crown.size = Vector2(0.11, 0.09)
-	crown.center_offset = Vector3(0.0, 0.035, 0.0)
+	crown.size = Vector2(0.19, 0.17)
+	crown.center_offset = Vector3(0.0, 0.066, 0.0)
 	crown.material = _splash
 	_spots.transform_format = MultiMesh.TRANSFORM_3D
 	_spots.use_custom_data = true

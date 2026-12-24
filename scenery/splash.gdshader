@@ -6,8 +6,10 @@ uniform float now = 0.0;
 uniform float life = 0.26;
 
 varying float age;
+varying flat float luck;
 
 void vertex() {
+	luck = INSTANCE_CUSTOM.y;
 	age = (now - INSTANCE_CUSTOM.x) / life;
 	float size = age < 0.0 || age > 1.0 ? 0.0 : (0.5 + 0.9 * sqrt(age)) * (0.6 + 0.8 * INSTANCE_CUSTOM.y);
 	mat4 face = VIEW_MATRIX * MODEL_MATRIX;
@@ -19,19 +21,22 @@ void vertex() {
 
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y);
-	// A ring that spreads on the ground, and a few drops thrown up from it.
-	float wide = 0.25 + 0.65 * sqrt(age);
-	float ring = smoothstep(0.16, 0.0, abs(length(vec2(p.x, (p.y - 0.16) * 4.5)) - wide)) * (1.0 - age) * 0.7;
+	// Thin jets that fly up and apart, each its own way, out of a small burst on the ground.
 	float up = 4.0 * age * (1.0 - age);
-	float drops = 0.0;
-	for (int k = 0; k < 4; k++) {
-		vec2 to = vec2((float(k) - 1.5) * 0.42 * (0.4 + age), 0.18 + up * (0.42 + 0.30 * fract(float(k) * 0.618 + 0.3)));
-		drops = max(drops, smoothstep(0.075, 0.02, length((p - to) * vec2(1.0, 0.7))));
+	float water = smoothstep(0.42, 0.0, length(p * vec2(1.0, 2.6))) * (1.0 - age) * (1.0 - age) * 0.9;
+	for (int k = 0; k < 6; k++) {
+		vec2 luck_ = fract(vec2(0.618, 0.755) * float(k) + vec2(luck, luck * 7.3));
+		vec2 way = vec2((luck_.x - 0.5) * 1.5, 0.45 + 0.75 * luck_.y);
+		vec2 tip = way * vec2(0.25 + age, up);
+		vec2 tail = way * vec2(0.15 + age * 0.8, max(up - 0.22, 0.0));
+		vec2 along = tip - tail;
+		float t = clamp(dot(p - tail, along) / max(dot(along, along), 1e-4), 0.0, 1.0);
+		water = max(water, smoothstep(0.050, 0.012, length(p - tail - along * t)) * (0.35 + 0.65 * t) * (1.0 - age * 0.7));
 	}
-	ALPHA = clamp(ring + drops * (1.0 - age * 0.6), 0.0, 1.0) * 0.55;
-	ALBEDO = vec3(0.82, 0.88, 0.94);
+	ALPHA = clamp(water, 0.0, 1.0) * 0.8;
+	ALBEDO = vec3(0.92, 0.95, 0.98);
 }
 
 void light() {
-	DIFFUSE_LIGHT += ATTENUATION * LIGHT_COLOR * 0.30;
+	DIFFUSE_LIGHT += ATTENUATION * LIGHT_COLOR * 0.45;
 }

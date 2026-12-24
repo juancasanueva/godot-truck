@@ -11,6 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_places()
 	await _rolling()
+	_puddles()
 	await _starting()
 	_t.finish(self)
 
@@ -89,8 +90,32 @@ func _rolling() -> void:
 	var spots := haul.world.rain.find_children("*", "MultiMeshInstance3D", true, false)
 	_t.that(spots.size() == 1 and not spots[0].is_physics_interpolated(), "splashes jump from spot to spot and do not glide")
 	_t.that(haul.birds.flocks.is_empty(), "birds do not like it")
+	var pool := haul.world.pools.spots[0]
+	var hits := []
+	haul.spray.hit.connect(func(force: float) -> void: hits.append([haul.truck.global_position.x, force]))
+	haul.start()
+	haul.steer(1.0, 0.0)
+	for i in 960:
+		await physics_frame
+		if haul.truck.global_position.x > pool.x + pool.y + 3.0:
+			break
+	_t.that(hits.size() == 2 and hits.all(func(h: Array) -> bool: return h[1] > 0.12 and h[1] <= 1.0), "each axle throws the puddle aside once, not %d times" % hits.size())
 	haul.queue_free()
 	await physics_frame
+
+
+## Puddles lie where water would stay, only where it rains, and take nothing from the road.
+func _puddles() -> void:
+	for info: Dictionary in Hauls.ALL:
+		if info.get("rain", 0.0) == 0.0:
+			continue
+		var road := RouteProfile.of(info)
+		var pools := Pools.new(road, info.seed, Haul.START_X + 8.0)
+		var many := pools.spots.size()
+		_t.that(many > road.length / 60.0 and many < road.length / 15.0, "%s has %d puddles on %.0f m" % [info.name, many, road.length])
+		_t.that(pools.spots.all(func(s: Vector2) -> bool: return Pools.holds(road, s.x) and road.height(s.x) - road.bed(s.x) < 0.06), "and none of them on a slope or a bridge")
+		_t.that(pools.depth(pools.spots[0].x) == 1.0 and pools.depth(pools.spots[0].x - 2.3) == 0.0, "they end")
+		_t.that(Pools.new(road, info.seed, Haul.START_X + 8.0).spots == pools.spots, "and lie in the same place every time")
 
 
 ## Whoever stops in the middle of it can still get out.

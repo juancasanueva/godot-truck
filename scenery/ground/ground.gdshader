@@ -26,6 +26,9 @@ uniform int ice_count = 0;
 uniform vec2 mud[16];
 uniform int mud_count = 0;
 uniform float rain = 0.0;
+// How deep the puddles are along the road, and where that strip begins and how long it is.
+uniform sampler2D pools : hint_default_black, filter_linear, repeat_disable;
+uniform vec2 pools_span = vec2(0.0, 1.0);
 
 varying vec3 place;
 varying vec3 facing;
@@ -158,6 +161,10 @@ void fragment() {
 		float level_ = texture(noise, at * vec2(0.10, 0.34) + 0.3).g + 0.16 * exp(-pow((abs(at.y) - 0.86) / 0.34, 2.0));
 		float path = clamp(COLOR.r, 0.0, 1.0) * smoothstep(0.965, 0.990, facing.y);
 		pool = smoothstep(mix(0.66, 0.60, mire), mix(0.70, 0.63, mire), level_ + (detail.a - 0.8) * -0.10) * path * max(rain, mire * 0.8) * step(COLOR.a, 0.3);
+		// The big ones reach from rut to rut, and end where the ground says.
+		float stand = texture(pools, vec2((at.x + (mid.b - 0.5) * 1.4 - pools_span.x) / pools_span.y, 0.5)).r;
+		float shore = stand - pow(abs(at.y + (mid.r - 0.5) * 0.9) / 1.75, 4.0) + (level_ - 0.56) * 0.9 - (color.a - 0.5) * 0.12;
+		pool = max(pool, smoothstep(0.34, 0.44, shore) * step(0.004, stand) * rain);
 		float soaked = rain * (1.0 - smoothstep(0.2, 0.5, COLOR.a));
 		color.rgb *= mix(1.0, 0.60, soaked * (1.0 - mire));
 		detail.b = mix(detail.b, detail.b * 0.58, soaked);
@@ -168,6 +175,8 @@ void fragment() {
 		glint = mix(glint, 0.55, pool);
 		glaze = max(glaze, pool * 0.98);
 	}
+	// Water lies flat, whatever the ground under it does.
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool));
 	ALBEDO = color.rgb;
 	ROUGHNESS = mix(clamp(detail.b, mix(0.3, 0.22, max(rain, mire)), 1.0), mix(0.09, 0.05, pool), glaze);
 	SPECULAR = glint;

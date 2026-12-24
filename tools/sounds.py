@@ -422,6 +422,13 @@ if __name__ == '__main__':
         # Five metres of trunk that drops on the others: a dull, long knock.
         save(f'log{k}', knock(.75, [(61 * w, .34, 1.), (127 * w, .26, .8), (214 * w, .20, .55), (352 * w, .13, .4), (588 * w, .08, .25), (930 * w, .05, .15)], .5, 120, 2100, .014), .85)
         save(f'slosh{k}', slosh(1.1 + .15 * k, 1.12 - .12 * k), .75)
+    for k in range(2):
+        # A wheel throws a puddle aside: a hard rush of water that patters down.
+        s = 1.0 + .2 * k
+        t = np.arange(int(s * RATE)) / RATE
+        burst = shape(rng.standard_normal(len(t)), band(260, 5200, .9)) * np.clip(t / .025, 0, 1) * np.exp(-t / (.16 + .04 * k))
+        patter = (grains(s, 900, 900, 5200, 5) * np.clip((t - .10) / .15, 0, 1) * np.exp(-t / .28))[:, None]
+        save(f'puddle{k}', burst[:, None] / np.abs(burst).max() * [1., .9] + .45 * patter / np.abs(patter).max() + .25 * bubbles(s, 30, 240, 1300) * np.exp(-t / .3)[:, None], .8)
     # A sheet of milk that falls on boards.
     n = 4 * RATE
     fall = shape(rng.standard_normal(n), band(350, 3800, .8))
