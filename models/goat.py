@@ -6,55 +6,6 @@ clear()
 FLOOR = -.33
 
 
-def ball(parts, at, size, turn=0.):
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(at) @ Matrix.Rotation(-turn, 4, 'Y') @ Matrix.Diagonal((*size, 1.)), verts=bm.verts)
-    parts.append(raw_object(bm))
-
-
-def limb(parts, points):
-    """A chain of (x, y, z, radius)."""
-    for a, b in zip(points, points[1:]):
-        bm = bmesh.new()
-        place, length = aim(a[:3], b[:3])
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=a[3], radius2=b[3], depth=length)
-        bmesh.ops.transform(bm, matrix=place, verts=bm.verts)
-        parts.append(raw_object(bm))
-    for p in points:
-        ball(parts, p[:3], (p[3], p[3], p[3]))
-
-
-def merge(parts, voxel, smooth, faces):
-    only(parts[0])
-    for o in parts:
-        o.select_set(True)
-    bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
-    r = o.modifiers.new('r', 'REMESH')
-    r.mode = 'VOXEL'
-    r.voxel_size = voxel
-    s = o.modifiers.new('s', 'SMOOTH')
-    s.factor = .5
-    s.iterations = smooth
-    dg = bpy.context.evaluated_depsgraph_get()
-    n = len(o.evaluated_get(dg).data.polygons) * 2
-    d = o.modifiers.new('d', 'DECIMATE')
-    d.ratio = min(1., faces / n)
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
-    bpy.data.objects.remove(o, do_unlink=True)
-    me.shade_smooth()
-    n = bpy.data.objects.new('part', me)
-    bpy.context.collection.objects.link(n)
-    return n
-
-
-def step(a, b, x):
-    f = min(max((x - a) / (b - a), 0.), 1.)
-    return f * f * (3. - 2. * f)
-
-
 parts = []
 ball(parts, (-.02, 0, .165), (.34, .135, .165))
 ball(parts, (.19, 0, .185), (.165, .118, .180), .15)
@@ -96,43 +47,16 @@ def coat(p, n):
     return (long * (1. - hoof) * (1. - nose) / .1, .5 if hoof > .5 else (1. if nose > .5 else 0.), 0.)
 
 
-def paint(o, fixed=None):
-    """Writes the vertex colours: the coat by place, or one value for all."""
-    a = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-    for v, d in zip(o.data.vertices, a.data):
-        d.color = (*(fixed or coat(v.co, v.normal)), 1.)
-    o.data.color_attributes.active_color = a
-
-
-paint(body)
+paint(body, [coat(v.co, v.normal) for v in body.data.vertices])
 paint(ears, (.10, 0., 0.))
 
 hard = []
 
 
-def sweep(points, sides):
-    """A horn: rings along a curve, a little flattened."""
-    bm = bmesh.new()
-    rings = []
-    for k, p in enumerate(points):
-        p = Vector(p)
-        way = (Vector(points[min(k + 1, len(points) - 1)]) - Vector(points[max(k - 1, 0)])).normalized()
-        q = way.to_track_quat('Z', 'Y').to_matrix()
-        f = k / (len(points) - 1)
-        r = .0185 * (1. - f) ** .62 + .0022 + .0011 * sin(f * 95.) * (1. - f)
-        rings.append([bm.verts.new(p + q @ Vector((r * 1.25 * cos(tau * i / sides), r * .85 * sin(tau * i / sides), 0))) for i in range(sides)])
-    for p, q in zip(rings, rings[1:]):
-        for i in range(sides):
-            j = (i + 1) % sides
-            bm.faces.new((p[i], p[j], q[j], q[i]))
-    bm.faces.new(rings[-1])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = raw_object(bm)
-    o.data.shade_smooth()
+def horn(points, sides):
     n = len(points) - 1
-    paint(o, (0., .25, 0.))
-    for v, d in zip(o.data.vertices, o.data.color_attributes['Color'].data):
-        d.color = (0., .25, (v.index // sides) / n, 1.)
+    o = tube(points, [.0185 * (1. - k / n) ** .62 + .0022 + .0011 * sin(k / n * 95.) * (1. - k / n) for k in range(n + 1)], sides)
+    paint(o, [(0., .25, (v.index // sides) / n) for v in o.data.vertices])
     hard.append(o)
 
 
@@ -142,7 +66,7 @@ for s_ in (-1, 1):
         f = k / 26
         a = .55 + 1.75 * f
         curve.append((.492 - .235 * (1. - cos(a)) + .035, s_ * (.024 + .115 * f ** 1.4), .578 + .205 * (sin(a) - sin(.55)) * 1.9 * (1. - .34 * f)))
-    sweep(curve, 12)
+    horn(curve, 12)
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.0125)
     o = raw_object(bm)
@@ -165,40 +89,10 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 o = raw_object(bm)
 paint(o, (0., .9, 0.))
 hard.append(o)
-bm = bmesh.new()
-rings = []
-for r, z in ((.004, .052), (.022, .050), (.031, .040), (.036, .010), (.043, -.030), (.047, -.036), (.043, -.036), (.034, .008)):
-    rings.append([bm.verts.new((r * cos(tau * i / 20), r * .78 * sin(tau * i / 20), z)) for i in range(20)])
-for p, q in zip(rings, rings[1:]):
-    for i in range(20):
-        bm.faces.new((p[i], p[(i + 1) % 20], q[(i + 1) % 20], q[i]))
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-o = raw_object(bm)
+o = turned_shell(((.004, .052), (.022, .050), (.031, .040), (.036, .010), (.043, -.030), (.047, -.036), (.043, -.036), (.034, .008)), 20, .78)
 o.data.transform(Matrix.Translation((.440, 0, .195)))
-o.data.shade_smooth()
 paint(o, (0., .95, 0.))
 hard.append(o)
 
 
-def fuse(items, name):
-    only(items[0])
-    for o in items:
-        o.select_set(True)
-    bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
-    o.name = o.data.name = name
-    o.data.materials.clear()
-    unwrap(o, .003)
-    return o
-
-
-made = [fuse([body, ears], 'Coat'), fuse(hard, 'Horns')]
-for o in made:
-    print(o.name, [round(d, 3) for d in o.dimensions], [round(min(v.co[k] for v in o.data.vertices), 3) for k in range(3)])
-print(count(made))
-for other in bpy.context.selected_objects:
-    other.select_set(False)
-for o in made:
-    o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=REPO + 'cargo/goat.glb', export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='PLACEHOLDER',
-                          export_animations=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True)
+export_painted([fuse([body, ears], 'Coat'), fuse(hard, 'Horns')], 'cargo/goat.glb')
