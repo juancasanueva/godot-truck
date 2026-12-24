@@ -43,6 +43,11 @@ const HORN := 0.9
 const OUTRO := 4.0
 ## Seconds without getting any further along the road.
 var stuck := 0.0
+## Shorter than this, in seconds, it is a hop and not a flight.
+const HOP := 0.4
+## The latest flight as (seconds, metres), and the longest one of this run in metres.
+var flight := Vector2.ZERO
+var farthest := 0.0
 
 var _dust: Dust
 var spray: Spray
@@ -53,6 +58,7 @@ var gusts: Gusts
 var _breath := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
+var _lift_off := 0.0
 var _crash := -1.0
 var _since := 0.0
 ## When milk ran over, as far as it is not yet counted as a loss.
@@ -108,6 +114,8 @@ func reset() -> void:
 	running = false
 	over = false
 	stuck = 0.0
+	flight = Vector2.ZERO
+	farthest = 0.0
 	_tipped = 0.0
 	track = Track.new()
 	reel = Reel.new()
@@ -304,6 +312,11 @@ func _physics_process(dt: float) -> void:
 	time += dt
 	var x := truck.global_position.x
 	track.note(time, [x, truck.global_position.y, truck.global_rotation.z] + truck.wheels.map(func(w: Dictionary) -> float: return w.drop))
+	if truck.on_ground():
+		_lift_off = x
+	elif truck.airborne > HOP:
+		flight = Vector2(truck.airborne, x - _lift_off)
+		farthest = maxf(farthest, flight.y)
 	_tipped = _tipped + dt if truck.global_basis.y.y < 0.25 and truck.linear_velocity.length() < 1.5 else 0.0
 	if x > _furthest + 0.5:
 		_furthest = x

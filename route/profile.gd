@@ -140,6 +140,12 @@ static func _shape(s: Dictionary, t: float) -> float:
 			return s.amp * 0.5 * (1.0 - cos(TAU * s.n * t)) + s.get("rise", 0.0) * _ease(t)
 		"hollow":
 			return -s.amp * 0.5 * (1.0 - cos(TAU * t)) + s.get("rise", 0.0) * _ease(t)
+		"hill":
+			# Over a round top, a little steeper on the way up than on the way down.
+			var top: float = s.get("top", 0.46)
+			if t < top:
+				return s.amp * 0.5 * (1.0 - cos(PI * t / top))
+			return lerpf(s.get("rise", 0.0), s.amp, 0.5 * (1.0 + cos(PI * (t - top) / (1.0 - top))))
 		"kicker":
 			# A ramp with a lip at 42 %, then a longer landing slope.
 			var up := pow(clampf(t / 0.42, 0.0, 1.0), 1.7)

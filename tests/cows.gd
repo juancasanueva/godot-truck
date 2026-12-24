@@ -1,6 +1,9 @@
 extends SceneTree
 ## Cows on the road, and the horn that asks them to leave.
 
+## What `Hauls.mark` has always made of the plain road below.
+const MARK := 4175539025
+
 var _t := Check.new()
 
 
@@ -36,7 +39,9 @@ func _places() -> void:
 	_t.that(met >= 4, "there are cows, %d" % met)
 	for name: String in ["Hayloft Run", "Sawmill Cut", "Scree Pass"]:
 		_t.that(not Hauls.ALL[Hauls.index_of(name)].has("cows"), name + " stays as it was")
-	_t.that(Hauls.mark(Hauls.ALL[0]) == 3585714412, "and its best runs still count, mark %d" % Hauls.mark(Hauls.ALL[0]))
+	# Roads may change, but the way they are marked may not, or every best run would be forgotten.
+	var plain := {"sections": [{"kind": "run", "len": 26.0, "rise": -3.0}], "seed": 11, "rough": 0.16, "par": 46.0}
+	_t.that(Hauls.mark(plain) == MARK, "best runs of a road that stayed the same still count, mark %d" % Hauls.mark(plain))
 
 
 ## A level road with one cow on it.

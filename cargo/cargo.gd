@@ -22,6 +22,11 @@ const GRACE := 0.55
 ## equally rough, so that they go one after the other.
 const BITE := 4.0
 const HOLD := 2.0
+## In the air the load is kept to the bed by this much, in m/s² and as a share of its own speed every
+## second, and for a moment after the landing. Otherwise no flight would end well, however it was driven.
+const CLING := 2.5
+const CLING_DRAG := 2.0
+const SETTLE := 0.35
 const UNLIKE := 0.12
 ## A knock is the speed a piece loses or gains within this many seconds.
 const BLINK := 0.04
@@ -37,6 +42,7 @@ var counting := false
 ## How hard every piece is being knocked right now, in m/s.
 var knocks := PackedFloat32Array()
 
+var _aloft := 0.0
 var _away := PackedFloat32Array()
 var _before := PackedVector3Array()
 var _limits := PackedFloat32Array()
@@ -185,6 +191,7 @@ func _physics_process(dt: float) -> void:
 		manifest.drop(unit)
 		poured.emit(unit)
 	_bite()
+	_cling(dt)
 	var home := truck.global_transform.affine_inverse()
 	# A little room above the rails, since a bouncing load may still come back down.
 	var room := Truck.BED.grow(0.12)
@@ -210,6 +217,24 @@ func _physics_process(dt: float) -> void:
 			if not manifest.fell(i):
 				manifest.drop(i)
 				dropped.emit(i, body)
+
+
+## Keeps the load together in the air.
+func _cling(dt: float) -> void:
+	_aloft = SETTLE if truck.airborne > 0.0 else maxf(_aloft - dt, 0.0)
+	if _aloft == 0.0:
+		return
+	var share := _aloft / SETTLE
+	var up := truck.global_basis.y
+	for i in items.size():
+		# A goat that has made up its mind is not held back.
+		if _away[i] != 0.0 or (items[i] is Goat and (items[i] as Goat).state != Goat.RIDING):
+			continue
+		var at := items[i].global_position - truck.global_position
+		var bed := truck.linear_velocity + truck.angular_velocity.cross(at - truck.global_basis * truck.center_of_mass)
+		var pull := -(up * CLING + (items[i].linear_velocity - bed) * CLING_DRAG) * items[i].mass * share
+		items[i].apply_central_force(pull)
+		truck.apply_force(-pull, at)
 
 
 ## Logs that lie on the bed or on each other do not slide freely.

@@ -19,6 +19,7 @@ func _run() -> void:
 	await _eggs()
 	await _goats()
 	await _leaps()
+	await _flies()
 	for kind: String in Cargo.KINDS:
 		_t.that(range(3).all(func(i: int) -> bool: return ResourceLoader.exists("res://sound/%s.ogg" % (Racket.KNOCKS.get(kind, "") % i if Racket.KNOCKS.has(kind) else "none"))), "a %s can be heard" % kind)
 	_t.finish(self)
@@ -103,6 +104,23 @@ func _leaps() -> void:
 	await _wait(2.5)
 	var out := herd.filter(func(g: Goat) -> bool: return g.state == Goat.FREE).size()
 	_t.that(out == herd.size(), "every goat that jumps clears the side, %d of %d" % [out, herd.size()])
+
+
+## In the air the load stays together, and a level landing keeps all of it.
+func _flies() -> void:
+	await _load_up("dairy")
+	var most := 0.0
+	for i in _cargo.items.size():
+		_cargo.items[i].linear_velocity = Vector3(9.0, 5.4 + 0.12 * i, 0.0)
+	_truck.parked = false
+	_truck.linear_velocity = Vector3(9.0, 5.0, 0.0)
+	for i in 480:
+		await physics_frame
+		if _truck.airborne > 0.0:
+			for body in _cargo.items:
+				most = maxf(most, (_truck.global_transform.affine_inverse() * body.global_position).y - Truck.BED.position.y)
+	_t.that(most < 1.15, "in the air the load stays close to the bed, %.2f m above it at most" % most)
+	_t.that(_cargo.manifest.aboard() == 14, "a level landing keeps it all, %d of 14" % _cargo.manifest.aboard())
 
 
 func _goats() -> void:

@@ -34,6 +34,7 @@ func _init() -> void:
 	t.near(p.height(400.0), p.height(136.0), 0.001, "flat after the end")
 
 	_dangers(t)
+	_hills(t)
 
 	for haul: Dictionary in Hauls.ALL:
 		var road := RouteProfile.of(haul)
@@ -91,3 +92,20 @@ func _dangers(t: Check) -> void:
 	for d: Dictionary in p.dangers:
 		early = early and d.at - d.sign >= 10.0
 	t.that(early, "the sign stands well before the danger")
+
+
+## Round tops that follow each other without a kink.
+func _hills(t: Check) -> void:
+	var p := RouteProfile.new([
+		{"kind": "run", "len": 20.0, "rise": 0.0},
+		{"kind": "hill", "len": 20.0, "amp": 3.0, "rise": -1.0},
+		{"kind": "hill", "len": 30.0, "amp": 2.0, "top": 0.4},
+		{"kind": "run", "len": 20.0, "rise": 0.0},
+	], 7, 0.0)
+	t.near(p.height(29.2), 3.0, 0.01, "a hill is as high as asked, with its top before the middle")
+	t.near(p.peak(20.0, 40.0), 3.0, 0.01, "nothing stands higher than the top")
+	t.near(p.height(40.0), -1.0, 0.01, "a hill can end lower than it began")
+	t.near(p.height(52.0), 1.0, 0.01, "the top can be moved")
+	t.near(p.height(70.0), -1.0, 0.01, "without a rise a hill ends where it began")
+	for x: float in [20.0, 29.2, 40.0, 52.0, 70.0]:
+		t.near(p.slope(x), 0.0, 0.06, "the road is level at the foot and on the top, at %.0f m" % x)

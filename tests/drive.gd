@@ -2,13 +2,22 @@ extends SceneTree
 ## Lets a simple driver take every haul, to prove that each one can be finished.
 ## Pass haul numbers to pick some. "reckless" shows what flat-out driving costs, and "hasty" drives
 ## like someone after gold, which is how the hauls are put in order of difficulty. "x1.1" sets the haste.
+## "flying" takes every hill at one speed, fast enough to leave the ground, and has to earn gold that way.
+## "clumsy" is faster still and corrects the truck too late in the air, which has to cost gold.
 
 const LIMIT := 260.0
 ## How fast an open vat goes at most, in m/s.
 const SMOOTH := 7.0
+## Speeds to try for a gold medal by air, in m/s.
+const FLIGHTS := [12.0, 12.6, 11.4, 13.2, 10.8]
 
 var reckless := false
 var haste := 1.0
+## One speed for the whole haul, if it is not 0.
+var steady := 0.0
+## What clumsy hands wanted to do lately, because they are a quarter of a second behind.
+var clumsy := false
+var _late := []
 
 
 func _initialize() -> void:
@@ -24,17 +33,40 @@ func _run() -> void:
 	if "hasty" in wanted:
 		haste = 1.4
 		wanted.erase("hasty")
+	var flying := "flying" in wanted
+	wanted.erase("flying")
+	clumsy = "clumsy" in wanted
+	wanted.erase("clumsy")
+	if clumsy:
+		haste = 1.4
+		steady = 14.0
 	for word in wanted.duplicate():
 		if word.begins_with("x"):
 			haste = float(word.substr(1))
 			wanted.erase(word)
 	for i in Hauls.ALL.size():
 		if wanted.is_empty() or str(i) in wanted or Hauls.ALL[i].name in wanted:
-			await _drive(t, Hauls.ALL[i])
+			if flying:
+				await _fly(t, Hauls.ALL[i])
+			else:
+				await _drive(t, Hauls.ALL[i])
 	t.finish(self)
 
 
-func _drive(t: Check, haul: Dictionary) -> void:
+## Tries a few speeds, as anyone would who wants gold.
+func _fly(t: Check, haul: Dictionary) -> void:
+	haste = 1.4
+	for pace: float in FLIGHTS:
+		steady = pace
+		var run := await _drive(t, haul)
+		if run.medal == Manifest.Medal.GOLD and run.flights >= 4:
+			t.that(true, haul.name + ": gold can be flown")
+			return
+	t.that(false, haul.name + ": gold can be flown")
+
+
+## Drives one haul and tells the medal it was worth and how many real flights there were.
+func _drive(t: Check, haul: Dictionary) -> Dictionary:
 	var world := Node3D.new()
 	root.add_child(world)
 	var road := RouteProfile.of(haul)
@@ -68,6 +100,8 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	var top := 0.0
 	var stuck := 0.0
 	var fell := []
+	var flights := 0
+	var aloft := 0.0
 	cargo.dropped.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d@%.0f" % [i, truck.global_position.x]))
 	cargo.poured.connect(func(_unit: int) -> void:
 		var at := "%.0f" % snappedf(truck.global_position.x, 10.0)
@@ -78,7 +112,6 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	cargo.broke.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d broke@%.0f" % [i, truck.global_position.x]))
 	while clock < LIMIT and truck.global_position.x < road.length - 26.0 and stuck < 12.0 and truck.global_position.y > road.height(truck.global_position.x) - 2.0:
 		var x := truck.global_position.x
-		var tilt := truck.global_rotation.z
 		var pace := _pace(road, x, truck.speed)
 		herd.tick(truck, 1.0 / 120.0)
 		gusts.tick(cargo)
@@ -93,25 +126,32 @@ func _drive(t: Check, haul: Dictionary) -> void:
 			truck.pedal = _soft(truck, minf(pace, SMOOTH * haste))
 		else:
 			truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
-		truck.lean = _lean(road, truck, tilt)
+		truck.lean = _lean(road, truck)
 		await physics_frame
 		clock += 1.0 / 120.0
 		top = maxf(top, truck.speed)
+		if aloft > 0.0 and truck.on_ground():
+			flights += int(aloft > Haul.HOP)
+		aloft = truck.airborne
 		stuck = stuck + 1.0 / 120.0 if absf(truck.speed) < 0.4 else 0.0
 	if stuck >= 12.0:
 		_touching(truck)
 		print("stuck: y %.2f road %.2f tilt %.2f slope %.2f gear %d rpm %.0f pedal %.2f lean %.2f %s" % [truck.global_position.y, road.height(truck.global_position.x),
 			truck.global_rotation.z, road.slope(truck.global_position.x), truck.drive.gear, truck.drive.rpm, truck.pedal, truck.lean,
 			truck.wheels.map(func(w: Dictionary) -> String: return "%.2f/%.0f/%.1f" % [w.drop, w.load, w.slip])])
-	print("%s: %.0f of %.0f m in %.1f s, top %.0f km/h, %d of %d aboard %s" % [haul.name, truck.global_position.x,
-		road.length, clock, top * 3.6, cargo.manifest.aboard(), cargo.manifest.total, fell])
+	print("%s: %.0f of %.0f m in %.1f s, top %.0f km/h, %d of %d aboard, %d flights %s" % [haul.name, truck.global_position.x,
+		road.length, clock, top * 3.6, cargo.manifest.aboard(), cargo.manifest.total, flights, fell])
 	t.that(truck.global_position.x >= road.length - 26.5, haul.name + ": can be finished")
 	if reckless:
 		t.that(cargo.manifest.lost() >= 3, haul.name + ": speed costs cargo")
+	elif clumsy:
+		t.that(cargo.manifest.medal(0.0, 1.0) != Manifest.Medal.GOLD, haul.name + ": clumsy flying costs gold")
 	elif haste == 1.0:
 		t.that(cargo.manifest.aboard() >= cargo.manifest.total * 0.7, haul.name + ": a careful driver earns silver")
+	var medal := cargo.manifest.medal(clock, haul.par)
 	world.queue_free()
 	await process_frame
+	return {"medal": medal, "flights": flights}
 
 
 ## Stops before a windy bridge until there is time to cross it in a lull. Haste makes the driver ignore the wind.
@@ -167,15 +207,21 @@ func _run_up(road: RouteProfile, x: float) -> float:
 func _pace(road: RouteProfile, x: float, speed: float) -> float:
 	if reckless:
 		return 40.0
+	if steady > 0.0:
+		return maxf(_heed(road, x, steady), _run_up(road, x))
 	var ahead := road.slope(x + 3.0 + speed * 0.5)
 	var bend := absf(road.slope(x + 2.0 + speed * 0.7) - road.slope(x + speed * 0.3))
 	var pace := clampf(9.5 - bend * 9.0 + maxf(ahead, 0.0) * 9.0, 4.2, 10.5)
 	return maxf(_heed(road, x, pace) * haste, _run_up(road, x))
 
 
-## Keeps the truck level with the road ahead, in the air too.
-func _lean(road: RouteProfile, truck: Truck, tilt: float) -> float:
-	return clampf((atan(road.slope(truck.global_position.x + truck.speed * 0.25)) - tilt) * 2.4 - truck.angular_velocity.z * 0.5, -1.0, 1.0)
+func _lean(road: RouteProfile, truck: Truck) -> float:
+	var want := Pilot.lean(road, truck)
+	if not clumsy:
+		return want
+	# Full keys or none.
+	_late.append(signf(want) if absf(want) > 0.35 else 0.0)
+	return _late.pop_front() if _late.size() > 30 else 0.0
 
 
 ## Says what holds a truck that cannot get on: where on the truck, how hard, and against what.

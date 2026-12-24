@@ -62,6 +62,7 @@ func _run() -> void:
 			break
 		await physics_frame
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
+	await _flight(haul)
 	await _ghost(haul)
 	haul.queue_free()
 	await _nose()
@@ -69,6 +70,24 @@ func _run() -> void:
 	_loads()
 	await _dressed()
 	_t.finish(self)
+
+
+## Real flights are measured, hops are not.
+func _flight(haul: Haul) -> void:
+	for high: float in [0.35, 2.6]:
+		_again(haul)
+		for body: RigidBody3D in [haul.truck] + haul.cargo.items:
+			body.global_position += Vector3(6.0, high, 0.0)
+			body.linear_velocity = Vector3(8.0, 0.0, 0.0)
+		for i in 150:
+			await physics_frame
+		if high < 1.0:
+			_t.that(haul.farthest == 0.0, "a hop is not a flight")
+		else:
+			_t.that(haul.flight.x > 0.5 and haul.flight.x < 0.85, "a flight is timed, %.2f s" % haul.flight.x)
+			_t.that(absf(haul.farthest - haul.flight.x * 8.0) < 0.6, "and measured, %.1f m" % haul.farthest)
+	_again(haul)
+	_t.that(haul.farthest == 0.0 and haul.flight == Vector2.ZERO, "a reset forgets it")
 
 
 ## The tailgate, the logs and the milk as they are seen.
