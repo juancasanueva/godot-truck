@@ -20,6 +20,8 @@ const HARD := 20.0
 const THROW := 2.4
 ## How much of what stands above the rim runs over it.
 const OVER := 1.7
+## Milk that floats up in the air this far, in metres, is over the rim.
+const LEAP := 0.3
 ## The pull is felt over this many seconds, or every rattle of the wheels would raise a wave.
 const BLINK := 0.025
 
@@ -37,6 +39,9 @@ var _edge := PackedFloat32Array()
 var _was := Vector3.INF
 var _pull := Vector2(0.0, -9.8)
 var _drift := 0.0
+## How far the milk has floated up from the floor of the vat, and how fast it rises.
+var _afloat := 0.0
+var _rising := 0.0
 var _weighed := 0.0
 
 
@@ -90,8 +95,13 @@ func step(pull: Vector2, dt: float) -> void:
 	var down := clampf(-pull.y, 0.0, 90.0)
 	over = Vector2.ZERO
 	if pull.y > 1.0:
-		_pour_out(dt)
+		_rising += pull.y * dt
+		_afloat += _rising * dt
+		if _afloat > LEAP:
+			_pour_out(dt)
 		return
+	_afloat = 0.0
+	_rising = 0.0
 	# Heavy milk makes fast waves, which want small steps.
 	var turns := ceili(sqrt(down * RIM) * dt / CELL * 2.0 + dt / 0.0084)
 	var tick := dt / turns

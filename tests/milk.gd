@@ -86,6 +86,9 @@ func _swinging() -> void:
 
 func _thrown() -> void:
 	var milk := Milk.new()
+	_feel(milk, Vector2(0.0, 1.5), 0.2)
+	_feel(milk, G, 3.0)
+	_t.that(milk.litres > Milk.FULL - 5.0, "a truck that drops away over a crest leaves the milk in the vat, %.0f l left" % milk.litres)
 	_feel(milk, Vector2.ZERO, 0.5)
 	_feel(milk, Vector2(0.0, -30.0), 0.08)
 	_feel(milk, G, 3.0)
