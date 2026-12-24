@@ -17,17 +17,30 @@ var view: TruckView
 var time := 0.0
 var running := false
 var over := false
+var delivered := false
 var goal_x := 0.0
 ## This run as it is being driven, and the best one, if there is any to race.
 var track := Track.new()
 var rival: Track
 var ghost: Ghost
+## The film of this run, and what shows it.
+var reel := Reel.new()
+var replay := Replay.new(self)
+## Every crate that broke, as [tick, body].
+var breaks := []
+var why := ""
+## Pieces that have to go at once for a delivered haul to be worth seeing again.
+const SPILL := 3
+## Seconds filmed after the end.
+const OUTRO := 4.0
 ## Seconds without getting any further along the road.
 var stuck := 0.0
 
 var _dust: Dust
 var _tipped := 0.0
 var _furthest := 0.0
+var _crash := -1.0
+var _since := 0.0
 
 
 func build(index_: int, quality: int) -> void:
@@ -44,6 +57,7 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	eye = Eye.new()
 	eye.ground = world.ground
 	add_child(eye)
+	add_child(replay)
 	reset()
 
 
@@ -53,6 +67,7 @@ func progress() -> float:
 
 ## Puts a fresh truck with a full load at the start.
 func reset() -> void:
+	replay.stop()
 	if truck:
 		truck.queue_free()
 		cargo.queue_free()
@@ -63,6 +78,11 @@ func reset() -> void:
 	stuck = 0.0
 	_tipped = 0.0
 	track = Track.new()
+	reel = Reel.new()
+	breaks.clear()
+	why = ""
+	_crash = -1.0
+	_since = 0.0
 	if ghost:
 		ghost.shown = 0.0
 		ghost.hide()
@@ -82,9 +102,13 @@ func reset() -> void:
 	cargo = Cargo.new()
 	add_child(cargo)
 	cargo.stow(truck, _freight, info.get("load", "dairy"))
-	cargo.dropped.connect(func(item: int, _body: RigidBody3D) -> void: spilled.emit(item))
+	cargo.dropped.connect(func(item: int, _body: RigidBody3D) -> void:
+		reel.lose(item, Cargo.GRACE)
+		spilled.emit(item))
 	cargo.broke.connect(func(item: int, body: RigidBody3D) -> void:
-		_spoil(body)
+		reel.lose(item, 0.0)
+		breaks.append([reel.ticks(), body])
+		shell(body, true, true)
 		spilled.emit(item))
 	eye.truck = truck
 	eye.snap()
@@ -115,14 +139,32 @@ func _freight(kind: String, number: int) -> Node3D:
 	return node
 
 
-## A ruined crate looks the part, and splashes.
-func _spoil(body: RigidBody3D) -> void:
+## A ruined crate looks the part, and splashes as it breaks.
+func shell(body: RigidBody3D, broken: bool, splash := false) -> void:
 	for node in body.get_children():
 		if node is MeshInstance3D:
-			node.mesh = Materials.meshes("res://cargo/eggs.glb").Broken
-			node.material_override = Materials.skin("res://cargo/skin/Broken")
-			node.rotation.y = PI * (body.get_index() % 2)
-			body.add_child(Splash.new())
+			var name := "Broken" if broken else "Crate"
+			node.mesh = Materials.meshes("res://cargo/eggs.glb")[name]
+			node.material_override = Materials.skin("res://cargo/skin/" + name)
+			node.rotation.y = PI * (body.get_index() % 2) if broken else 0.0
+			if splash:
+				body.add_child(Splash.new())
+
+
+## Whether this tick goes on the film: all of the run, and what still rolls about after it.
+func filming() -> bool:
+	return running or (over and _since < OUTRO and not replay.rolling)
+
+
+## What to show again, if anything was lost.
+func moment() -> Dictionary:
+	return reel.moment(_crash)
+
+
+## Whether it is worth showing unasked.
+func worth() -> bool:
+	var seen := moment()
+	return not seen.is_empty() and (not delivered or seen.items.size() >= SPILL)
 
 
 func start() -> void:
@@ -142,6 +184,10 @@ func _physics_process(dt: float) -> void:
 	world.follow(truck)
 	if ghost:
 		ghost.follow(rival, time, running, truck, dt)
+	if filming():
+		reel.note(truck, cargo)
+		if over:
+			_since += dt
 	if not running or over:
 		return
 	time += dt
@@ -158,12 +204,17 @@ func _physics_process(dt: float) -> void:
 	elif cargo.manifest.aboard() == 0:
 		_finish(false, "Nothing left to deliver")
 	elif _tipped > 1.6:
+		# The end of the tumble, a little before it lay still.
+		_crash = reel.ticks() - (_tipped + Reel.MARGIN) * Reel.RATE
 		_finish(false, "Wheels up")
 	elif truck.global_position.y < world.road.height(x) - 2.0:
+		_crash = reel.ticks()
 		_finish(false, "Through the bridge")
 
 
-func _finish(delivered: bool, why: String) -> void:
+func _finish(delivered_: bool, why_: String) -> void:
+	delivered = delivered_
+	why = why_
 	over = true
 	running = false
 	track.close(time, cargo.manifest.score(time, info.par), cargo.manifest.aboard(), cargo.manifest.total)

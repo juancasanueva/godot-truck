@@ -1,9 +1,9 @@
 class_name Eye
 extends Camera3D
 ## The camera: from the side like a cross-section of the hill, behind the truck, or a slow look at it
-## for the menu and the end of a haul.
+## for the menu and the end of a haul. For the film of a spill it stands where it is told to.
 
-enum {SIDE, CHASE, SHOW, END}
+enum {SIDE, CHASE, SHOW, END, FILM}
 
 const FOVS := [37.0, 52.0, 36.0, 36.0]
 
@@ -11,6 +11,8 @@ var truck: Truck
 var ground: RouteGround
 var mode := SIDE
 var shake := 0.0
+## For the film: where to stand and look, seen from the truck, and the field of view.
+var shot := [Vector3(-6.0, 2.1, 7.2), Vector3.ZERO, 46.0]
 
 var _at := Vector3.ZERO
 var _look := Vector3.ZERO
@@ -67,6 +69,8 @@ func _process(dt: float) -> void:
 func _pose(which: int, going: Vector3) -> Array:
 	var pace := clampf(going.x, -6.0, 14.0)
 	match which:
+		FILM:
+			return shot
 		CHASE:
 			return [Vector3(-9.2, 3.9, 2.6), Vector3(5.0, 1.0 + clampf(going.y * 0.12, -0.8, 0.8), -0.2), FOVS[CHASE]]
 		SHOW:
