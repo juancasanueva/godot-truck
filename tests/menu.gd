@@ -67,6 +67,67 @@ func _best(t: Check, game: Node) -> void:
 	t.that(game.haul.rival == null, "for the next run too")
 
 
+func _press(game: Node, action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	game._unhandled_input(e)
+
+
+func _offers(game: Node, title: String) -> Array:
+	return game.after.get_children().filter(func(c: Node) -> bool: return c is Sign and not c.is_queued_for_deletion() and c.title == title)
+
+
+## Drives a moment, then this many pieces go at once, and the haul ends.
+func _lose(game: Node, count: int, delivered: bool) -> void:
+	game._line_up(true)
+	game.state = game.RUN
+	game.haul.start()
+	for i in 200:
+		await physics_frame
+	for i in count:
+		game.haul.cargo.manifest.drop(i)
+		game.haul.reel.lose(i, 0.0)
+	game.haul._finish(delivered, "" if delivered else "Nothing left to deliver")
+	while game.state == game.DONE and not game.slip.visible:
+		await process_frame
+
+
+## A bad spill is shown again before the note, and whenever one asks for it.
+func _film(t: Check, game: Node) -> void:
+	await _lose(game, 5, false)
+	t.that(game.state == game.REPLAY and game.haul.replay.rolling and game.film.visible, "a lost load is shown again")
+	t.that(not game.slip.visible and not game.hud.visible, "with nothing in front of it")
+	for action: String in ["drive", "brake", "lean_back", "lean_front", "camera"]:
+		_press(game, action)
+	t.that(game.state == game.REPLAY, "keys that are still held from driving do not skip it")
+	_press(game, "ui_accept")
+	await process_frame
+	t.that(game.state == game.DONE and game.slip.visible and Engine.time_scale == 1.0, "one key goes on to the note")
+	var signs := _offers(game, "Watch it again")
+	t.that(signs.size() == 1, "where it can be watched again")
+	if signs.size() == 1:
+		signs[0].grab_focus()
+		signs[0].pressed.emit()
+		t.that(game.state == game.REPLAY and not game.slip.visible and not game.after.visible, "as often as one likes")
+		while game.state == game.REPLAY:
+			await process_frame
+		t.that(game.state == game.DONE and game.slip.visible and game.after.visible, "and then the note is back")
+		t.that(root.gui_get_focus_owner() == signs[0], "with the focus where it was")
+		signs[0].pressed.emit()
+	_press(game, "again")
+	t.that(game.state == game.READY and not game.haul.replay.rolling and Engine.time_scale == 1.0, "starting again works in the middle of it")
+	for i in 30:
+		await process_frame
+	t.that(game.state == game.READY and not game.slip.visible and game.hud.visible, "and no note turns up later")
+
+	await _lose(game, 1, true)
+	t.that(game.state == game.DONE and game.slip.visible, "one piece is not worth stopping for")
+	t.that(_offers(game, "Watch it again").size() == 1, "but it can be watched")
+	await _lose(game, 0, true)
+	t.that(_offers(game, "Watch it again").is_empty(), "a full load has nothing to show")
+
+
 func _run() -> void:
 	var t := Check.new()
 	# What the first version wrote: the place in its list of three, and medals by name.
@@ -97,6 +158,7 @@ func _run() -> void:
 	saved.load(FILE)
 	t.that(saved.get_value("game", "last") is String, "the last haul is saved by its name")
 	await _best(t, game)
+	await _film(t, game)
 	game.free()
 	game = await _open()
 	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")

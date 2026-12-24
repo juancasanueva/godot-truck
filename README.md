@@ -33,6 +33,7 @@ godot --path .
 | Side or chase camera | C | Y |
 | Start again | R | X |
 | Ghost on or off | G | LB |
+| Skip the slow motion | Enter | A |
 | Pause | Esc or P | Start |
 | Sound, full screen | M, F11 | |
 
@@ -59,6 +60,12 @@ load, then the time.
 
 ![Behind the ghost of the best run, on a pasture at dusk and up an icy slope by moonlight](docs/ghost.jpg)
 
+When a haul is lost, or three pieces or more go at once, the worst moment is shown again in slow
+motion before the delivery note. After that, or after a smaller loss, "Watch it again" shows it as
+often as you like.
+
+![Two moments in slow motion: the truck falling through a broken bridge, and goats jumping out by moonlight](docs/replay.jpg)
+
 Red triangles beside the road warn of what comes next:
 
 | Sign | What to do |
@@ -79,7 +86,7 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, what you see of them, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
-| `haul/` | The fifteen deliveries, their rules, the recording of runs, the cameras, and the game flow |
+| `haul/` | The fifteen deliveries, their rules, the recording and replay of runs, the cameras, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
 | `sound/` | Every sound, and the mix |
@@ -95,7 +102,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo track haul world menu; do
+for t in route_profile manifest drivetrain cargo track reel replay haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done

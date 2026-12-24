@@ -1,7 +1,7 @@
 extends Node
 ## The game: menus, the haul being driven, and what happens at its end.
 
-enum {MENU, READY, RUN, DONE, PAUSED}
+enum {MENU, READY, RUN, DONE, PAUSED, REPLAY}
 
 const SAVE := "user://rind.cfg"
 ## Pictures are worked out at about this many million pixels, then sharpened up to the window.
@@ -19,6 +19,7 @@ var hud := Hud.new()
 var post := Post.new()
 var slip := Slip.new()
 var after := Post.new()
+var film := Film.new()
 var curtain := ColorRect.new()
 var waiting := Label.new()
 var music := AudioStreamPlayer.new()
@@ -44,10 +45,11 @@ func _ready() -> void:
 	Keys.bind()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	for c: Control in [hud, post, slip, after, curtain]:
+	for c: Control in [hud, film, post, slip, after, curtain]:
 		layer.add_child(c)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	curtain.color = Color(0.055, 0.065, 0.075)
@@ -105,6 +107,7 @@ func _load(index: int) -> void:
 	add_child(haul)
 	haul.build(index, quality)
 	haul.ended.connect(_on_ended)
+	haul.replay.heard.connect(noise.hit)
 	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
 	noise.follow(haul)
@@ -263,6 +266,10 @@ func _on_ended(delivered: bool, why: String) -> void:
 	await get_tree().create_timer(1.1 if delivered else 1.6).timeout
 	if state != DONE:
 		return
+	if haul.worth():
+		await _show_again()
+		if state != DONE:
+			return
 	hud.hide()
 	haul.eye.mode = Eye.END
 	slip.show_note(haul, delivered, why, record)
@@ -274,10 +281,40 @@ func _on_ended(delivered: bool, why: String) -> void:
 			name_ += ", " + Hauls.REGIONS[next / Hauls.PER_REGION]
 		signs.append(_sign("Next haul", name_, "", 400, _go.bind(next)))
 	signs.append(_sign("Haul it again", haul.info.name, "", 400, _line_up.bind(true)))
+	if not haul.moment().is_empty():
+		signs.append(_sign("Watch it again", "", "", 290, _watch))
 	signs.append(_sign("All hauls", "", "", 290, _menu))
 	after.fill("Delivered" if delivered else "Lost", signs)
 	after.show()
 	signs[0].grab_focus()
+
+
+## The film of what went wrong. Whoever starts again meanwhile is no longer in the state DONE.
+func _show_again() -> void:
+	var moment := haul.moment()
+	var crash: bool = haul.why != "" and haul.cargo.manifest.aboard() > 0
+	state = REPLAY
+	hud.hide()
+	film.roll(haul.why if crash else "%d of %d lost here" % [moment.items.size(), haul.cargo.manifest.total], hud.pad)
+	haul.replay.roll(moment)
+	await haul.replay.done
+	film.close()
+	if state == REPLAY:
+		state = DONE
+		haul.eye.mode = Eye.END
+		haul.eye.snap()
+
+
+func _watch() -> void:
+	var from := get_viewport().gui_get_focus_owner()
+	slip.hide()
+	after.hide()
+	await _show_again()
+	if state == DONE:
+		slip.show()
+		after.show()
+		if from:
+			from.grab_focus()
 
 
 func _pause() -> void:
@@ -311,9 +348,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("back"):
 		if state in [READY, RUN, PAUSED]:
 			_pause()
+		elif state == REPLAY:
+			haul.replay.stop()
 		elif state == DONE:
 			_menu()
-	elif event.is_action_pressed("again") and state in [READY, RUN, DONE]:
+	elif event.is_action_pressed("ui_accept") and state == REPLAY:
+		haul.replay.stop()
+	elif event.is_action_pressed("again") and state in [READY, RUN, DONE, REPLAY]:
 		_line_up(true)
 	elif event.is_action_pressed("camera") and state in [READY, RUN]:
 		view = Eye.CHASE if view == Eye.SIDE else Eye.SIDE

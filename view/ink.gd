@@ -26,3 +26,46 @@ static func write(on: CanvasItem, font: Font, at: Vector2, text: String, size: i
 			on.draw_string_outline(font, at + Vector2(0, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ring[0], Color(0.03, 0.03, 0.02, shadow * ring[1]))
 	on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	return wide
+
+
+## A key cap with its letter, standing on the line of a text. Returns its width.
+static func key(on: CanvasItem, at: Vector2, text: String, seen: float) -> float:
+	var w := key_width(text)
+	on.draw_style_box(_cap(seen), Rect2(at.x, at.y - 26, w, 36))
+	_glyph(on, text, at, w, seen)
+	return w
+
+
+static func key_width(text: String) -> float:
+	return maxf(36.0, bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi"), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
+
+
+## Arrows are drawn, because the typeface has none.
+static func _glyph(on: CanvasItem, text: String, at: Vector2, w: float, seen: float) -> void:
+	var ink := Color(BLACK, seen)
+	var c := at + Vector2(w * 0.5, -8)
+	match text:
+		"→": _arrow(on, c, 0.0, ink)
+		"←": _arrow(on, c, PI, ink)
+		"↑ ↓":
+			_arrow(on, c - Vector2(11, 0), -PI / 2.0, ink)
+			_arrow(on, c + Vector2(11, 0), PI / 2.0, ink)
+		_:
+			var wide := bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+			write(on, bold, Vector2(at.x + (w - wide) * 0.5, at.y), text, 23, ink)
+
+
+static func _arrow(on: CanvasItem, c: Vector2, turn: float, ink: Color) -> void:
+	var a := Vector2.from_angle(turn)
+	var b := a.orthogonal()
+	on.draw_line(c - a * 8.0, c + a * 7.0, ink, 2.6, true)
+	on.draw_polyline(PackedVector2Array([c + a * 1.5 + b * 6.0, c + a * 8.0, c + a * 1.5 - b * 6.0]), ink, 2.6, true)
+
+
+static func _cap(seen: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(CREAM, seen)
+	s.set_corner_radius_all(6)
+	s.border_width_bottom = 3
+	s.border_color = Color(0.62, 0.58, 0.50, seen)
+	return s

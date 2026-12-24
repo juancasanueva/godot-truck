@@ -304,47 +304,9 @@ func _hints(seen: float) -> void:
 		rows.append(["LB" if pad else "G", "Ghost"])
 	var total := 0.0
 	for r: Array in rows:
-		total += _key_width(r[0]) + 12.0 + Ink.semi.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 34.0
+		total += Ink.key_width(r[0]) + 12.0 + Ink.semi.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 34.0
 	var x := (size.x - total + 34.0) * 0.5
 	var y := size.y - 168.0
 	for r: Array in rows:
-		var w := _key_width(r[0])
-		draw_style_box(_cap(seen), Rect2(x, y - 26, w, 36))
-		_glyph(r[0], Vector2(x, y), w, seen)
-		x += w + 12.0
+		x += Ink.key(self, Vector2(x, y), r[0], seen) + 12.0
 		x += Ink.write(self, Ink.semi, Vector2(x, y), r[1], 25, Color(Ink.CREAM, seen), seen) + 34.0
-
-
-func _key_width(text: String) -> float:
-	return maxf(36.0, Ink.bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi"), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
-
-
-## Arrows are drawn, because the typeface has none.
-func _glyph(text: String, at: Vector2, w: float, seen: float) -> void:
-	var ink := Color(Ink.BLACK, seen)
-	var c := at + Vector2(w * 0.5, -8)
-	match text:
-		"→": _arrow(c, 0.0, ink)
-		"←": _arrow(c, PI, ink)
-		"↑ ↓":
-			_arrow(c - Vector2(11, 0), -PI / 2.0, ink)
-			_arrow(c + Vector2(11, 0), PI / 2.0, ink)
-		_:
-			var wide := Ink.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
-			Ink.write(self, Ink.bold, Vector2(at.x + (w - wide) * 0.5, at.y), text, 23, ink)
-
-
-func _arrow(c: Vector2, turn: float, ink: Color) -> void:
-	var a := Vector2.from_angle(turn)
-	var b := a.orthogonal()
-	draw_line(c - a * 8.0, c + a * 7.0, ink, 2.6, true)
-	draw_polyline(PackedVector2Array([c + a * 1.5 + b * 6.0, c + a * 8.0, c + a * 1.5 - b * 6.0]), ink, 2.6, true)
-
-
-func _cap(seen: float) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(Ink.CREAM, seen)
-	s.set_corner_radius_all(6)
-	s.border_width_bottom = 3
-	s.border_color = Color(0.62, 0.58, 0.50, seen)
-	return s
