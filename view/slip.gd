@@ -17,8 +17,8 @@ var _age := 0.0
 
 func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 	var m := haul.cargo.manifest
-	var left := {"cheese": 0, "churn": 0}
-	var all := {"cheese": 0, "churn": 0}
+	var left := {"cheese": 0, "churn": 0, "crate": 0, "goat": 0}
+	var all := left.duplicate()
 	for i in haul.cargo.items.size():
 		var kind: String = haul.cargo.items[i].get_meta("kind")
 		all[kind] += 1
@@ -27,7 +27,7 @@ func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 	heading = haul.info.name
 	number = "Delivery note %d" % (haul.index + 1)
 	rows = []
-	for line: Array in [["Cheese wheels", "cheese"], ["Milk churns", "churn"]]:
+	for line: Array in [["Cheese wheels", "cheese"], ["Milk churns", "churn"], ["Crates of eggs", "crate"], ["Goats", "goat"]]:
 		if all[line[1]] > 0:
 			rows.append([line[0], "%d of %d" % [left[line[1]], all[line[1]]]])
 	rows.append(["On the road", Ink.clock(haul.time)])

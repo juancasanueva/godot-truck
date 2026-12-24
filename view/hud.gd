@@ -4,6 +4,9 @@ extends Control
 
 const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"]}
 
+## What to know about a load with a will of its own, said at the start.
+const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"]}
+
 var haul: Haul
 var hints := 0.0
 ## Whether the last thing touched was a gamepad.
@@ -14,11 +17,14 @@ var _road: RouteProfile
 var _low := 0.0
 var _high := 1.0
 var _fell := {}
+var _advice := ""
 
 
 func watch(haul_: Haul) -> void:
 	haul = haul_
 	_fell.clear()
+	var kinds := haul.cargo.items.map(func(b: RigidBody3D) -> String: return b.get_meta("kind"))
+	_advice = "goat" if "goat" in kinds else "crate" if "crate" in kinds else ""
 	if _road != haul.world.road:
 		_road = haul.world.road
 		_line.clear()
@@ -67,41 +73,120 @@ func _draw() -> void:
 ## One small drawing for every piece; those that fell off stay as outlines.
 func _tally(at: Vector2) -> void:
 	var x := at.x
+	var last := ""
 	for i in haul.cargo.items.size():
-		var cheese: bool = haul.cargo.items[i].get_meta("kind") == "cheese"
+		var kind: String = haul.cargo.items[i].get_meta("kind")
 		var gone := haul.cargo.manifest.fell(i)
 		var flash: float = _fell.get(i, 0.0)
-		if i > 0 and not cheese and haul.cargo.items[i - 1].get_meta("kind") == "cheese":
+		if last != "" and kind != last:
 			x += 10.0
+		last = kind
 		var c := Vector2(x + 13, at.y + 16 + flash * flash * 14.0)
-		if cheese:
-			if gone:
-				draw_arc(c, 11.0, 0, TAU, 32, Color(0, 0, 0, 0.35), 4.0, true)
-				draw_arc(c, 11.0, 0, TAU, 32, Ink.CREAM.lerp(Ink.RED, minf(flash * 2.0, 1.0)), 1.6, true)
-			else:
-				draw_circle(c + Vector2(0, 1.5), 13.0, Color(0, 0, 0, 0.35), true, -1, true)
-				draw_circle(c, 12.0, Color(0.71, 0.45, 0.17), true, -1, true)
-				draw_circle(c, 9.6, Color(0.95, 0.77, 0.40), true, -1, true)
-				for hole: Vector3 in [Vector3(-3.4, -2.6, 1.9), Vector3(3.2, 1.0, 2.3), Vector3(-1.4, 4.2, 1.3)]:
-					draw_circle(c + Vector2(hole.x, hole.y), hole.z, Color(0.80, 0.56, 0.22), true, -1, true)
-			x += 29.0
-		else:
-			var body := PackedVector2Array()
-			for p: Array in [[-4, -13], [4, -13], [4.5, -8.5], [8.5, -3.5], [8.5, 12], [-8.5, 12], [-8.5, -3.5], [-4.5, -8.5]]:
-				body.append(c + Vector2(p[0], p[1]))
-			if gone:
-				body.append(body[0])
-				draw_polyline(body, Color(0, 0, 0, 0.35), 4.0, true)
-				draw_polyline(body, Ink.CREAM.lerp(Ink.RED, minf(flash * 2.0, 1.0)), 1.6, true)
-			else:
-				var under := PackedVector2Array()
-				for p in body:
-					under.append(p + Vector2(0.5, 2.0))
-				draw_colored_polygon(under, Color(0, 0, 0, 0.35))
-				draw_polygon(body, PackedColorArray([Color(0.80, 0.83, 0.85), Color(0.80, 0.83, 0.85), Color(0.7, 0.73, 0.75), Color(0.60, 0.63, 0.66), Color(0.50, 0.53, 0.56), Color(0.78, 0.81, 0.83), Color(0.92, 0.94, 0.95), Color(0.9, 0.92, 0.93)]))
-				draw_line(c + Vector2(-6.5, -9.5), c + Vector2(6.5, -9.5), Color(0.33, 0.35, 0.37), 2.0, true)
-			x += 24.0
-	Ink.write(self, Ink.semi, Vector2(at.x, at.y + 62), "%d of %d aboard" % [haul.cargo.manifest.aboard(), haul.cargo.items.size()], 25, Ink.CREAM, 1.0)
+		var line := Ink.CREAM.lerp(Ink.RED, minf(flash * 2.0, 1.0))
+		match kind:
+			"cheese":
+				_cheese(c, gone, line)
+				x += 29.0
+			"churn":
+				_churn(c, gone, line)
+				x += 24.0
+			"crate":
+				_egg(c, gone, haul.cargo.manifest.broken(i), line)
+				x += 26.0
+			"goat":
+				_goat(c + Vector2(3, 0), gone, line, (haul.cargo.items[i] as Goat).fear)
+				x += 37.0
+	var word := "safe" if haul.cargo.items.any(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == "crate") else "aboard"
+	var under := 74.0 if not haul.cargo.herd.is_empty() else 62.0
+	Ink.write(self, Ink.semi, Vector2(at.x, at.y + under), "%d of %d %s" % [haul.cargo.manifest.aboard(), haul.cargo.items.size(), word], 25, Ink.CREAM, 1.0)
+
+
+func _cheese(c: Vector2, gone: bool, line: Color) -> void:
+	if gone:
+		draw_arc(c, 11.0, 0, TAU, 32, Color(0, 0, 0, 0.35), 4.0, true)
+		draw_arc(c, 11.0, 0, TAU, 32, line, 1.6, true)
+		return
+	draw_circle(c + Vector2(0, 1.5), 13.0, Color(0, 0, 0, 0.35), true, -1, true)
+	draw_circle(c, 12.0, Color(0.71, 0.45, 0.17), true, -1, true)
+	draw_circle(c, 9.6, Color(0.95, 0.77, 0.40), true, -1, true)
+	for hole: Vector3 in [Vector3(-3.4, -2.6, 1.9), Vector3(3.2, 1.0, 2.3), Vector3(-1.4, 4.2, 1.3)]:
+		draw_circle(c + Vector2(hole.x, hole.y), hole.z, Color(0.80, 0.56, 0.22), true, -1, true)
+
+
+func _churn(c: Vector2, gone: bool, line: Color) -> void:
+	var body := PackedVector2Array()
+	for p: Array in [[-4, -13], [4, -13], [4.5, -8.5], [8.5, -3.5], [8.5, 12], [-8.5, 12], [-8.5, -3.5], [-4.5, -8.5]]:
+		body.append(c + Vector2(p[0], p[1]))
+	if gone:
+		_outline(body, line)
+		return
+	_shade(body)
+	draw_polygon(body, PackedColorArray([Color(0.80, 0.83, 0.85), Color(0.80, 0.83, 0.85), Color(0.7, 0.73, 0.75), Color(0.60, 0.63, 0.66), Color(0.50, 0.53, 0.56), Color(0.78, 0.81, 0.83), Color(0.92, 0.94, 0.95), Color(0.9, 0.92, 0.93)]))
+	draw_line(c + Vector2(-6.5, -9.5), c + Vector2(6.5, -9.5), Color(0.33, 0.35, 0.37), 2.0, true)
+
+
+## An egg for a crate of them. A broken one lies open, with its yolk run out.
+func _egg(c: Vector2, gone: bool, broken: bool, line: Color) -> void:
+	var body := PackedVector2Array()
+	for k in 28:
+		var a := TAU * k / 28.0
+		body.append(c + Vector2(cos(a) * (9.6 + 1.3 * sin(a)), sin(a) * 12.5))
+	if not gone:
+		_shade(body)
+		draw_colored_polygon(body, Color(0.86, 0.66, 0.48))
+		draw_circle(c + Vector2(-2.6, -4.2), 3.6, Color(0.97, 0.84, 0.70, 0.8), true, -1, true)
+		return
+	if broken:
+		draw_circle(c + Vector2(1.0, 10.5), 6.5, Color(0, 0, 0, 0.35), true, -1, true)
+		draw_circle(c + Vector2(0.5, 9.5), 5.6, Color(0.98, 0.68, 0.10), true, -1, true)
+	_outline(body, line)
+	if broken:
+		draw_polyline(PackedVector2Array([c + Vector2(-9.5, -1), c + Vector2(-5, 3), c + Vector2(-1.5, -3), c + Vector2(2.5, 3), c + Vector2(6, -2), c + Vector2(10, 1)]), line, 1.6, true)
+
+
+## The head of a goat, and below it how frightened it is.
+func _goat(c: Vector2, gone: bool, line: Color, fear: float) -> void:
+	var face := PackedVector2Array()
+	for p: Array in [[-5.5, -4], [5.5, -4], [5.0, 3], [3.0, 12], [-3.0, 12], [-5.0, 3]]:
+		face.append(c + Vector2(p[0], p[1]))
+	var horns := []
+	for s: float in [-1.0, 1.0]:
+		var horn := PackedVector2Array()
+		for k in 8:
+			var a := -PI * 0.5 + k / 7.0 * 1.9
+			horn.append(c + Vector2(s * (2.2 + 9.0 * (1.0 + sin(a)) * 0.72), -4.0 - 10.5 * cos(a)))
+		horns.append(horn)
+	for horn: PackedVector2Array in horns:
+		draw_polyline(horn, Color(0, 0, 0, 0.35), 5.0, true)
+		draw_polyline(horn, line if gone else Color(0.80, 0.69, 0.52), 1.6 if gone else 3.0, true)
+	if gone:
+		_outline(face, line)
+		return
+	_shade(face)
+	for s: float in [-1.0, 1.0]:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(s * 5.0, -3.0), c + Vector2(s * 13.0, 0.5), c + Vector2(s * 5.0, 1.5)]), Color(0.45, 0.39, 0.33))
+	draw_colored_polygon(face, Color(0.12, 0.10, 0.09))
+	face.append(face[0])
+	draw_polyline(face, Color(0.66, 0.60, 0.53), 1.2, true)
+	for s: float in [-1.0, 1.0]:
+		draw_circle(c + Vector2(s * 3.2, 0.5), 1.4, Color(0.96, 0.74, 0.25), true, -1, true)
+	draw_rect(Rect2(c + Vector2(-14, 18), Vector2(28, 6)), Color(0.04, 0.04, 0.03, 0.75))
+	draw_rect(Rect2(c + Vector2(-13, 19), Vector2(26, 4)), Color(Ink.CREAM, 0.30))
+	var tone := Color(0.55, 0.86, 0.36).lerp(Ink.YELLOW, clampf(fear * 2.5, 0.0, 1.0)).lerp(Ink.RED, clampf(fear * 2.5 - 1.2, 0.0, 1.0))
+	draw_rect(Rect2(c + Vector2(-13, 19), Vector2(26.0 * maxf(fear, 0.12), 4)), tone)
+
+
+func _outline(shape: PackedVector2Array, line: Color) -> void:
+	shape.append(shape[0])
+	draw_polyline(shape, Color(0, 0, 0, 0.35), 4.0, true)
+	draw_polyline(shape, line, 1.6, true)
+
+
+func _shade(shape: PackedVector2Array) -> void:
+	var under := PackedVector2Array()
+	for p in shape:
+		under.append(p + Vector2(0.5, 2.0))
+	draw_colored_polygon(under, Color(0, 0, 0, 0.35))
 
 
 ## Every digit keeps its place, so the clock never jitters.
@@ -123,6 +208,12 @@ func _clock(at: Vector2) -> void:
 ## Says what the last sign beside the road was about, until it is behind the truck.
 func _warn(at: Vector2) -> void:
 	var x := haul.truck.global_position.x
+	if haul.time < 5.0 and _advice != "":
+		var seen := clampf(5.0 - haul.time, 0.0, 1.0)
+		for line: Array in [[Ink.bold, ADVICE[_advice][0], 40, 0.0, Ink.CREAM], [Ink.semi, ADVICE[_advice][1], 27, 34.0, Ink.YELLOW]]:
+			var long: float = line[0].get_string_size(line[1], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2]).x
+			Ink.write(self, line[0], Vector2(at.x - long * 0.5, at.y + line[3]), line[1], line[2], Color(line[4], seen), seen)
+		return
 	for danger in _road.dangers:
 		if x < danger.sign - 5.0 or x > danger.at:
 			continue
