@@ -79,5 +79,5 @@ func _process(dt: float) -> void:
 		var road := _ground.road
 		var y := RouteTerrain.lie(_ground, x, z).y if road.height(x) - road.bed(x) < 0.1 else road.height(x)
 		_spots.set_instance_transform(_next, Transform3D(Basis.IDENTITY, Vector3(x, y, z)))
-		_spots.set_instance_custom_data(_next, Color(_clock, _luck.randf(), 0.0, 0.0))
+		_spots.set_instance_custom_data(_next, Color(_clock, _luck.randf(), smoothstep(2.6, 1.8, absf(z)), 0.0))
 		_next = (_next + 1) % _spots.instance_count

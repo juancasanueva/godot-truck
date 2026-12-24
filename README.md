@@ -1,16 +1,17 @@
 # Runaway Rind
 
-Haul cheese, milk churns, eggs and live goats over the Alps in a tired dairy truck. Nothing is tied down.
+Haul cheese, eggs, live goats, long logs and an open vat of milk over the Alps in a tired dairy truck.
+Nothing is tied down.
 Drive carefully and everything arrives; drive fast and you will be paid for the time, if there is
 anything left in the bed.
 
-Fifteen hauls in five regions, each region harder than the one before: from a summer pasture at
+Twenty-one hauls in seven regions, each region harder than the one before: from a summer pasture at
 noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that will not move,
 and across bridges with the middle missing. A village waits at the end of each.
 
 An original game made with Godot 4.8 (Forward+) and Blender 5.3.
 
-![Six of the fifteen hauls: pasture at dusk, woods and pass at dawn, moonlight, snow, and a snowstorm at night](docs/hauls.jpg)
+![Six of the twenty-one hauls: pasture at dusk, woods and pass at dawn, moonlight, snow, and a snowstorm at night](docs/hauls.jpg)
 
 ## Play
 
@@ -53,8 +54,12 @@ What is in the bed changes how to drive:
 | Cheese and churns | Only what falls off is lost |
 | Eggs | A hard landing breaks them, even if they stay in the truck |
 | Goats | Bumps frighten them, and a frightened goat jumps out. The bar under each one shows its fear; drive smoothly and it calms down |
+| Logs | They stick out over the open tailgate, and creep back with every bump and on every climb. The bar under each one shows how far. Take hills with a run-up, and brake gently now and then to send them forward |
+| Milk | It has no lid. It leans when you brake, and short waves in the road rock it until it runs over. The display shows it as it moves, and the litres that are left |
 
 ![A frightened goat jumping down from the truck, and crates of eggs after a hard landing](docs/loads.jpg)
+
+![Logs over the open tailgate through a puddle, and milk running over the edge of its vat after hard braking](docs/freight.jpg)
 
 Your best delivery of every haul is kept, and drives along the next time as a truck you can see
 through. The display tells how far ahead of it or behind it you are. Best means best paid: first the
@@ -107,10 +112,10 @@ lost, and waits when you do.
 | Folder | What is there |
 |---|---|
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
-| `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, and the ghost of the best run |
-| `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
-| `haul/` | The fifteen deliveries, their rules, the recording and replay of runs, the cameras, the gamepad's vibration, and the game flow |
-| `scenery/` | Light, sky, ground, mountains, plants, rain, snow and wind, cows, birds, the village, and their shaders |
+| `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, the water and dust off the wheels, and the ghost of the best run |
+| `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
+| `haul/` | The twenty-one deliveries, their rules, the recording and replay of runs, the cameras, the gamepad's vibration, and the game flow |
+| `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
@@ -126,10 +131,10 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo track reel replay driver impact music cows birds weather gusts village haul world menu; do
+for t in route_profile manifest drivetrain cargo timber milk track reel replay driver impact music cows birds weather gusts village haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
-for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
+for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
 python3 tests/fetch.py   # the asset download script, offline
 ```
 

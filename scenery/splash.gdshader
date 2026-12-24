@@ -7,11 +7,14 @@ uniform float life = 0.26;
 
 varying float age;
 varying flat float luck;
+varying flat float hard;
 
 void vertex() {
 	luck = INSTANCE_CUSTOM.y;
 	age = (now - INSTANCE_CUSTOM.x) / life;
-	float size = age < 0.0 || age > 1.0 ? 0.0 : (0.5 + 0.9 * sqrt(age)) * (0.6 + 0.8 * INSTANCE_CUSTOM.y);
+	float size = age < 0.0 || age > 1.0 ? 0.0 : (0.5 + 0.9 * sqrt(age)) * (0.6 + 0.8 * INSTANCE_CUSTOM.y) * mix(0.45, 1.0, INSTANCE_CUSTOM.z);
+	// Grass swallows most of a drop.
+	hard = mix(0.45, 1.0, INSTANCE_CUSTOM.z);
 	mat4 face = VIEW_MATRIX * MODEL_MATRIX;
 	vec3 eye = face[3].xyz + vec3(VERTEX.x * size, 0.0, 0.0) + (VIEW_MATRIX * vec4(0.0, VERTEX.y * size, 0.0, 0.0)).xyz;
 	VERTEX = eye;
@@ -31,9 +34,9 @@ void fragment() {
 		vec2 tail = way * vec2(0.15 + age * 0.8, max(up - 0.22, 0.0));
 		vec2 along = tip - tail;
 		float t = clamp(dot(p - tail, along) / max(dot(along, along), 1e-4), 0.0, 1.0);
-		water = max(water, smoothstep(0.050, 0.012, length(p - tail - along * t)) * (0.35 + 0.65 * t) * (1.0 - age * 0.7));
+		water = max(water, smoothstep(0.042, 0.004, length(p - tail - along * t)) * (0.35 + 0.65 * t) * (1.0 - age * 0.7));
 	}
-	ALPHA = clamp(water, 0.0, 1.0) * 0.8;
+	ALPHA = clamp(water, 0.0, 1.0) * 0.75 * hard;
 	ALBEDO = vec3(0.92, 0.95, 0.98);
 }
 
