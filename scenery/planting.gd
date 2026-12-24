@@ -157,6 +157,10 @@ func _grass(x0: float, side: float, tufts: Dictionary) -> Array:
 		if n.y < 0.74:
 			continue
 		var size := r.randf_range(0.75, 1.3) * (1.0 + off * 0.022) * (0.6 if bare > 0.05 else 1.0)
+		if side < 0.0 and _is_taken(x, z):
+			# Mown, or grazed.
+			kind = mini(kind, 1)
+			size *= 0.7
 		var basis := Basis(Quaternion(Vector3.UP, n.slerp(Vector3.UP, 0.5))) * Basis(Vector3.UP, r.randf() * TAU)
 		_row(rows[kind + (4 if off > 9.0 else 0)], Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.2), size)), Vector3(x, y - 0.012, z)),
 			r.randf(), clampf(look.dryness + (0.5 - patch) * 0.9 + bare * 0.4 + r.randf_range(-0.12, 0.12), 0.0, 1.0), 0.0)

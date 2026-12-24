@@ -38,9 +38,16 @@ func height(x: float, z: float) -> float:
 	way += (0.34 if look == "winter" else 0.13) * exp(-pow((a - HALF - 0.35) / 0.33, 2.0)) * (0.6 + _mid.get_noise_2d(x * 3.0, z))
 	var off := smoothstep(HALF + 0.3, HALF + (4.4 if z > 0.0 else 5.6), a)
 	var land := road.soft(x) - cut * smoothstep(60.0, 14.0, a) + _land(x, z, a)
+	if z < 0.0 and x > road.length - 60.0:
+		land = lerpf(land, road.soft(x) - 0.08 + 0.012 * a, _square(x, a))
 	# The outer edge sinks to the apron of the mountains.
 	land = lerpf(land, road.soft(x) - 1.6, smoothstep(44.0, REACH - 3.0, a))
 	return lerpf(way, land, off) + _fine.get_noise_2d(x, z) * 0.05
+
+
+## The village behind the end of the road stands on level ground.
+func _square(x: float, a: float) -> float:
+	return smoothstep(road.length - 60.0, road.length - 48.0, x) * smoothstep(road.length + 62.0, road.length + 44.0, x) * smoothstep(3.6, 6.0, a) * smoothstep(48.0, 36.0, a)
 
 
 func _land(x: float, z: float, a: float) -> float:

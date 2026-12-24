@@ -374,3 +374,21 @@ if __name__ == '__main__':
     hiss = shape(rng.standard_normal(n), band(1800, 7000, .8)) * (.6 + .4 * np.sin(2 * np.pi * 5 * t))
     one = push / np.abs(push).max() + .30 * whistle / np.abs(whistle).max() + .16 * hiss / np.abs(hiss).max()
     save('gale', one[:, None] * .8 + np.roll(one, 9001)[:, None] * [.35, -.35], .75)
+    # The bell in the church tower: a deep hum under the stroke, and the valley answering.
+    strike = 262.
+    modes = [(strike * k, d, g) for k, d, g in ((.5, 5.2, .55), (1., 3.6, .8), (1.19, 3., .75), (1.5, 2.2, .35), (2., 2.6, 1.), (2.52, 1.4, .35), (2.99, 1.2, .4), (4.02, .7, .3), (5.4, .4, .2), (7.1, .2, .12))]
+    save('toll', hall(ring(5., modes, .002), 2.4, .5, 2600), .7)
+    # A dozen people clapping, each at a pace of their own, and tiring after a while.
+    n = int(4.6 * RATE)
+    clap = np.zeros((n, 2))
+    for k in range(14):
+        pace, side, low = rng.uniform(3.6, 5.2), rng.uniform(-.8, .8), rng.uniform(700, 1500)
+        at, stop = rng.uniform(0, .5), rng.uniform(3., 4.3)
+        while at < stop:
+            m = int(.05 * RATE)
+            one = rng.standard_normal(m) * np.exp(-np.arange(m) / (RATE * rng.uniform(.003, .006)))
+            one = shape(one, band(low, low * 3.2, 1.4))
+            i = int(at * RATE)
+            clap[i:i + m] += (one / np.abs(one).max() * rng.uniform(.5, 1.) * min(1., (stop - at) * 1.5))[:, None] * [1 - side * .6, 1 + side * .6]
+            at += 1 / pace + rng.normal(0, .012)
+    save('applause', clap, .7)

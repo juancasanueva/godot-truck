@@ -92,6 +92,7 @@ func reset() -> void:
 	herd.reset()
 	birds.reset()
 	gusts.reset()
+	world.village.reset()
 	_breath = 0.0
 	time = 0.0
 	running = false
@@ -287,4 +288,6 @@ func _finish(delivered_: bool, why_: String) -> void:
 	truck.parked = true
 	truck.lean = 0.0
 	cue(1.0, mood())
+	if mood() == "glad":
+		world.village.greet()
 	ended.emit(delivered, why)

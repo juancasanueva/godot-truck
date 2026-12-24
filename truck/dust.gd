@@ -47,7 +47,8 @@ static func _soft() -> Texture2D:
 	return _puff
 
 
-func _cloud(tint: Color, strength: float, grow: float, amount: int) -> GPUParticles3D:
+## A stream of soft puffs, for the caller to place and aim.
+static func puffs(tint: Color, strength: float, grow: float, amount: int) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 1.7
@@ -104,6 +105,11 @@ func _cloud(tint: Color, strength: float, grow: float, amount: int) -> GPUPartic
 	p.draw_pass_1 = quad
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount_ratio = 0.0
+	return p
+
+
+func _cloud(tint: Color, strength: float, grow: float, amount: int) -> GPUParticles3D:
+	var p := puffs(tint, strength, grow, amount)
 	add_child(p)
 	return p
 

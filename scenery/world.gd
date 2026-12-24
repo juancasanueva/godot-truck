@@ -13,6 +13,7 @@ var env: Environment
 var planting: Planting
 var snowfall: Snowfall
 var rain: Rain
+var village: Village
 ## Cows on the meadow, only to look at.
 var grazers: Array[CowView] = []
 
@@ -31,6 +32,10 @@ func build(haul: Dictionary, quality: int) -> void:
 	Planting._make_card()
 	planting = Planting.new()
 	add_child(planting)
+	village = Village.new()
+	add_child(village)
+	village.build(ground, look, haul.seed, quality)
+	planting.taken.append_array(village.taken)
 	if haul.look == "pasture":
 		_graze(haul.seed)
 	planting.far_material = Materials.shader("res://scenery/trees/far.gdshader", {
@@ -229,6 +234,7 @@ func _gantry() -> void:
 func follow(truck: Truck) -> void:
 	var at := truck.global_position
 	planting.grass.set_shader_parameter("truck", Vector4(at.x, at.y, at.z, truck.linear_velocity.x))
+	village.follow(at.x)
 	if snowfall:
 		snowfall.follow(at)
 	if rain:
