@@ -2,6 +2,8 @@ class_name Racket
 extends Node
 ## All the sounds of one haul. Everything is played flat, since the camera never leaves the truck.
 
+## What a piece sounds like when it is knocked, each in three versions.
+const KNOCKS := {"cheese": "cheese%d", "churn": "churn%d", "crate": "wood%d", "goat": "tinkle%d"}
 const LOOPS := {"engine_idle": 760.0, "engine_mid": 1500.0, "engine_high": 2600.0}
 
 var haul: Haul
@@ -10,6 +12,8 @@ var _shots: Array[AudioStreamPlayer] = []
 var _next := 0
 var _pull := 0.0
 var _quiet := PackedFloat32Array()
+var _jingle := 1.0
+var _chat := 4.0
 
 
 func _ready() -> void:
@@ -19,7 +23,7 @@ func _ready() -> void:
 		AudioServer.add_bus_effect(0, limit)
 	for name: String in LOOPS.keys() + ["gravel", "planks", "rush"]:
 		_loops[name] = _player("res://sound/%s.ogg" % name, true)
-	for i in 10:
+	for i in 14:
 		_shots.append(_player("", false))
 
 
@@ -44,6 +48,9 @@ func follow(haul_: Haul) -> void:
 	_quiet.fill(0.6)
 	for body in haul.cargo.items:
 		body.body_entered.connect(_on_knock.bind(body, haul.cargo.items.find(body)))
+	for i in haul.cargo.herd.size():
+		haul.cargo.herd[i].bleated.connect(_on_bleat.bind(i))
+	haul.cargo.broke.connect(func(_item: int, _body: RigidBody3D) -> void: hit("crack%d" % randi_range(0, 2), 0.75, randf_range(0.92, 1.1)))
 	haul.truck.landed.connect(func(force: float) -> void: hit("landing", force * 0.9, randf_range(0.92, 1.08)))
 
 
@@ -67,9 +74,35 @@ func _on_knock(_other: Node, body: RigidBody3D, item: int) -> void:
 	if force < 0.10:
 		return
 	_quiet[item] = 0.16
-	hit(("cheese%d" if body.get_meta("kind") == "cheese" else "churn%d") % randi_range(0, 2), force * 0.8, randf_range(0.93, 1.07))
-	if _other == haul.truck:
+	hit(KNOCKS[body.get_meta("kind")] % randi_range(0, 2), force * 0.8, randf_range(0.93, 1.07))
+	if _other == haul.truck and not body is Goat:
 		hit("wood%d" % randi_range(0, 2), force * 0.5, randf_range(0.9, 1.1))
+
+
+## The more it is afraid, the louder; and every goat has a voice of its own.
+func _on_bleat(fear: float, number: int) -> void:
+	var voice := 0.9 + 0.07 * (number % 4) + randf_range(-0.02, 0.02)
+	if fear >= 1.0:
+		hit("shriek%d" % (number % 2), 0.8, voice)
+	else:
+		hit("bleat%d" % (number % 3), 0.22 + fear * 0.4, voice)
+
+
+## Bells as the goats walk, and a word between them now and then.
+func _herd(dt: float) -> void:
+	var walking := 0.0
+	for goat in haul.cargo.herd:
+		if goat.state != Goat.FREE:
+			walking += minf(goat.pace, 1.0)
+	_jingle -= dt * walking
+	if _jingle < 0.0:
+		_jingle = randf_range(0.5, 1.3)
+		hit("tinkle%d" % randi_range(0, 2), 0.16, randf_range(0.92, 1.08))
+	_chat -= dt
+	if _chat < 0.0:
+		_chat = randf_range(5.0, 12.0)
+		if haul.cargo.manifest.aboard() > 0:
+			_on_bleat(0.05, randi_range(0, 11))
 
 
 func _process(dt: float) -> void:
@@ -77,6 +110,8 @@ func _process(dt: float) -> void:
 		return
 	for i in _quiet.size():
 		_quiet[i] = maxf(_quiet[i] - dt, 0.0)
+	if not haul.cargo.herd.is_empty():
+		_herd(dt)
 	var t := haul.truck
 	var gas := 0.0 if t.parked else absf(t.pedal)
 	_pull = lerpf(_pull, gas, 1.0 - exp(-dt * 7.0))

@@ -141,6 +141,45 @@ def owl():
     return np.concatenate(out)
 
 
+def bleat(pitch, seconds, tremble, scared=0.):
+    """A goat: a buzzing voice shaped by its mouth, that shakes about ten times a second."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    u = t / seconds
+    shake = np.sin(2 * np.pi * np.cumsum(tremble * (1 + .12 * np.sin(2 * np.pi * 1.3 * t)) * np.ones(len(t))) / RATE)
+    f = pitch * (1 + .10 * np.sin(np.pi * u ** .7) - .13 * u + scared * .22 * u * (1 - u) * 4) * (1 + .035 * shake * np.minimum(u * 6, 1))
+    phase = np.cumsum(f) / RATE
+    # A pulse that closes sharply, once per vibration of the voice.
+    saw = phase % 1.
+    voice = np.where(saw < .62, np.sin(np.pi * saw / .62) ** 2, 0.) - .35 * np.where(saw >= .62, np.exp(-(saw - .62) * 16), 0.)
+    voice = np.diff(voice, prepend=0.) * 6 + rng.standard_normal(len(t)) * (.05 + .07 * scared)
+    # The mouth opens from "m" to "eh".
+    closed = sum(g * shape(voice, band(c * .80, c * 1.25, 2)) for c, g in ((330, 1.), (1100, .12)))
+    opened = sum(g * shape(voice, band(c * .86, c * 1.16, 2)) for c, g in ((690, 1.), (1750, .85), (2650, .5), (3700, .22)))
+    mouth = np.clip((u - .05) / .14, 0, 1)
+    out = closed / np.abs(closed).max() * (1 - mouth) * .5 + opened / np.abs(opened).max() * mouth
+    env = np.clip(t / .035, 0, 1) * np.clip((seconds - t) / (.30 * seconds), 0, 1) ** 1.3
+    return out * env * (1 - .42 * (.5 + .5 * shake) * np.minimum(u * 5, 1))
+
+
+def crack():
+    """A crate of eggs giving way: many small shells, a wet slap and the wood under it."""
+    n = int(.75 * RATE)
+    out = np.zeros(n)
+    for k in range(26):
+        at = int((rng.random() ** 2.2 * .26 + .002) * RATE)
+        f = rng.uniform(1500, 5200)
+        tick = knock(.05, [(f, .010, 1.), (f * 1.62, .006, .7)], 1.3, 1200, 9000, .0022) * rng.uniform(.25, 1.)
+        out[at:at + len(tick)] += tick[:n - at]
+    for at, level in ((.03, .8), (.10, .5), (.19, .35)):
+        t = np.arange(int(.16 * RATE)) / RATE
+        slap = shape(rng.standard_normal(len(t)), band(220, 1300, 1)) * np.sin(np.pi * np.minimum(t / .05, 1)) * np.exp(-t / .045)
+        i = int(at * RATE)
+        out[i:i + len(t)] += slap / np.abs(slap).max() * level * 1.5
+    thud = knock(.3, [(150, .11, 1), (320, .08, .5)], .4, 150, 1800, .01)
+    out[:len(thud)] += thud * .9
+    return out
+
+
 def scatter(bed, sound, at, level, side):
     n = len(bed)
     i = (int(at * n) + np.arange(len(sound))) % n
@@ -236,3 +275,16 @@ save('lost', hall(alphorn([(8, .75), (6, .75), (5, .5), (4, 2.2)], .42), 2.4, .5
 save('call', np.roll(hall(np.concatenate([np.zeros(RATE), alphorn([(6, 1), (8, 1.5), (9, .5), (10, 2), (0, 1), (10, .5), (11, .5), (10, .5), (9, .5), (8, 1.5), (6, 2.5)], .62), np.zeros(6 * RATE)]), 4., .9, 1500), 0), .5)
 for kind in ('pasture', 'forest', 'scree', 'night', 'winter'):
     save('air_' + kind, ambience(kind), .6, 4)
+for k, (pitch, seconds) in enumerate(((285, .95), (335, .70), (240, 1.15))):
+    save(f'bleat{k}', hall(bleat(pitch, seconds, 9.5 + k), .7, .12, 3000), .75)
+for k, pitch in enumerate((410, 470)):
+    save(f'shriek{k}', hall(bleat(pitch, .85, 12.5 + k, 1.), .8, .14, 3400), .8)
+for k in range(3):
+    save(f'crack{k}', crack(), .85)
+    # A small bell on a goat's neck, struck lightly two or three times.
+    ding = np.zeros(int(1.4 * RATE))
+    for at in np.cumsum(rng.uniform(.07, .19, 2 + k % 2)) - .07:
+        one = bell((905., 1016., 1140.)[k], .9) * rng.uniform(.4, 1.)
+        i = int(at * RATE)
+        ding[i:i + len(one)] += one[:len(ding) - i]
+    save(f'tinkle{k}', ding, .6)
