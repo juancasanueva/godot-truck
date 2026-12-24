@@ -75,23 +75,36 @@ Red triangles beside the road warn of what comes next:
 | Broken bridge | Reach the speed on the blue plate before the edge |
 | Ice | Brake before it, not on it |
 
-**Picture** in the menu changes how many pixels are worked out before the picture is scaled up
-to your window: *Light* for integrated graphics that struggle, *Balanced* for recent ones, and
-*Full* for a real graphics card.
+The driver minds his load. He looks back when something falls, holds his head when it is a lot, and
+waves when he delivers. Hard landings shake him, the picture and the gamepad.
+
+![The driver looking back at his load, holding his head, and waving after a good delivery](docs/driver.jpg)
+
+There is a tune for the day, one for the night and one for snow. It falls quiet when something is
+lost, and waits when you do.
+
+**Settings** in the menu has four signs, and remembers them:
+
+| Sign | What it changes |
+|---|---|
+| Picture | How many pixels are worked out before the picture is scaled up to your window: *Light* for integrated graphics that struggle, *Balanced* for recent ones, and *Full* for a real graphics card |
+| Sound | Everything you hear |
+| Music | Only the music |
+| Shaking | The shaking picture, and the vibration of the gamepad |
 
 ## How it is put together
 
 | Folder | What is there |
 |---|---|
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
-| `truck/` | Four cast wheels, engine and gearbox, what you see of them, and the ghost of the best run |
+| `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
-| `haul/` | The fifteen deliveries, their rules, the recording and replay of runs, the cameras, and the game flow |
+| `haul/` | The fifteen deliveries, their rules, the recording and replay of runs, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
-| `sound/` | Every sound, and the mix |
+| `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
-| `tools/` | Sound synthesis, automatic screenshots, and cost measurements |
+| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `whoops`, `hollow`, `kicker`, `gap`,
@@ -102,7 +115,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo track reel replay haul world menu; do
+for t in route_profile manifest drivetrain cargo track reel replay driver impact music haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
@@ -118,6 +131,7 @@ The finished assets are in the repository, so this is only needed after changing
 
 ```
 python3 tools/sounds.py                    # sound/*.ogg
+python3 tools/music.py                     # sound/ride_*.ogg
 cd models && OUT=source python3 fetch.py model boulder_01 2k   # one scan, see the list below
 bash models/textures.sh                    # scans and bakes to game textures
 cd models && python3 massif.py             # mountains
@@ -138,4 +152,4 @@ Qwantani Moon Noon, and Snow Field 2.
 Lettering is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors,
 under the SIL Open Font License (`view/fonts/OFL.txt`).
 
-The truck, driver, cargo, bridges, signs, gantry, trees, mountains and all sounds were made for this game.
+The truck, driver, cargo, bridges, signs, gantry, trees, mountains, music and all sounds were made for this game.
