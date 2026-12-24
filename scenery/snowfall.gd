@@ -13,16 +13,17 @@ func begin(amount: float, quality: int) -> void:
 	var flake := QuadMesh.new()
 	flake.size = Vector2(2.0, 2.0)
 	flake.material = _skin
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = flake
-	multimesh.instance_count = int(FLAKES[quality] * clampf(amount, 0.0, 1.0))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = flake
+	many.instance_count = int(FLAKES[quality] * clampf(amount, 0.0, 1.0))
 	var luck := RandomNumberGenerator.new()
 	luck.seed = 7
-	for i in multimesh.instance_count:
-		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
-		multimesh.set_instance_custom_data(i, Color(luck.randf(), luck.randf(), luck.randf(), luck.randf()))
+	for i in many.instance_count:
+		many.set_instance_transform(i, Transform3D.IDENTITY)
+		many.set_instance_custom_data(i, Color(luck.randf(), luck.randf(), luck.randf(), luck.randf()))
+	multimesh = many
 	custom_aabb = AABB(-ROOM, ROOM * 2.0)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

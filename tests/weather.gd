@@ -86,6 +86,8 @@ func _rolling() -> void:
 		"sections": [{"kind": "run", "len": 60.0}]}, 0)
 	await _wait(0.1)
 	_t.that(haul.world.rain != null, "rain falls")
+	var spots := haul.world.rain.find_children("*", "MultiMeshInstance3D", true, false)
+	_t.that(spots.size() == 1 and not spots[0].is_physics_interpolated(), "splashes jump from spot to spot and do not glide")
 	_t.that(haul.birds.flocks.is_empty(), "birds do not like it")
 	haul.queue_free()
 	await physics_frame

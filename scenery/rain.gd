@@ -26,15 +26,16 @@ func begin(amount: float, quality: int, ground: RouteGround) -> void:
 	var drop := QuadMesh.new()
 	drop.size = Vector2.ONE
 	drop.material = _skin
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = drop
-	multimesh.instance_count = int(DROPS[quality] * clampf(amount, 0.0, 1.0))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = drop
+	many.instance_count = int(DROPS[quality] * clampf(amount, 0.0, 1.0))
 	_luck.seed = 9
-	for i in multimesh.instance_count:
-		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
-		multimesh.set_instance_custom_data(i, Color(_luck.randf(), _luck.randf(), _luck.randf(), _luck.randf()))
+	for i in many.instance_count:
+		many.set_instance_transform(i, Transform3D.IDENTITY)
+		many.set_instance_custom_data(i, Color(_luck.randf(), _luck.randf(), _luck.randf(), _luck.randf()))
+	multimesh = many
 	custom_aabb = AABB(-ROOM, ROOM * 2.0)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_splash = Materials.shader("res://scenery/splash.gdshader", {"life": LIFE})
@@ -51,6 +52,8 @@ func begin(amount: float, quality: int, ground: RouteGround) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _spots
 	node.top_level = true
+	# A splash jumps to its next spot. It must not glide there.
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-100.0, -200.0, -20.0), Vector3(1400.0, 400.0, 40.0))
 	add_child(node)
