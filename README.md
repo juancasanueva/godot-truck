@@ -1,6 +1,6 @@
 # Runaway Rind
 
-Haul cheese wheels and milk churns over the Alps in a tired dairy truck. Nothing is tied down.
+Haul cheese, milk churns, eggs and live goats over the Alps in a tired dairy truck. Nothing is tied down.
 Drive carefully and everything arrives; drive fast and you will be paid for the time, if there is
 anything left in the bed.
 
@@ -42,6 +42,16 @@ white-blue-white.
 The clock starts when you first touch the pedal. Gold needs nine tenths of the load within the time
 shown; silver needs seven tenths, bronze a third.
 
+What is in the bed changes how to drive:
+
+| Load | What to watch |
+|---|---|
+| Cheese and churns | Only what falls off is lost |
+| Eggs | A hard landing breaks them, even if they stay in the truck |
+| Goats | Bumps frighten them, and a frightened goat jumps out. The bar under each one shows its fear; drive smoothly and it calms down |
+
+![A frightened goat jumping down from the truck, and crates of eggs after a hard landing](docs/loads.jpg)
+
 Red triangles beside the road warn of what comes next:
 
 | Sign | What to do |
@@ -61,7 +71,7 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 |---|---|
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, and what you see of them |
-| `cargo/` | The load, and what counts as lost |
+| `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
 | `haul/` | The fifteen deliveries, their rules, the cameras, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
@@ -73,11 +83,12 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 A haul is a list of sections in `haul/hauls.gd` (`run`, `whoops`, `hollow`, `kicker`, `gap`,
 `steps`, `logs`, `jump`, `ice`) with a landscape, an hour of the day and a load, so a new road is a
 few lines of data. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
+Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 
 ## Check
 
 ```
-for t in route_profile manifest drivetrain haul world menu; do
+for t in route_profile manifest drivetrain cargo haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done

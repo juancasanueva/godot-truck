@@ -30,8 +30,8 @@ const ALL: Array[Dictionary] = [
 		],
 	},
 	{
-		"name": "Milk Round", "place": "Farm to farm before supper",
-		"seed": 31, "rough": 0.18, "par": 63.0, "look": "pasture", "hour": "dusk",
+		"name": "Milk Round", "place": "Milk and eggs, farm to farm",
+		"seed": 31, "rough": 0.18, "par": 63.0, "look": "pasture", "hour": "dusk", "load": "farm",
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 22.0, "rise": -2.0},
@@ -56,8 +56,8 @@ const ALL: Array[Dictionary] = [
 		],
 	},
 	{
-		"name": "Late Milking", "place": "Home by headlight",
-		"seed": 37, "rough": 0.2, "par": 66.0, "look": "pasture", "hour": "night",
+		"name": "Late Milking", "place": "The goats go home by headlight",
+		"seed": 37, "rough": 0.2, "par": 66.0, "look": "pasture", "hour": "night", "load": "goats",
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -2.8},
@@ -104,8 +104,8 @@ const ALL: Array[Dictionary] = [
 		],
 	},
 	{
-		"name": "Corduroy Road", "place": "Logs all the way in the morning mist",
-		"seed": 53, "rough": 0.24, "par": 79.0, "look": "forest", "hour": "dawn",
+		"name": "Corduroy Road", "place": "Eggs over logs in the morning mist",
+		"seed": 53, "rough": 0.24, "par": 85.0, "look": "forest", "hour": "dawn", "load": "eggs",
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "logs", "len": 18.0, "n": 6, "up": 0.18},
@@ -208,8 +208,8 @@ const ALL: Array[Dictionary] = [
 		],
 	},
 	{
-		"name": "Goat Stair", "place": "Up the steps by moonlight",
-		"seed": 83, "rough": 0.28, "par": 114.0, "look": "scree", "hour": "night",
+		"name": "Goat Stair", "place": "Goats up the steps by moonlight",
+		"seed": 83, "rough": 0.28, "par": 120.0, "look": "scree", "hour": "night", "load": "goats",
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "steps", "len": 26.0, "n": 6, "rise": 5.0},
@@ -360,7 +360,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Over the Top", "place": "Every pass between here and the fair",
-		"seed": 131, "rough": 0.28, "par": 158.0, "look": "scree", "hour": "night", "load": "feast",
+		"seed": 131, "rough": 0.28, "par": 162.0, "look": "scree", "hour": "night", "load": "ark",
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
