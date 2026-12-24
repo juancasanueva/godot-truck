@@ -18,6 +18,10 @@ var time := 0.0
 var running := false
 var over := false
 var goal_x := 0.0
+## This run as it is being driven, and the best one, if there is any to race.
+var track := Track.new()
+var rival: Track
+var ghost: Ghost
 ## Seconds without getting any further along the road.
 var stuck := 0.0
 
@@ -58,6 +62,10 @@ func reset() -> void:
 	over = false
 	stuck = 0.0
 	_tipped = 0.0
+	track = Track.new()
+	if ghost:
+		ghost.shown = 0.0
+		ghost.hide()
 	truck = Truck.new()
 	add_child(truck)
 	truck.road = world.road
@@ -80,6 +88,19 @@ func reset() -> void:
 		spilled.emit(item))
 	eye.truck = truck
 	eye.snap()
+
+
+## Sends the best run along, or nobody.
+func race(rival_: Track) -> void:
+	rival = rival_
+	if rival and ghost == null:
+		ghost = Ghost.new(world.look)
+		add_child(ghost)
+
+
+## Seconds behind the best run at this point of the road, less than nothing when ahead of it.
+func gap() -> float:
+	return time - rival.time_at(truck.global_position.x) if rival else NAN
 
 
 func _freight(kind: String, number: int) -> Node3D:
@@ -119,10 +140,13 @@ func _physics_process(dt: float) -> void:
 	if truck == null:
 		return
 	world.follow(truck)
+	if ghost:
+		ghost.follow(rival, time, running, truck, dt)
 	if not running or over:
 		return
 	time += dt
 	var x := truck.global_position.x
+	track.note(time, [x, truck.global_position.y, truck.global_rotation.z] + truck.wheels.map(func(w: Dictionary) -> float: return w.drop))
 	_tipped = _tipped + dt if truck.global_basis.y.y < 0.25 and truck.linear_velocity.length() < 1.5 else 0.0
 	if x > _furthest + 0.5:
 		_furthest = x
@@ -142,6 +166,7 @@ func _physics_process(dt: float) -> void:
 func _finish(delivered: bool, why: String) -> void:
 	over = true
 	running = false
+	track.close(time, cargo.manifest.score(time, info.par), cargo.manifest.aboard(), cargo.manifest.total)
 	cargo.counting = false
 	truck.parked = true
 	truck.lean = 0.0

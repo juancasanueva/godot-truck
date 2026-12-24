@@ -62,11 +62,46 @@ func _run() -> void:
 			break
 		await physics_frame
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
+	await _ghost(haul)
 	haul.queue_free()
 	await _nose()
 	await _fall()
 	_loads()
 	_t.finish(self)
+
+
+## The best run drives along, and never counts as part of the haul.
+func _ghost(haul: Haul) -> void:
+	_again(haul)
+	_t.that(haul.ghost == null and is_nan(haul.gap()), "without a best run there is no ghost")
+	haul.steer(1.0, 0.0)
+	for i in 480:
+		await physics_frame
+	var first := haul.track
+	var there := haul.truck.global_position
+	_t.near(first.pose(haul.time)[0], there.x, 0.25, "a run is written down as it is driven")
+	haul.truck.global_position.x = haul.goal_x + 0.5
+	await physics_frame
+	await physics_frame
+	_t.that(first.whole and first.seconds == haul.time and first.pay == haul.cargo.manifest.score(haul.time, haul.info.par) and first.total == 14, "and closed with its result")
+
+	haul.race(first)
+	_again(haul)
+	_t.that(haul.track != first and haul.track.size() == 0, "the next run starts a new recording")
+	_t.that(not haul.ghost.visible, "at the start the ghost stays out of the way")
+	for i in 480:
+		await physics_frame
+	_t.near(haul.ghost.global_position.x, there.x, 0.3, "the ghost drives the run again")
+	_t.that(haul.ghost.visible, "and can be seen once it is clear of the truck")
+	_t.that(haul.gap() > 3.0, "standing still falls behind it, %.2f s" % haul.gap())
+	_t.that(haul.ghost.find_children("*", "CollisionObject3D", true, false).is_empty(), "nothing can touch it")
+	haul.race(null)
+	await physics_frame
+	_t.that(not haul.ghost.visible and is_nan(haul.gap()), "it can be sent away while driving")
+	haul.race(first)
+	for i in 60:
+		await physics_frame
+	_t.that(haul.ghost.visible, "and called back")
 
 
 ## Ahead of the front wheels nothing may hang low, or the truck digs into the next bump and stays there.

@@ -133,12 +133,19 @@ func _place(ease_: float) -> void:
 		var drop := clampf(w.drop, -Truck.TRAVEL_DOWN, 0.13)
 		var shown: float = lerpf(w.get("shown", drop), drop, ease_)
 		w.shown = shown
-		var turn := Basis(Vector3.BACK, -w.angle)
-		# The dish faces out: the model is made for the near side.
-		if w.at.z < 0.0:
-			turn = turn * Basis(Vector3.UP, PI)
-		_wheels[i].transform = Transform3D(turn, w.at + Vector3.UP * shown)
+		_wheels[i].transform = wheel_at(w.at, w.angle, shown)
 	for i in _axles.size():
-		var a: float = truck.wheels[i * 2].shown
-		var b: float = truck.wheels[i * 2 + 1].shown
-		_axles[i].transform = Transform3D(Basis(Vector3.RIGHT, -atan2(b - a, Truck.TRACK * 2.0)), Vector3(Truck.AXLES[i], Truck.HUB + (a + b) * 0.5, 0.0))
+		_axles[i].transform = axle_at(Truck.AXLES[i], truck.wheels[i * 2].shown, truck.wheels[i * 2 + 1].shown)
+
+
+## The dish faces out: the model is made for the near side.
+static func wheel_at(at: Vector3, angle: float, drop: float) -> Transform3D:
+	var turn := Basis(Vector3.BACK, -angle)
+	if at.z < 0.0:
+		turn = turn * Basis(Vector3.UP, PI)
+	return Transform3D(turn, at + Vector3.UP * drop)
+
+
+## An axle hangs between its two wheels, the far one first.
+static func axle_at(x: float, a: float, b: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, -atan2(b - a, Truck.TRACK * 2.0)), Vector3(x, Truck.HUB + (a + b) * 0.5, 0.0))
