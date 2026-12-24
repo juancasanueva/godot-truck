@@ -2,7 +2,7 @@ class_name Hud
 extends Control
 ## What the driver needs while hauling: the load, the clock, and the lie of the road.
 
-const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"]}
+const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"], "cow": ["Cows on the road", ""]}
 
 ## What to know about a load with a will of its own, said at the start.
 const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"]}
@@ -237,6 +237,8 @@ func _warn(at: Vector2) -> void:
 		var text: String = WARNINGS[danger.kind][0]
 		var advice: String = WARNINGS[danger.kind][1]
 		var ink := Ink.YELLOW
+		if danger.kind == "cow":
+			advice = "Sound the horn: " + ("B" if pad else "H")
 		if danger.speed > 0:
 			var now := int(maxf(haul.truck.linear_velocity.x, 0.0) * 3.6)
 			advice = "%d km/h or faster, now %d" % [danger.speed, now]

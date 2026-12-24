@@ -141,7 +141,10 @@ func timber(kind: String) -> Node3D:
 	var node := MeshInstance3D.new()
 	var name := kind.capitalize()
 	var stock := Materials.meshes("res://scenery/timber.glb")
-	node.mesh = stock[name] if stock.has(name) else Materials.meshes("res://scenery/dangers.glb")[name]
+	for more: String in ["dangers", "warnings"]:
+		if not stock.has(name):
+			stock = Materials.meshes("res://scenery/%s.glb" % more)
+	node.mesh = stock[name]
 	node.material_override = Materials.frosted("res://scenery/skin/" + name, Color.WHITE, 1.0 if name == "Plank" else 0.0) if look.snowed > 0.0 else Materials.skin("res://scenery/skin/" + name)
 	return node
 

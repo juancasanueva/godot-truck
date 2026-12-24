@@ -26,7 +26,9 @@ var _grip := 1.0
 
 
 static func of(haul: Dictionary) -> RouteProfile:
-	return RouteProfile.new(haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0))
+	var road := RouteProfile.new(haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0))
+	road._meet(haul.get("cows", []))
+	return road
 
 
 func _init(sections: Array, seed_: int, rough: float, grip_ := 1.0) -> void:
@@ -88,6 +90,18 @@ func _note(s: Dictionary, from: float) -> void:
 		_:
 			return
 	dangers.append({"kind": kind, "at": at, "speed": speed, "sign": maxf(at - WARNING - (_brink(s) * 0.5 if kind == "jump" else 0.0), 4.0)})
+
+
+## One sign for cows that stand together.
+func _meet(cows: Array) -> void:
+	var last := -INF
+	for x: float in cows:
+		if x - last > 20.0:
+			dangers.append({"kind": "cow", "at": x, "speed": 0, "sign": maxf(x - WARNING - 6.0, 4.0)})
+		else:
+			dangers[-1].at = x
+		last = x
+	dangers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.sign < b.sign)
 
 
 ## Metres from the start of a broken bridge to its hole.

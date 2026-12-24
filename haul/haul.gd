@@ -4,6 +4,7 @@ extends Node3D
 
 signal ended(delivered: bool, why: String)
 signal spilled(item: int)
+signal honked
 
 const START_X := 6.0
 
@@ -31,12 +32,16 @@ var breaks := []
 var why := ""
 ## Pieces that have to go at once for a delivered haul to be worth seeing again.
 const SPILL := 3
+## Seconds between two calls of the horn.
+const HORN := 0.9
 ## Seconds filmed after the end.
 const OUTRO := 4.0
 ## Seconds without getting any further along the road.
 var stuck := 0.0
 
 var _dust: Dust
+var herd: Herd
+var _breath := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
 var _crash := -1.0
@@ -54,6 +59,9 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	add_child(world)
 	world.build(info, quality)
 	goal_x = world.road.length - 24.0
+	herd = Herd.new()
+	add_child(herd)
+	herd.build(info.get("cows", []), world.ground)
 	eye = Eye.new()
 	eye.ground = world.ground
 	add_child(eye)
@@ -73,6 +81,8 @@ func reset() -> void:
 		truck.queue_free()
 		cargo.queue_free()
 		_dust.queue_free()
+	herd.reset()
+	_breath = 0.0
 	time = 0.0
 	running = false
 	over = false
@@ -111,6 +121,7 @@ func reset() -> void:
 		breaks.append([reel.ticks(), body])
 		shell(body, true, true)
 		spilled.emit(item))
+	herd.look_at_truck(truck)
 	eye.truck = truck
 	eye.snap()
 
@@ -192,6 +203,18 @@ func start() -> void:
 	cargo.counting = true
 
 
+## Sounds the horn. It needs a moment before it sounds again.
+func honk() -> void:
+	if _breath > 0.0 or over:
+		return
+	_breath = HORN
+	honked.emit()
+	if running:
+		herd.honk(truck.global_position.x)
+		for goat in cargo.herd:
+			goat.hear(0.10)
+
+
 func steer(pedal: float, lean: float) -> void:
 	truck.pedal = pedal if running else 0.0
 	truck.lean = lean if running else 0.0
@@ -203,6 +226,9 @@ func _physics_process(dt: float) -> void:
 	world.follow(truck)
 	if ghost:
 		ghost.follow(rival, time, running, truck, dt)
+	_breath = maxf(_breath - dt, 0.0)
+	if (running or over) and not replay.rolling:
+		herd.tick(truck, dt)
 	if filming():
 		reel.note(truck, cargo)
 		if over:

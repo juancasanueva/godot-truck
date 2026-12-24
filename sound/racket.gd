@@ -51,6 +51,9 @@ func follow(haul_: Haul) -> void:
 	for i in haul.cargo.herd.size():
 		haul.cargo.herd[i].bleated.connect(_on_bleat.bind(i))
 	haul.cargo.broke.connect(func(_item: int, _body: RigidBody3D) -> void: _sound("crack%d" % randi_range(0, 2), 0.75, randf_range(0.92, 1.1)))
+	if not haul.honked.is_connected(_on_horn):
+		haul.honked.connect(_on_horn)
+		haul.herd.mooed.connect(_on_moo)
 	haul.truck.landed.connect(func(force: float) -> void: _sound("landing", force * 0.9, randf_range(0.92, 1.08)))
 
 
@@ -95,6 +98,22 @@ func _on_bleat(fear: float, number: int) -> void:
 		_sound("bleat%d" % (number % 3), 0.22 + fear * 0.4, voice)
 
 
+func _on_horn() -> void:
+	_sound("horn", 0.75)
+
+
+func _on_moo(cow: int, force: float) -> void:
+	_sound("moo%d" % (cow % 3), 0.35 + 0.35 * force, randf_range(0.95, 1.05))
+
+
+## A bell for every few steps of a cow near by.
+func _cows(dt: float) -> void:
+	for cow in haul.herd.cows:
+		var near := smoothstep(32.0, 8.0, absf(cow.position.x - haul.truck.global_position.x))
+		if near > 0.0 and randf() < dt * near * (0.18 + 2.2 * minf(cow.view.pace, 1.0)):
+			_sound("clank%d" % randi_range(0, 2), near * randf_range(0.10, 0.24), randf_range(0.96, 1.04))
+
+
 ## Bells as the goats walk, and a word between them now and then.
 func _herd(dt: float) -> void:
 	var walking := 0.0
@@ -119,6 +138,8 @@ func _process(dt: float) -> void:
 		_quiet[i] = maxf(_quiet[i] - dt, 0.0)
 	if not haul.cargo.herd.is_empty() and not haul.replay.rolling:
 		_herd(dt)
+	if not haul.replay.rolling:
+		_cows(dt)
 	var t := haul.truck
 	var gas := 0.0 if t.parked else absf(t.pedal)
 	_pull = lerpf(_pull, gas, 1.0 - exp(-dt * 7.0))

@@ -421,6 +421,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		view = Eye.CHASE if view == Eye.SIDE else Eye.SIDE
 		haul.eye.mode = view
 		_store("camera", view)
+	elif event.is_action_pressed("horn") and state in [READY, RUN]:
+		haul.honk()
 	elif event.is_action_pressed("ghost") and state in [READY, RUN] and best:
 		ghostly = not ghostly
 		haul.race(best if ghostly else null)

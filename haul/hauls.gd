@@ -31,7 +31,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Milk Round", "place": "Milk and eggs, farm to farm",
-		"seed": 31, "rough": 0.18, "par": 63.0, "look": "pasture", "hour": "dusk", "load": "farm",
+		"seed": 31, "rough": 0.18, "par": 63.0, "look": "pasture", "hour": "dusk", "load": "farm", "cows": [79.0, 360.0, 363.2],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 22.0, "rise": -2.0},
@@ -57,7 +57,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Late Milking", "place": "The goats go home by headlight",
-		"seed": 37, "rough": 0.2, "par": 66.0, "look": "pasture", "hour": "night", "load": "goats",
+		"seed": 37, "rough": 0.2, "par": 66.0, "look": "pasture", "hour": "night", "load": "goats", "cows": [409.0, 412.4],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -2.8},
@@ -180,7 +180,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Broken Span", "place": "Four bridges, none of them whole",
-		"seed": 71, "rough": 0.26, "par": 81.0, "look": "scree", "hour": "dawn",
+		"seed": 71, "rough": 0.26, "par": 81.0, "look": "scree", "hour": "dawn", "cows": [100.0, 572.0],
 		"sections": [
 			{"kind": "run", "len": 30.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -3.0},
@@ -360,7 +360,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Over the Top", "place": "Every pass between here and the fair",
-		"seed": 131, "rough": 0.28, "par": 162.0, "look": "scree", "hour": "night", "load": "ark",
+		"seed": 131, "rough": 0.28, "par": 162.0, "look": "scree", "hour": "night", "load": "ark", "cows": [786.0, 789.3],
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
@@ -438,4 +438,9 @@ static func index_of(name: String) -> int:
 ## Changes with the road, the load and the pay, so that an old run is not taken for one of today.
 static func mark(haul: Dictionary) -> int:
 	var load_: String = haul.get("load", "dairy")
-	return var_to_str([haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0), haul.par, load_, Cargo.LOADS[load_]]).hash()
+	var parts := [haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0), haul.par, load_, Cargo.LOADS[load_]]
+	# Hauls without these keep the mark they had before there were any.
+	for key: String in ["cows"]:
+		if haul.has(key):
+			parts.append([key, haul[key]])
+	return var_to_str(parts).hash()

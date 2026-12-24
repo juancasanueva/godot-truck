@@ -1,8 +1,9 @@
 """Synthesises every sound of the game with numpy, and writes sound/*.ogg through ffmpeg.
 
-Loops are built in the frequency domain, so their ends always meet."""
+Loops are built in the frequency domain, so their ends always meet. Name some sounds to write only those."""
 import pathlib
 import subprocess
+import sys
 
 import numpy as np
 
@@ -12,6 +13,8 @@ rng = np.random.default_rng(7)
 
 
 def save(name, a, peak=.85, quality=5):
+    if __name__ == '__main__' and sys.argv[1:] and name.rstrip('0123456789') not in sys.argv[1:]:
+        return
     a = np.asarray(a, np.float64)
     if a.ndim == 1:
         a = a[:, None]
@@ -255,6 +258,37 @@ def knock(seconds, modes, noise, low, high, fall):
     return ring(seconds, modes) + hit / np.abs(hit).max() * noise
 
 
+def moo(pitch, seconds):
+    """A cow: a deep voice through a closed mouth, which then opens and closes again."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    u = t / seconds
+    rough = shape(rng.standard_normal(n), band(3, 28))
+    f = pitch * (.72 + .42 * np.sin(np.pi * np.clip(u * 1.08, 0, 1)) ** .8 - .16 * u) * (1 + .010 * rough / rough.std())
+    turn = 2 * np.pi * np.cumsum(f) / RATE
+    wide = np.clip((u - .16) / .22, 0, 1) * np.clip((.93 - u) / .25, 0, 1)
+    out = np.zeros(n)
+    for k in range(1, 30):
+        h = f * k
+        shut = np.exp(-(h / 260) ** 1.4)
+        ajar = np.exp(-((h - 430) / 190) ** 2) + .60 * np.exp(-((h - 860) / 210) ** 2) + .16 * np.exp(-((h - 2300) / 420) ** 2) + .25 * np.exp(-(h / 220) ** 2)
+        out += (shut * (1 - wide) * .55 + ajar * wide) * np.sin(turn * k + k * k * .7) * k ** -.25
+    breath = shape(rng.standard_normal(n), band(300, 1500)) * wide * .22
+    return (out + breath) * np.clip(t / .12, 0, 1) * np.clip((seconds - t) / .30, 0, 1) * (1 + .12 * rough / rough.std())
+
+
+def horn(notes, seconds):
+    """The two trumpets on the roof of an old truck, not quite in tune."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    for f in notes:
+        turn = 2 * np.pi * np.cumsum(f * (1 - .035 * np.exp(-t / .03) + .0025 * np.sin(2 * np.pi * 31 * t))) / RATE
+        for k in range(1, 26):
+            out += np.sin(turn * k + k) * k ** -.45 * np.exp(-((f * k - 1050) / 1250) ** 2) * np.clip(t / (.010 + .0025 * k), 0, 1)
+    return out * np.clip((seconds - t) / .06, 0, 1)
+
+
 OUT.mkdir(exist_ok=True)
 if __name__ == '__main__':
     save('engine_idle', engine(760, .1, 24), .7)
@@ -289,3 +323,9 @@ if __name__ == '__main__':
             i = int(at * RATE)
             ding[i:i + len(one)] += one[:len(ding) - i]
         save(f'tinkle{k}', ding, .6)
+    for k, (pitch_, seconds) in enumerate(((146, 1.9), (128, 2.3), (160, 1.5))):
+        save(f'moo{k}', hall(moo(pitch_, seconds), 1.4, .30, 1800), .8)
+    save('horn', hall(horn((233., 294.), .62), 2.2, .42, 2600), .8)
+    for k in range(3):
+        # A broad bell of beaten sheet metal: short, hollow and a little flat.
+        save(f'clank{k}', knock(.8, [(f * (1 + .012 * (k - 1)), d, g) for f, d, g in ((318, .50, 1.), (497, .34, .65), (781, .26, .5), (1176, .17, .32), (1730, .10, .22), (2630, .06, .12))], .35, 500, 5200, .005), .7)

@@ -38,7 +38,11 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	var road := RouteProfile.of(haul)
 	var land := RouteTerrain.new()
 	world.add_child(land)
-	land.build(RouteGround.new(road, haul.seed, haul.look), null)
+	var ground := RouteGround.new(road, haul.seed, haul.look)
+	land.build(ground, null)
+	var herd := Herd.new()
+	world.add_child(herd)
+	herd.build(haul.get("cows", []), ground, false)
 	Bridge.span_all(world, road, func(_kind: String) -> Node3D: return null)
 	var truck := Truck.new()
 	world.add_child(truck)
@@ -65,6 +69,11 @@ func _drive(t: Check, haul: Dictionary) -> void:
 		var x := truck.global_position.x
 		var tilt := truck.global_rotation.z
 		var pace := _pace(road, x, truck.speed)
+		herd.tick(truck, 1.0 / 120.0)
+		var free := herd.ahead(x)
+		if free < 26.0:
+			herd.honk(x)
+			pace = minf(pace, sqrt(maxf(free - 3.0, 0.0) * 3.0))
 		truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
 		truck.lean = _lean(road, truck, tilt)
 		await physics_frame

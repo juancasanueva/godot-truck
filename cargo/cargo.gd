@@ -120,7 +120,7 @@ func _piece(k: Dictionary) -> RigidBody3D:
 	body.add_child(holder)
 	body.mass = k.mass
 	body.collision_layer = 4
-	body.collision_mask = 1 | 2 | 4
+	body.collision_mask = 1 | 2 | 4 | 8
 	body.continuous_cd = true
 	body.physics_material_override = PhysicsMaterial.new()
 	body.physics_material_override.friction = k.friction
