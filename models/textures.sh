@@ -46,7 +46,7 @@ model dandelion_01 dandelion_01 scenery/plants/dandelion 1024x1024 &
 model periwinkle_plant periwinkle_plant scenery/plants/periwinkle 1024x1024 &
 wait
 # Bakes are kept as WebP: a tenth of the size of the PNGs.
-for f in truck/skin/*.png cargo/skin/*.png scenery/skin/*.png; do
+for f in truck/skin/*.png cargo/skin/*.png scenery/skin/*.png scenery/village/skin/*.png; do
 	[ -e "$f" ] || continue
 	(magick "$f" $W 92 "${f%.png}.webp" && rm "$f") &
 done

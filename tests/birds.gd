@@ -19,8 +19,8 @@ func _places() -> void:
 		var road := RouteProfile.of(info)
 		var birds := Birds.new()
 		birds.build(info, RouteGround.new(road, info.seed, info.look))
-		if info.hour == "night" or info.get("snowfall", 0.0) > 0.0:
-			_t.that(birds.flocks.is_empty(), info.name + ": birds sleep at night and hide from the snow")
+		if info.hour == "night" or info.get("snowfall", 0.0) > 0.0 or info.get("rain", 0.0) > 0.0:
+			_t.that(birds.flocks.is_empty(), info.name + ": birds sleep at night and hide from snow and rain")
 		else:
 			_t.that(birds.flocks.size() >= 3, "%s: there are birds, %d flocks" % [info.name, birds.flocks.size()])
 		for flock in birds.flocks:

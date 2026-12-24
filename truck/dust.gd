@@ -157,10 +157,10 @@ func _mud() -> GPUParticles3D:
 	var m: ParticleProcessMaterial = p.process_material
 	m.direction = Vector3(-1.0, 0.95, 0.0)
 	m.spread = 28.0
-	m.initial_velocity_min = 1.6
-	m.initial_velocity_max = 6.0
-	m.scale_min = 0.4
-	m.scale_max = 2.0
+	m.initial_velocity_min = 1.8
+	m.initial_velocity_max = 7.0
+	m.scale_min = 0.5
+	m.scale_max = 2.8
 	((p.draw_pass_1 as SphereMesh).material as StandardMaterial3D).roughness = 0.35
 	return p
 

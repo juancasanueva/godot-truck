@@ -5,7 +5,8 @@ Drive carefully and everything arrives; drive fast and you will be paid for the 
 anything left in the bed.
 
 Fifteen hauls in five regions, each region harder than the one before: from a summer pasture at
-noon to a snowstorm at midnight, by headlight, over logs, ice and bridges with the middle missing.
+noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that will not move,
+and across bridges with the middle missing. A village waits at the end of each.
 
 An original game made with Godot 4.8 (Forward+) and Blender 5.3.
 
@@ -30,6 +31,7 @@ godot --path .
 | Drive | → or D | RT |
 | Brake, reverse | ← or A | LT |
 | Lean the truck back, forward | ↑ ↓ or W S | Left stick |
+| Horn | H | B |
 | Side or chase camera | C | Y |
 | Start again | R | X |
 | Ghost on or off | G | LB |
@@ -74,6 +76,14 @@ Red triangles beside the road warn of what comes next:
 | Sagging bridge | Let the truck roll through slowly |
 | Broken bridge | Reach the speed on the blue plate before the edge |
 | Ice | Brake before it, not on it |
+| Mud | Keep your foot down: it holds the wheels back and gives them little grip |
+| Cows | Sound the horn, or wait in front of them until they walk off. Goats on board do not like the horn |
+| Windsock | Gusts cross the bridge. Wait while the windsock stands out, and cross in the lull |
+
+![Cows on the road at dusk, mud in the rain, a windsock at a bridge, and the village at night in the snow](docs/world.jpg)
+
+The people of the village come out to see what you bring. They cheer a load that is worth a medal, and
+the church bell rings for it.
 
 The driver minds his load. He looks back when something falls, holds his head when it is a lot, and
 waves when he delivers. Hard landings shake him, the picture and the gamepad.
@@ -100,7 +110,7 @@ lost, and waits when you do.
 | `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
 | `haul/` | The fifteen deliveries, their rules, the recording and replay of runs, the cameras, the gamepad's vibration, and the game flow |
-| `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
+| `scenery/` | Light, sky, ground, mountains, plants, rain, snow and wind, cows, birds, the village, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
@@ -108,14 +118,15 @@ lost, and waits when you do.
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `whoops`, `hollow`, `kicker`, `gap`,
-`steps`, `logs`, `jump`, `ice`) with a landscape, an hour of the day and a load, so a new road is a
-few lines of data. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
+`steps`, `logs`, `jump`, `ice`, `mud`) with a landscape, an hour of the day and a load, so a new road
+is a few lines of data. A `gap` with `wind` gets gusts; `cows` lists where they stand, and `rain` and
+`snowfall` say how hard it falls. What is met on the road is the same in every try. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
 Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo track reel replay driver impact music haul world menu; do
+for t in route_profile manifest drivetrain cargo track reel replay driver impact music cows birds weather gusts village haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
@@ -137,14 +148,15 @@ bash models/textures.sh                    # scans and bakes to game textures
 cd models && python3 massif.py             # mountains
 ```
 
-`models/*.py` files that begin with "Blender payload" run inside Blender, after `kit.py`.
+`models/*.py` files that begin with "Blender payload" run inside Blender, after `kit.py`; the first line
+of each says what else it needs.
 Before both goes one line that tells where the project is: `REPO = "/path/to/godot-truck/"`.
 
 ## Credits
 
 Photographs, scans and skies are from [Poly Haven](https://polyhaven.com) under CC0:
 Rocky Trail, Forrest Ground 01, Forest Ground 04, Mossy Rock, Gray Rocks, Snow 02, Pine Bark,
-Weathered Planks, Fir Sapling Medium, Fern 02,
+Weathered Planks, Stacked Stone Wall, Fir Sapling Medium, Fern 02,
 Dandelion 01, Periwinkle Plant, Rock Moss Set 01 and 02, Boulder 01, Rock Face 02, Tree Stump 01,
 Kloofendal 48d and 38d Partly Cloudy, Table Mountain 2, Belfast Sunset, Qwantani Dawn,
 Qwantani Moon Noon, and Snow Field 2.
@@ -152,4 +164,5 @@ Qwantani Moon Noon, and Snow Field 2.
 Lettering is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors,
 under the SIL Open Font License (`view/fonts/OFL.txt`).
 
-The truck, driver, cargo, bridges, signs, gantry, trees, mountains, music and all sounds were made for this game.
+The truck, driver, cargo, animals, village and its people, bridges, signs, gantry, trees, mountains, music
+and all sounds were made for this game.
