@@ -40,6 +40,9 @@ meshes/create_shadow_meshes=true
 animation/import=false
 '''
 only = set(sys.argv[1:])
+kept = [f for kind in ('webp', 'glb') for f in glob.glob('*/**/*.' + kind, recursive=True) if not f.startswith('models/') and not (kind == 'webp' and f.startswith('docs/'))]
+if only - set(kept):
+    sys.exit('no such texture or model: ' + ', '.join(sorted(only - set(kept))))
 for f in glob.glob('*/**/*.webp', recursive=True):
     if f.startswith(('models/', 'docs/')) or only and f not in only:
         continue

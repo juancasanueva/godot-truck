@@ -24,7 +24,7 @@ const ALL := {
 		"soil": "needles", "over": "scree", "over_amount": Vector3(0.74, 0.86, 0.0),
 		"soil_tint": Color(0.66, 0.80, 0.50), "soil_dry": Color(0.80, 0.76, 0.56), "trail_tint": Color(0.62, 0.57, 0.52), "over_tint": Color(0.8, 0.84, 0.78),
 		"grass": 0.55, "low": Color(0.11, 0.16, 0.055), "fresh": Color(0.27, 0.41, 0.13), "dry": Color(0.50, 0.42, 0.20), "dryness": 0.22,
-		"flowers": 0.2, "ferns": 1.0, "rocks": 0.8, "trees": 1.0, "tree_tint": Color(0.97, 1.19, 0.99), "snow_line": 720.0, "wet": 0.8, "snags": 0.6,
+		"flowers": 0.2, "ferns": 1.0, "rocks": 0.8, "trees": 1.0, "tree_tint": Color(0.97, 1.19, 0.99), "snow_line": 720.0, "wet": 0.8, "snags": 0.6, "lamps": true,
 	},
 	"scree": {
 		"land": Color(0.46, 0.40, 0.32), "scatter": 0.13, "dust": Color(0.70, 0.63, 0.56),

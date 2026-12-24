@@ -2,6 +2,9 @@ class_name World
 extends Node3D
 ## Everything around the road: light, sky, land, mountains and plants.
 
+## As many stretches of ice as ground.gdshader has room for.
+const MOST_ICE := 16
+
 var road: RouteProfile
 var ground: RouteGround
 var look: Dictionary
@@ -112,8 +115,10 @@ func _soil() -> ShaderMaterial:
 	var values := {"noise": Materials.noise(), "trail_tint": look.trail_tint, "soil_tint": look.soil_tint, "soil_tint_dry": look.soil_dry,
 		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet}
 	var runs := PackedVector2Array(road.ice)
-	values.ice_count = runs.size()
-	runs.resize(16)
+	if runs.size() > MOST_ICE:
+		push_error("only %d stretches of ice can be drawn, not %d" % [MOST_ICE, runs.size()])
+	values.ice_count = mini(runs.size(), MOST_ICE)
+	runs.resize(MOST_ICE)
 	values.ice = runs
 	for layer: Array in [["trail", "trail"], ["soil", look.soil], ["rock", "rock"], ["over", look.over], ["snow", "snow"]]:
 		values[layer[0] + "_color"] = load(at % [layer[1], "color"])
