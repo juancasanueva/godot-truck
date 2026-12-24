@@ -85,7 +85,7 @@ func _freight(kind: String, _number: int) -> Node3D:
 	node.mesh = Materials.meshes("res://cargo/cargo.glb")[name]
 	node.material_override = Materials.skin("res://cargo/skin/" + name)
 	if kind == "cheese":
-		node.scale = Vector3(Cargo.WHEEL_R / 0.30, Cargo.WHEEL_H / 0.17, Cargo.WHEEL_R / 0.30)
+		node.scale = Vector3(Cargo.KINDS.cheese.r / 0.30, Cargo.KINDS.cheese.tall / 0.17, Cargo.KINDS.cheese.r / 0.30)
 	return node
 
 

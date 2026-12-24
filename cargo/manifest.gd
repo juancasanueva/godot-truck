@@ -1,6 +1,6 @@
 class_name Manifest
 extends RefCounted
-## What left the dairy, what fell off, and what the delivery is worth.
+## What left the dairy, what fell off or broke, and what the delivery is worth.
 
 enum Medal {NONE, BRONZE, SILVER, GOLD}
 
@@ -9,6 +9,7 @@ const PER_SECOND := 5
 
 var total: int
 var _gone := {}
+var _broken := {}
 
 
 func _init(count: int) -> void:
@@ -17,6 +18,12 @@ func _init(count: int) -> void:
 
 func drop(item: int) -> void:
 	_gone[item] = true
+
+
+## Still in the truck perhaps, but nobody will pay for it.
+func spoil(item: int) -> void:
+	_gone[item] = true
+	_broken[item] = true
 
 
 func lost() -> int:
@@ -44,3 +51,7 @@ func score(seconds: float, par: float) -> int:
 
 func fell(item: int) -> bool:
 	return _gone.has(item)
+
+
+func broken(item: int) -> bool:
+	return _broken.has(item)
