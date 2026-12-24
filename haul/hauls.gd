@@ -433,3 +433,9 @@ static func index_of(name: String) -> int:
 		if ALL[i].name == name:
 			return i
 	return 0
+
+
+## Changes with the road, the load and the pay, so that an old run is not taken for one of today.
+static func mark(haul: Dictionary) -> int:
+	var load_: String = haul.get("load", "dairy")
+	return var_to_str([haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0), haul.par, load_, Cargo.LOADS[load_]]).hash()
