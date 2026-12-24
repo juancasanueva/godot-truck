@@ -3,6 +3,8 @@ extends RigidBody3D
 ## The hauler. It rides on four cast wheels, and only moves in the plane of the road.
 
 signal landed(force: float)
+## A knock, from 0 for one that is only just felt to 1 for a crash.
+signal thumped(force: float)
 
 const AXLES := [1.55, -1.55]
 const TRACK := 0.92
@@ -21,6 +23,11 @@ const GRIP := 1.12
 const BRAKE := 5200.0
 const LEAN := 27000.0
 const LEAN_GROUNDED := 9000.0
+## A knock is the speed the truck loses or gains within this many seconds. In m/s, a careful driver
+## stays below the first of these, and the second is a crash.
+const BLINK := 0.04
+const FELT := 1.0
+const CRASH := 4.0
 
 ## Inside of the bed, in the truck's own space.
 const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
@@ -34,7 +41,10 @@ var drive := Drivetrain.new()
 var wheels: Array[Dictionary] = []
 var speed := 0.0
 var airborne := 0.0
+var knock := 0.0
 
+var _before := Vector3.ZERO
+var _peak := 0.0
 var _tyre := CylinderShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -136,6 +146,7 @@ func _physics_process(dt: float) -> void:
 		if airborne > 0.25:
 			landed.emit(clampf(-linear_velocity.y * 0.16 + airborne * 0.4, 0.0, 1.0))
 		airborne = 0.0
+	_feel(dt)
 	if not parked:
 		apply_torque(Vector3(0.0, 0.0, lean * (LEAN if touching == 0 else LEAN_GROUNDED)))
 
@@ -198,6 +209,20 @@ func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque:
 	return true
 
 
+## Tells of a knock when it is at its hardest, once.
+func _feel(dt: float) -> void:
+	_before += (linear_velocity - _before) * (1.0 - exp(-dt / BLINK))
+	knock = linear_velocity.distance_to(_before)
+	if knock > maxf(_peak, FELT):
+		_peak = knock
+	elif _peak > 0.0 and knock < _peak * 0.93:
+		thumped.emit(sqrt(clampf((_peak - FELT) / (CRASH - FELT), 0.0, 1.0)))
+		# Not again before this one has died down.
+		_peak = -1.0
+	elif _peak < 0.0 and knock < FELT * 0.7:
+		_peak = 0.0
+
+
 func on_ground() -> bool:
 	return airborne == 0.0
 
@@ -206,4 +231,6 @@ func hold(where: Vector3) -> void:
 	global_transform = Transform3D(Basis.IDENTITY, where)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_before = Vector3.ZERO
+	_peak = 0.0
 	reset_physics_interpolation()

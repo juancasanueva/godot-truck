@@ -98,7 +98,7 @@ func reset() -> void:
 	add_child(dust)
 	dust.raise(truck, world.look.dust, world.look.wet)
 	_dust = dust
-	truck.landed.connect(eye.jolt)
+	truck.thumped.connect(eye.thump)
 	cargo = Cargo.new()
 	add_child(cargo)
 	cargo.stow(truck, _freight, info.get("load", "dairy"))

@@ -20,6 +20,7 @@ var post := Post.new()
 var slip := Slip.new()
 var after := Post.new()
 var film := Film.new()
+var rumble := Rumble.new()
 var curtain := ColorRect.new()
 var waiting := Label.new()
 var music := AudioStreamPlayer.new()
@@ -32,6 +33,8 @@ var region := 0
 ## The best run of this haul, and whether it drives along.
 var best: Track
 var ghostly := true
+## Whether hard knocks shake the picture and the gamepad.
+var shaking := true
 var _busy := false
 
 
@@ -41,6 +44,7 @@ func _ready() -> void:
 	quality = clampi(saved.get_value("game", "quality", 1), 0, 2)
 	view = saved.get_value("game", "camera", Eye.SIDE)
 	ghostly = saved.get_value("game", "ghost", true)
+	shaking = saved.get_value("game", "shaking", true)
 	AudioServer.set_bus_mute(0, saved.get_value("game", "muted", false))
 	Keys.bind()
 	var layer := CanvasLayer.new()
@@ -65,6 +69,8 @@ func _ready() -> void:
 	music.volume_db = -11.0
 	noise = Racket.new()
 	add_child(noise)
+	add_child(rumble)
+	rumble.on = shaking
 	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -108,9 +114,10 @@ func _load(index: int) -> void:
 	haul.build(index, quality)
 	haul.ended.connect(_on_ended)
 	haul.replay.heard.connect(noise.hit)
+	haul.eye.steady = not shaking
 	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
-	noise.follow(haul)
+	_rewire()
 	saved.set_value("game", "last", Hauls.ALL[index].name)
 	region = index / Hauls.PER_REGION
 	for i in 4:
@@ -168,8 +175,7 @@ func _hang(chosen: int) -> void:
 		signs.append(s)
 	for i in signs.size():
 		signs[i].turned.connect(_turn.bind(i))
-	signs.append(_sign("Picture: " + QUALITIES[quality], "", "", 290, _change_quality))
-	signs.append(_sign("Sound: " + ("off" if AudioServer.is_bus_mute(0) else "on"), "", "", 290, _change_sound))
+	signs.append(_sign("Settings", "", "", 290, _settings))
 	signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
 	post.fill("Runaway Rind", signs)
 	post.show()
@@ -185,6 +191,31 @@ func _turn(way: int, chosen: int) -> void:
 	_hang(chosen)
 
 
+func _settings(chosen := 0) -> void:
+	var signs: Array[Sign] = [
+		_sign("Picture: " + QUALITIES[quality], "", "", 400, _change_quality),
+		_sign("Sound: " + _word(not AudioServer.is_bus_mute(0)), "", "", 400, _change_sound),
+		_sign("Shaking: " + _word(shaking), "", "", 400, _change_shaking),
+		_sign("Back", "", "", 290, _menu),
+	]
+	post.fill("Settings", signs)
+	post.show()
+	signs[chosen].grab_focus()
+
+
+static func _word(on: bool) -> String:
+	return "on" if on else "off"
+
+
+func _change_shaking() -> void:
+	shaking = not shaking
+	rumble.on = shaking
+	haul.eye.steady = not shaking
+	haul.eye.thump(0.7)
+	_store("shaking", shaking)
+	_retitle("Shaking", _word(shaking))
+
+
 func _change_quality() -> void:
 	quality = (quality + 1) % 3
 	_store("quality", quality)
@@ -192,15 +223,20 @@ func _change_quality() -> void:
 	post.hide()
 	await _load(haul.index)
 	_menu()
-	(post.get_child(post.get_child_count() - 3) as Sign).grab_focus()
+	_settings()
 
 
 func _change_sound() -> void:
 	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 	_store("muted", AudioServer.is_bus_mute(0))
+	_retitle("Sound", _word(not AudioServer.is_bus_mute(0)))
+
+
+## Writes the new choice on the sign, wherever it hangs.
+func _retitle(what: String, choice: String) -> void:
 	for c in post.get_children() + after.get_children():
-		if c is Sign and c.title.begins_with("Sound"):
-			c.title = "Sound: " + ("off" if AudioServer.is_bus_mute(0) else "on")
+		if c is Sign and c.title.begins_with(what + ":"):
+			c.title = what + ": " + choice
 			c.queue_redraw()
 
 
@@ -239,6 +275,7 @@ func _line_up(again: bool) -> void:
 ## A reset makes a new truck and load, so the sounds have to listen to those.
 func _rewire() -> void:
 	noise.follow(haul)
+	rumble.follow(haul)
 
 
 func _on_ended(delivered: bool, why: String) -> void:
@@ -329,7 +366,7 @@ func _pause() -> void:
 	var signs: Array[Sign] = [
 		_sign("Carry on", haul.info.name, "", 400, _pause),
 		_sign("Start again", "", "", 290, _line_up.bind(true)),
-		_sign("Sound: " + ("off" if AudioServer.is_bus_mute(0) else "on"), "", "", 290, _change_sound),
+		_sign("Sound: " + _word(not AudioServer.is_bus_mute(0)), "", "", 290, _change_sound),
 		_sign("All hauls", "", "", 290, _menu),
 	]
 	after.fill("Paused", signs)
@@ -350,7 +387,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause()
 		elif state == REPLAY:
 			haul.replay.stop()
-		elif state == DONE:
+		elif state == DONE or (state == MENU and post.heading == "Settings"):
 			_menu()
 	elif event.is_action_pressed("ui_accept") and state == REPLAY:
 		haul.replay.stop()

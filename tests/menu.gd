@@ -128,6 +128,27 @@ func _film(t: Check, game: Node) -> void:
 	t.that(_offers(game, "Watch it again").is_empty(), "a full load has nothing to show")
 
 
+## The page of settings, and that what is chosen there lasts.
+func _settings(t: Check, game: Node) -> void:
+	game._menu()
+	var find := func(start: String) -> Sign:
+		for c in game.post.get_children():
+			if c is Sign and not c.is_queued_for_deletion() and c.title.begins_with(start):
+				return c
+		return null
+	t.that(find.call("Settings") != null and find.call("Shaking") == null, "settings have a page of their own")
+	find.call("Settings").pressed.emit()
+	for title: String in ["Picture", "Sound", "Shaking"]:
+		t.that(find.call(title) != null, "%s is on it" % title)
+	t.that(find.call("Shaking").title == "Shaking: on" and not game.haul.eye.steady, "shaking is on at first")
+	find.call("Shaking").pressed.emit()
+	t.that(find.call("Shaking").title == "Shaking: off" and game.haul.eye.steady and not game.rumble.on, "and can be turned off")
+	_press(game, "back")
+	t.that(find.call("Settings") != null and find.call("Shaking") == null, "back leads to the hauls")
+	await game._go(1)
+	t.that(game.haul.eye.steady, "the next haul is steady too")
+
+
 func _run() -> void:
 	var t := Check.new()
 	# What the first version wrote: the place in its list of three, and medals by name.
@@ -159,10 +180,13 @@ func _run() -> void:
 	t.that(saved.get_value("game", "last") is String, "the last haul is saved by its name")
 	await _best(t, game)
 	await _film(t, game)
+	await _settings(t, game)
+	await game._go(0)
 	game.free()
 	game = await _open()
 	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")
 	t.that(not game.ghostly, "and so is the wish to drive alone")
+	t.that(game.haul.eye.steady and not game.rumble.on, "and the wish for a steady picture")
 	game.free()
 	for name in DirAccess.get_files_at(RUNS):
 		DirAccess.remove_absolute(RUNS + name)

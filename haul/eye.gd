@@ -10,7 +10,8 @@ const FOVS := [37.0, 52.0, 36.0, 36.0]
 var truck: Truck
 var ground: RouteGround
 var mode := SIDE
-var shake := 0.0
+## Whether the picture stays still, whatever the truck goes through.
+var steady := false
 ## For the film: where to stand and look, seen from the truck, and the field of view.
 var shot := [Vector3(-6.0, 2.1, 7.2), Vector3.ZERO, 46.0]
 
@@ -20,6 +21,10 @@ var _from := [Vector3.ZERO, Vector3.ZERO, 37.0]
 var _last := SIDE
 var _mix := 1.0
 var _time := 0.0
+## A knock throws the camera down like a weight on a spring, and makes it tremble.
+var _throw := 0.0
+var _throw_speed := 0.0
+var _shake := 0.0
 
 
 func _init() -> void:
@@ -32,6 +37,9 @@ func _init() -> void:
 func snap() -> void:
 	_mix = 1.0
 	_last = mode
+	_throw = 0.0
+	_throw_speed = 0.0
+	_shake = 0.0
 	var at := truck.global_position
 	var goal := _pose(mode, truck.linear_velocity)
 	_at = at + goal[0]
@@ -44,7 +52,12 @@ func _process(dt: float) -> void:
 	if truck == null:
 		return
 	_time += dt
-	shake = maxf(shake - dt * 2.2, 0.0)
+	_shake = maxf(_shake - dt * 2.0, 0.0)
+	# In steps, so that a slow picture does not make the spring fly apart.
+	for i in ceili(dt * 120.0):
+		var step := dt / ceilf(dt * 120.0)
+		_throw_speed -= (_throw * 420.0 + _throw_speed * 15.0) * step
+		_throw += _throw_speed * step
 	var at := truck.get_global_transform_interpolated().origin
 	if mode != _last:
 		_last = mode
@@ -84,11 +97,16 @@ func _pose(which: int, going: Vector3) -> Array:
 
 func _aim() -> void:
 	var at := Vector3(_at.x, maxf(_at.y, ground.height(_at.x, _at.z) + 0.9), _at.z)
-	var jolt_ := shake * shake
-	at += Vector3(sin(_time * 47.0), sin(_time * 61.0 + 1.0), 0.0) * jolt_ * 0.10
-	look_at_from_position(at, _look)
-	rotate_object_local(Vector3.BACK, sin(_time * 39.0) * jolt_ * 0.010)
+	var tremble := _shake * _shake
+	at += Vector3(sin(_time * 47.0) * 0.6, sin(_time * 61.0 + 1.0), 0.0) * tremble * 0.10
+	# The eye gives way more than the gaze, so the picture also nods.
+	look_at_from_position(at + Vector3.UP * _throw, _look + Vector3.UP * _throw * 0.45)
+	rotate_object_local(Vector3.BACK, sin(_time * 39.0) * tremble * 0.016)
 
 
-func jolt(force: float) -> void:
-	shake = maxf(shake, force)
+## Force from 0 to 1. Even the lightest knock that counts can be seen.
+func thump(force: float) -> void:
+	if steady:
+		return
+	_throw_speed -= 0.7 + 6.5 * force
+	_shake = maxf(_shake, 0.15 + 0.85 * force)
