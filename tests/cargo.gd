@@ -19,6 +19,8 @@ func _run() -> void:
 	await _eggs()
 	await _goats()
 	await _leaps()
+	for kind: String in Cargo.KINDS:
+		_t.that(range(3).all(func(i: int) -> bool: return ResourceLoader.exists("res://sound/%s.ogg" % (Racket.KNOCKS.get(kind, "") % i if Racket.KNOCKS.has(kind) else "none"))), "a %s can be heard" % kind)
 	_t.finish(self)
 
 

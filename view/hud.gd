@@ -5,9 +5,12 @@ extends Control
 const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"], "mud": ["Mud", "Keep your foot down"], "cow": ["Cows on the road", ""], "wind": ["Gusts on the bridge", "Watch the windsock, cross in a lull"]}
 
 ## What to know about a load with a will of its own, said at the start.
-const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"]}
+const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"],
+	"log": ["Logs on board, tailgate down", "Take hills with a run-up: they creep out at the back"], "milk": ["Milk on board, and no lid", "Gentle on the pedals, slow over short waves"]}
 
 const AHEAD := Color(0.55, 0.86, 0.36)
+## A log that has crept this far out, in metres, is about to tip over the edge.
+const OUT := 1.0
 const BEHIND := Color(1.0, 0.70, 0.56)
 const GHOST := Color(0.74, 0.88, 1.0)
 
@@ -30,7 +33,10 @@ func watch(haul_: Haul) -> void:
 	haul = haul_
 	_fell.clear()
 	var kinds := haul.cargo.items.map(func(b: RigidBody3D) -> String: return b.get_meta("kind"))
-	_advice = "goat" if "goat" in kinds else "crate" if "crate" in kinds else ""
+	_advice = "milk" if haul.cargo.milk else ""
+	for kind: String in ["crate", "goat", "log"]:
+		if kind in kinds:
+			_advice = kind
 	if _road != haul.world.road:
 		_road = haul.world.road
 		_line.clear()
@@ -78,6 +84,9 @@ func _draw() -> void:
 
 ## One small drawing for every piece; those that fell off stay as outlines.
 func _tally(at: Vector2) -> void:
+	if haul.cargo.milk:
+		_vat(at, haul.cargo.milk)
+		return
 	var x := at.x
 	var last := ""
 	for i in haul.cargo.items.size():
@@ -102,9 +111,12 @@ func _tally(at: Vector2) -> void:
 			"goat":
 				_goat(c + Vector2(3, 0), gone, line, (haul.cargo.items[i] as Goat).fear)
 				x += 37.0
+			"log":
+				_log(c, gone, line, haul.cargo.slid(i))
+				x += 30.0
 	var word := "safe" if haul.cargo.items.any(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == "crate") else "aboard"
-	var under := 74.0 if not haul.cargo.herd.is_empty() else 62.0
-	Ink.write(self, Ink.semi, Vector2(at.x, at.y + under), "%d of %d %s" % [haul.cargo.manifest.aboard(), haul.cargo.items.size(), word], 25, Ink.CREAM, 1.0)
+	var under := 74.0 if last in ["goat", "log"] or not haul.cargo.herd.is_empty() else 62.0
+	Ink.write(self, Ink.semi, Vector2(at.x, at.y + under), haul.cargo.manifest.tell(haul.cargo.manifest.aboard(), haul.cargo.manifest.total) + " " + word, 25, Ink.CREAM, 1.0)
 
 
 func _cheese(c: Vector2, gone: bool, line: Color) -> void:
@@ -176,10 +188,57 @@ func _goat(c: Vector2, gone: bool, line: Color, fear: float) -> void:
 	draw_polyline(face, Color(0.66, 0.60, 0.53), 1.2, true)
 	for s: float in [-1.0, 1.0]:
 		draw_circle(c + Vector2(s * 3.2, 0.5), 1.4, Color(0.96, 0.74, 0.25), true, -1, true)
+	_bar(c, fear)
+
+
+## The sawn end of a log, and below it how far it has crept out at the back.
+func _log(c: Vector2, gone: bool, line: Color, slid: float) -> void:
+	if gone:
+		draw_arc(c, 11.0, 0, TAU, 32, Color(0, 0, 0, 0.35), 4.0, true)
+		draw_arc(c, 11.0, 0, TAU, 32, line, 1.6, true)
+		return
+	draw_circle(c + Vector2(0, 1.5), 13.5, Color(0, 0, 0, 0.35), true, -1, true)
+	draw_circle(c, 12.5, Color(0.33, 0.19, 0.12), true, -1, true)
+	draw_circle(c, 10.4, Color(0.87, 0.69, 0.45), true, -1, true)
+	for r: float in [8.0, 5.4, 2.8]:
+		draw_arc(c, r, 0, TAU, 28, Color(0.62, 0.42, 0.22), 1.2, true)
+	draw_circle(c + Vector2(2.6, 1.4), 3.6, Color(0.78, 0.14, 0.08), true, -1, true)
+	_bar(c, clampf(slid / OUT, 0.0, 1.0))
+
+
+## A little bar that fills and turns from green to red as things get worse.
+func _bar(c: Vector2, much: float) -> void:
 	draw_rect(Rect2(c + Vector2(-14, 18), Vector2(28, 6)), Color(0.04, 0.04, 0.03, 0.75))
 	draw_rect(Rect2(c + Vector2(-13, 19), Vector2(26, 4)), Color(Ink.CREAM, 0.30))
-	var tone := Color(0.55, 0.86, 0.36).lerp(Ink.YELLOW, clampf(fear * 2.5, 0.0, 1.0)).lerp(Ink.RED, clampf(fear * 2.5 - 1.2, 0.0, 1.0))
-	draw_rect(Rect2(c + Vector2(-13, 19), Vector2(26.0 * maxf(fear, 0.12), 4)), tone)
+	var tone := Color(0.55, 0.86, 0.36).lerp(Ink.YELLOW, clampf(much * 2.5, 0.0, 1.0)).lerp(Ink.RED, clampf(much * 2.5 - 1.2, 0.0, 1.0))
+	draw_rect(Rect2(c + Vector2(-13, 19), Vector2(26.0 * maxf(much, 0.12), 4)), tone)
+
+
+## The vat from the side, cut open: the milk moves in it as it does on the truck.
+func _vat(at: Vector2, milk: Milk) -> void:
+	var wide := 132.0
+	var tall := wide * Milk.RIM / (Milk.RADIUS * 2.0)
+	var flash := 0.0
+	for unit: int in _fell:
+		flash = maxf(flash, _fell[unit])
+	var foot := Vector2(at.x + 4.0, at.y + 6.0 + tall)
+	var inside := PackedVector2Array([foot + Vector2(wide, 0), foot])
+	for i in Milk.CELLS + 1:
+		var part := float(i) / Milk.CELLS
+		inside.append(foot + Vector2(wide * part, -minf(milk.level(part * 2.0 - 1.0) / Milk.RIM, 1.12) * tall))
+	draw_rect(Rect2(foot - Vector2(4, tall - 1), Vector2(wide + 8, tall + 7)), Color(0, 0, 0, 0.35))
+	draw_rect(Rect2(foot - Vector2(0, tall), Vector2(wide, tall)), Color(0.10, 0.08, 0.07, 0.62))
+	if milk.litres > 5.0:
+		# A sliver at least, or a dry corner makes a shape that cannot be filled.
+		for i in range(2, inside.size()):
+			inside[i].y = minf(inside[i].y, foot.y - 0.6)
+		draw_colored_polygon(inside, Color(0.96, 0.94, 0.88))
+	var wall := Color(0.80, 0.44, 0.25).lerp(Ink.RED, minf(flash * 1.6, 1.0))
+	draw_polyline(PackedVector2Array([foot - Vector2(2, tall + 2), foot + Vector2(-2, 2), foot + Vector2(wide + 2, 2), foot + Vector2(wide + 2, -tall - 2)]), wall, 5.0, true)
+	for side: float in [-2.0, wide + 2.0]:
+		draw_circle(foot + Vector2(side, -tall - 2), 4.0, wall, true, -1, true)
+	var m := haul.cargo.manifest
+	Ink.write(self, Ink.semi, Vector2(at.x, foot.y + 36.0), m.tell(m.aboard(), m.total), 25, Ink.CREAM.lerp(Ink.RED, minf(flash * 1.6, 1.0)), 1.0)
 
 
 func _outline(shape: PackedVector2Array, line: Color) -> void:
@@ -212,7 +271,7 @@ func _clock(at: Vector2) -> void:
 	if haul.rival == null:
 		return
 	var gap := haul.gap()
-	var line := "Best run %s.%d, %d of %d" % [Ink.clock(haul.rival.seconds), int(haul.rival.seconds * 10.0) % 10, haul.rival.aboard, haul.rival.total]
+	var line := "Best run %s.%d, %s" % [Ink.clock(haul.rival.seconds), int(haul.rival.seconds * 10.0) % 10, haul.cargo.manifest.tell(haul.rival.aboard, haul.rival.total)]
 	var ink := GHOST
 	if haul.time > 1.0:
 		var level := absf(gap) < 0.05

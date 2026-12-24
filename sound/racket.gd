@@ -3,7 +3,10 @@ extends Node
 ## All the sounds of one haul. Everything is played flat, since the camera never leaves the truck.
 
 ## What a piece sounds like when it is knocked, each in three versions.
-const KNOCKS := {"cheese": "cheese%d", "churn": "churn%d", "crate": "wood%d", "goat": "tinkle%d"}
+const KNOCKS := {"cheese": "cheese%d", "churn": "churn%d", "crate": "wood%d", "goat": "tinkle%d", "log": "log%d"}
+## A wave has turned when it is this far back from the wall, and is heard when it came from this far.
+const TURN := 0.015
+const SWING := 0.08
 const LOOPS := {"engine_idle": 760.0, "engine_mid": 1500.0, "engine_high": 2600.0}
 
 var haul: Haul
@@ -14,6 +17,9 @@ var _pull := 0.0
 var _quiet := PackedFloat32Array()
 var _jingle := 1.0
 var _chat := 4.0
+## How far the milk last swung, and where it was heard before that.
+var _peak := 0.0
+var _from := 0.0
 
 
 func _ready() -> void:
@@ -21,7 +27,7 @@ func _ready() -> void:
 		var limit := AudioEffectHardLimiter.new()
 		limit.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0, limit)
-	for name: String in LOOPS.keys() + ["gravel", "planks", "rush", "mud", "rain", "gale"]:
+	for name: String in LOOPS.keys() + ["gravel", "planks", "rush", "mud", "rain", "gale", "pour"]:
 		_loops[name] = _player("res://sound/%s.ogg" % name, true)
 	for i in 14:
 		_shots.append(_player("", false))
@@ -46,6 +52,8 @@ func follow(haul_: Haul) -> void:
 	_loops["air"] = _player("res://sound/air_%s.ogg" % Looks.air(haul.info), true)
 	_quiet.resize(haul.cargo.items.size())
 	_quiet.fill(0.6)
+	_peak = 0.0
+	_from = 0.0
 	for body in haul.cargo.items:
 		body.body_entered.connect(_on_knock.bind(body, haul.cargo.items.find(body)))
 	for i in haul.cargo.herd.size():
@@ -134,6 +142,19 @@ func _herd(dt: float) -> void:
 			_on_bleat(0.05, randi_range(0, 11))
 
 
+## Milk is heard when a wave turns round at the wall: the further it swung, the louder. A slope alone is silent.
+func _milk() -> void:
+	var lean := haul.cargo.milk.lean()
+	if (lean - _peak) * (_peak - _from) >= 0.0:
+		_peak = lean
+	elif absf(lean - _peak) > TURN:
+		var swing := absf(_peak - _from)
+		if swing > SWING:
+			_sound("slosh%d" % randi_range(0, 2), clampf(swing * 1.7, 0.0, 0.85), randf_range(0.93, 1.07))
+		_from = _peak
+		_peak = lean
+
+
 func _process(dt: float) -> void:
 	if haul == null or haul.truck == null:
 		return
@@ -141,6 +162,8 @@ func _process(dt: float) -> void:
 		_quiet[i] = maxf(_quiet[i] - dt, 0.0)
 	if not haul.cargo.herd.is_empty() and not haul.replay.rolling:
 		_herd(dt)
+	if haul.cargo.milk and not haul.replay.rolling:
+		_milk()
 	if not haul.replay.rolling:
 		_cows(dt)
 	var t := haul.truck
@@ -168,6 +191,7 @@ func _process(dt: float) -> void:
 	_mix("planks", bridge * clampf(absf(t.speed) * 0.18, 0.0, 0.8), clampf(absf(t.speed) * 0.105 / 0.3, 0.3, 3.0))
 	_mix("rush", clampf(absf(t.speed) * 0.018 + minf(t.airborne, 0.6) * 0.3, 0.0, 0.4), 1.0)
 	_mix("air", 0.42, 1.0)
+	_mix("pour", clampf(sqrt(haul.cargo.milk.over.length() / 300.0), 0.0, 1.0) * 0.8 if haul.cargo.milk else 0.0, 1.0)
 	var roar := haul.gusts.roar(t.global_position.x)
 	_mix("gale", roar * 0.62, 0.86 + 0.22 * roar)
 

@@ -97,8 +97,24 @@ func _slop(haul: Haul) -> void:
 	var heard := []
 	haul.spilled.connect(func(_unit: int) -> void: heard.append(1))
 	haul.start()
+	var noise := Racket.new()
+	root.add_child(noise)
+	noise.follow(haul)
 	for i in 240:
 		await physics_frame
+	_t.that(_sloshes(haul) == 0, "milk that stands still is silent, %d waves heard" % _sloshes(haul))
+	haul.steer(1.0, 0.0)
+	for i in 600:
+		await physics_frame
+	haul.steer(-1.0, 0.0)
+	for i in 180:
+		await physics_frame
+	_t.that(_sloshes(haul) >= 2 and _sloshes(haul) < 16, "every wave is heard once, %d in thirteen seconds" % _sloshes(haul))
+	noise.free()
+	_again(haul)
+	for i in 60:
+		await physics_frame
+	heard.clear()
 	var puddles := haul._puddles.get_children()
 	_t.that(puddles.is_empty(), "a dry road while nothing runs over")
 	haul.cargo.milk.levels.fill(Milk.RIM + 0.2)
@@ -108,10 +124,14 @@ func _slop(haul: Haul) -> void:
 	_t.that(puddles.size() > 0, "milk that runs over makes %d puddles" % puddles.size())
 	_t.that(heard.size() > 0, "and much at once is felt as a loss")
 	_t.that(haul.cargo.manifest.aboard() * 10 >= haul.cargo.milk.litres - 0.01 and haul.cargo.manifest.aboard() * 10 < haul.cargo.milk.litres + 10.0, "the count follows the litres")
-	haul.show_neighbours(100)
+	haul.show_neighbours(30)
 	_t.that(not puddles[0].visible, "a film from before shows the road dry")
 	haul.show_neighbours(haul.herd.clock)
 	_t.that(puddles[0].visible, "and the end of it shows it wet")
+
+
+func _sloshes(haul: Haul) -> int:
+	return haul.reel.sounds.filter(func(s: Array) -> bool: return s[1].begins_with("slosh")).size()
 
 
 ## The best run drives along, and never counts as part of the haul.

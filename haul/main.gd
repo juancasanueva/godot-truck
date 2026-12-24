@@ -356,7 +356,7 @@ func _show_again() -> void:
 	var crash: bool = haul.why != "" and haul.cargo.manifest.aboard() > 0
 	state = REPLAY
 	hud.hide()
-	film.roll(haul.why if crash else "%d of %d lost here" % [moment.items.size(), haul.cargo.manifest.total], hud.pad)
+	film.roll(haul.why if crash else haul.cargo.manifest.tell(moment.items.size(), haul.cargo.manifest.total) + " lost here", hud.pad)
 	haul.replay.roll(moment)
 	await haul.replay.done
 	film.close()

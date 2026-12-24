@@ -21,6 +21,11 @@ func _init(count: int, unit_ := 1, each_ := EACH) -> void:
 	each = each_
 
 
+## So many of so many, in words.
+func tell(part: int, all: int) -> String:
+	return "%d of %d%s" % [part * unit, all * unit, " litres" if unit > 1 else ""]
+
+
 func drop(item: int) -> void:
 	_gone[item] = true
 

@@ -310,6 +310,31 @@ def horn(notes, seconds):
     return out * np.clip((seconds - t) / .06, 0, 1)
 
 
+def bubbles(seconds, many, low, high):
+    """Air that closes in under water: every bubble is a tone that rises as it nears the surface."""
+    n = int(seconds * RATE)
+    out = np.zeros((n, 2))
+    for _ in range(many):
+        t = np.arange(int(rng.uniform(.03, .11) * RATE)) / RATE
+        f = low * (high / low) ** (rng.random() ** 1.6)
+        one = np.sin(2 * np.pi * np.cumsum(f * (1 + rng.uniform(.5, 2.4) * t / .1 * .35)) / RATE) * np.exp(-t * rng.uniform(35, 90)) * np.minimum(t / .002, 1) * (low / f) ** .35 * rng.uniform(.3, 1.)
+        i, side = rng.integers(n), rng.uniform(-.6, .6)
+        out[(i + np.arange(len(t))) % n] += one[:, None] * [1 - side, 1 + side]
+    return out
+
+
+def slosh(seconds, pitch):
+    """A wave that runs up the wall of a big vat, falls back and leaves bubbles."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    rush = shape(rng.standard_normal(n), band(140 * pitch, 900 * pitch, 1.)) * (t / .12) ** 1.5 * np.exp(-1.5 * (t / .12 - 1) * (t > .12)) * np.where(t < .12, 1, 1)
+    hiss = shape(rng.standard_normal(n), band(1100, 4200, 1.)) * np.clip((t - .08) / .1, 0, 1) * np.exp(-t / .22)
+    body = ring(seconds, [(88 * pitch, .45, 1.), (141 * pitch, .30, .5)], .05)
+    air_ = bubbles(seconds, 34, 260 * pitch, 1500 * pitch) * (np.clip((t - .1) / .15, 0, 1) * np.exp(-t / .5))[:, None]
+    out = rush / np.abs(rush).max() + .30 * hiss / np.abs(hiss).max() + .22 * body / np.abs(body).max()
+    return (out * np.clip((seconds - t) / .15, 0, 1))[:, None] * [1., .92] + air_ / np.abs(air_).max() * .7
+
+
 OUT.mkdir(exist_ok=True)
 if __name__ == '__main__':
     save('engine_idle', engine(760, .1, 24), .7)
@@ -392,3 +417,12 @@ if __name__ == '__main__':
             clap[i:i + m] += (one / np.abs(one).max() * rng.uniform(.5, 1.) * min(1., (stop - at) * 1.5))[:, None] * [1 - side * .6, 1 + side * .6]
             at += 1 / pace + rng.normal(0, .012)
     save('applause', clap, .7)
+    for k in range(3):
+        w = 1 + (k - 1) * .08
+        # Five metres of trunk that drops on the others: a dull, long knock.
+        save(f'log{k}', knock(.75, [(61 * w, .34, 1.), (127 * w, .26, .8), (214 * w, .20, .55), (352 * w, .13, .4), (588 * w, .08, .25), (930 * w, .05, .15)], .5, 120, 2100, .014), .85)
+        save(f'slosh{k}', slosh(1.1 + .15 * k, 1.12 - .12 * k), .75)
+    # A sheet of milk that falls on boards.
+    n = 4 * RATE
+    fall = shape(rng.standard_normal(n), band(350, 3800, .8))
+    save('pour', fall[:, None] / fall.std() * .5 * [1., .9] + np.roll(fall, 5003)[:, None] / fall.std() * [.12, -.12] + bubbles(4., 900, 420, 2600) * 1.1, .6, 4)

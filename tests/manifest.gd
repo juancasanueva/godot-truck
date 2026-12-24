@@ -19,4 +19,6 @@ func _init() -> void:
 	t.that(m.score(90.0, 100.0) < Manifest.new(12).score(90.0, 100.0), "cargo is worth points")
 	t.that(Manifest.new(12).score(80.0, 100.0) > Manifest.new(12).score(95.0, 100.0), "time is worth points")
 	t.that(Manifest.new(12).score(200.0, 100.0) == Manifest.new(12).score(300.0, 100.0), "no penalty beyond par")
+	t.that(m.tell(11, 12) == "11 of 12", "pieces are counted")
+	t.that(Manifest.new(90, 10, 14).tell(87, 90) == "870 of 900 litres", "milk is counted in litres")
 	t.finish(self)
