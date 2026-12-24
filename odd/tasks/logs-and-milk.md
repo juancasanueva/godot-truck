@@ -18,7 +18,7 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - T4. Display, delivery note, sounds, driver (S6, S7) — inline — done — 6f9c8be
 - T5. Two regions with six hauls, tuned with the automatic drivers (S5, S7) — inline — done — b8a8fa6
 - T6. Wetter rain: splashes and puddles that spray (S4) — inline — done — 84e76a4
-- T7. README, pictures, cost, fresh clone, all tests (S7) — inline — open
+- T7. README, pictures, cost, fresh clone, all tests (S7) — inline — done — f76927b and the commit after it
 
 ## Log
 - L1 (2026-12-24) User request: "yes, start with the logs and the milk tank", to the proposal quoted in S1 to S4 and the question "Shall I start with the logs and the milk tank, plus the wetter rain?".
@@ -30,3 +30,4 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - L7 (2026-12-24) models/warnings.py hid the module of that name from numpy; it is now models/road_signs.py.
 - L8 (2026-12-24) The log had no knock in the sound table, which only the real game showed. A test now asks for a sound of every kind of load. A slosh is heard when a wave turns after a real swing, not when the truck stands on a slope.
 - L9 (2026-12-24) Puddles are drawn from a strip along the road, one lookup instead of a loop, and are not part of the road itself: no drive changes. The rainy night at 1440p takes 37 ms, and took 38 ms before.
+- L10 (2026-12-24) Final checks: 20 test scripts and the download script pass; the careful driver earns silver or better on all 21 hauls; the fifteen older hauls keep their marks and give the same times and loads as on ee1bdfe; a fresh clone imports without errors; a round in the real renderer shows no warning before it quits. Not tried: a real gamepad.
