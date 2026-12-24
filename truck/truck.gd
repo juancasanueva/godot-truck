@@ -28,8 +28,12 @@ const BRAKE := 5200.0
 ## What mud takes, as a share of the weight, and how much more for every m/s.
 const MUD := 0.09
 const MUD_FAST := 0.013
-const LEAN := 27000.0
+const LEAN := 32000.0
 const LEAN_GROUNDED := 9000.0
+## In the air the spinning wheels turn the truck the other way: gas lifts the nose, the brake lowers it.
+## So whoever never lifts off lands on the back wheels. More than in truth, and less than leaning can undo.
+const KICK := 24000.0
+const KICK_BRAKE := 12000.0
 ## A knock is the speed the truck loses or gains within this many seconds. In m/s, a careful driver
 ## stays below the first of these, and the second is a crash.
 const BLINK := 0.04
@@ -170,7 +174,10 @@ func _physics_process(dt: float) -> void:
 		airborne = 0.0
 	_feel(dt)
 	if not parked:
-		apply_torque(Vector3(0.0, 0.0, lean * (LEAN if touching == 0 else LEAN_GROUNDED)))
+		var turn := lean * LEAN_GROUNDED
+		if touching == 0:
+			turn = lean * LEAN + gas * (KICK if gas > 0.0 else KICK_BRAKE)
+		apply_torque(Vector3(0.0, 0.0, turn))
 
 
 func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque: float, brake: float, dt: float) -> bool:

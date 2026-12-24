@@ -6,6 +6,7 @@ const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging b
 
 ## What to know about a load with a will of its own, said at the start.
 const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"],
+	"hill": ["Big hills ahead", "Off the gas in the air: it lifts the nose"],
 	"log": ["Logs on board, tailgate down", "Take hills with a run-up: they creep out at the back"], "milk": ["Milk on board, and no lid", "Gentle on the pedals, slow over short waves"]}
 
 const AHEAD := Color(0.55, 0.86, 0.36)
@@ -36,7 +37,8 @@ func watch(haul_: Haul) -> void:
 	_fell.clear()
 	_flown = 0.0
 	var kinds := haul.cargo.items.map(func(b: RigidBody3D) -> String: return b.get_meta("kind"))
-	_advice = "milk" if haul.cargo.milk else ""
+	var hilly: bool = haul.info.sections.any(func(s: Dictionary) -> bool: return s.kind == "hill")
+	_advice = "milk" if haul.cargo.milk else "hill" if hilly else ""
 	for kind: String in ["crate", "goat", "log"]:
 		if kind in kinds:
 			_advice = kind

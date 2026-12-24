@@ -1,7 +1,8 @@
 extends SceneTree
 ## Lets a simple driver take every haul, to prove that each one can be finished.
-## Pass haul numbers to pick some. "reckless" shows what flat-out driving costs, and "hasty" drives
-## like someone after gold, which is how the hauls are put in order of difficulty. "x1.1" sets the haste.
+## Pass haul numbers to pick some. "hasty" drives like someone after gold, which is how the hauls are put
+## in order of difficulty. "x1.1" sets the haste.
+## "reckless" never lets go of the gas and does nothing else, which has to cost most of the load.
 ## "flying" takes every hill at one speed, fast enough to leave the ground, and has to earn gold that way.
 ## "clumsy" is faster still and corrects the truck too late in the air, which has to cost gold.
 
@@ -10,6 +11,8 @@ const LIMIT := 260.0
 const SMOOTH := 7.0
 ## Speeds to try for a gold medal by air, in m/s.
 const FLIGHTS := [12.0, 12.6, 11.4, 13.2, 10.8]
+## Starts for a reckless driver, in metres apart. One run alone is luck.
+const STARTS := [0.0, 0.17, 0.41]
 
 var reckless := false
 var haste := 1.0
@@ -18,6 +21,7 @@ var steady := 0.0
 ## What clumsy hands wanted to do lately, because they are a quarter of a second behind.
 var clumsy := false
 var _late := []
+var _start := 0.0
 
 
 func _initialize() -> void:
@@ -46,11 +50,22 @@ func _run() -> void:
 			wanted.erase(word)
 	for i in Hauls.ALL.size():
 		if wanted.is_empty() or str(i) in wanted or Hauls.ALL[i].name in wanted:
-			if flying:
+			if reckless:
+				await _rush(t, Hauls.ALL[i])
+			elif flying:
 				await _fly(t, Hauls.ALL[i])
 			else:
 				await _drive(t, Hauls.ALL[i])
 	t.finish(self)
+
+
+## A few runs with the foot down and nothing else.
+func _rush(t: Check, haul: Dictionary) -> void:
+	var share := 0.0
+	for start: float in STARTS:
+		_start = start
+		share += (await _drive(t, haul)).share / STARTS.size()
+	t.that(share < 0.4, "%s: the gas pedal alone does not deliver, %.0f %% of the load" % [haul.name, share * 100.0])
 
 
 ## Tries a few speeds, as anyone would who wants gold.
@@ -65,7 +80,8 @@ func _fly(t: Check, haul: Dictionary) -> void:
 	t.that(false, haul.name + ": gold can be flown")
 
 
-## Drives one haul and tells the medal it was worth and how many real flights there were.
+## Drives one haul and tells the medal it was worth, how many real flights there were, and what share of
+## the load arrived.
 func _drive(t: Check, haul: Dictionary) -> Dictionary:
 	var world := Node3D.new()
 	root.add_child(world)
@@ -86,7 +102,7 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 	truck.road = road
 	truck.contact_monitor = true
 	truck.max_contacts_reported = 24
-	truck.hold(Vector3(8.0, road.height(8.0) + 0.06, 0.0))
+	truck.hold(Vector3(8.0 + _start, road.height(8.0) + 0.06, 0.0))
 	var cargo := Cargo.new()
 	world.add_child(cargo)
 	cargo.stow(truck, func(_kind: String, _i: int) -> Node3D: return null, haul.get("load", "dairy"))
@@ -116,7 +132,7 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 		herd.tick(truck, 1.0 / 120.0)
 		gusts.tick(cargo)
 		var free := herd.ahead(x)
-		if free < 26.0:
+		if free < 26.0 and not reckless:
 			herd.honk(x)
 			pace = minf(pace, sqrt(maxf(free - 3.0, 0.0) * 3.0))
 		pace = minf(pace, _lull(gusts, x, truck.speed))
@@ -127,6 +143,8 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 		else:
 			truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
 		truck.lean = _lean(road, truck)
+		if reckless:
+			truck.pedal = 1.0
 		await physics_frame
 		clock += 1.0 / 120.0
 		top = maxf(top, truck.speed)
@@ -141,17 +159,18 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 			truck.wheels.map(func(w: Dictionary) -> String: return "%.2f/%.0f/%.1f" % [w.drop, w.load, w.slip])])
 	print("%s: %.0f of %.0f m in %.1f s, top %.0f km/h, %d of %d aboard, %d flights %s" % [haul.name, truck.global_position.x,
 		road.length, clock, top * 3.6, cargo.manifest.aboard(), cargo.manifest.total, flights, fell])
-	t.that(truck.global_position.x >= road.length - 26.5, haul.name + ": can be finished")
-	if reckless:
-		t.that(cargo.manifest.lost() >= 3, haul.name + ": speed costs cargo")
-	elif clumsy:
+	var there := truck.global_position.x >= road.length - 26.5
+	if not reckless:
+		t.that(there, haul.name + ": can be finished")
+	if clumsy:
 		t.that(cargo.manifest.medal(0.0, 1.0) != Manifest.Medal.GOLD, haul.name + ": clumsy flying costs gold")
-	elif haste == 1.0:
+	elif haste == 1.0 and not reckless:
 		t.that(cargo.manifest.aboard() >= cargo.manifest.total * 0.7, haul.name + ": a careful driver earns silver")
 	var medal := cargo.manifest.medal(clock, haul.par)
+	var share := cargo.manifest.aboard() / float(cargo.manifest.total) if there else 0.0
 	world.queue_free()
 	await process_frame
-	return {"medal": medal, "flights": flights}
+	return {"medal": medal, "flights": flights, "share": share}
 
 
 ## Stops before a windy bridge until there is time to cross it in a lull. Haste makes the driver ignore the wind.
@@ -216,6 +235,8 @@ func _pace(road: RouteProfile, x: float, speed: float) -> float:
 
 
 func _lean(road: RouteProfile, truck: Truck) -> float:
+	if reckless:
+		return 0.0
 	var want := Pilot.lean(road, truck)
 	if not clumsy:
 		return want

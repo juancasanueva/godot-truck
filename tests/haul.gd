@@ -62,6 +62,7 @@ func _run() -> void:
 			break
 		await physics_frame
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
+	await _kick(haul)
 	await _flight(haul)
 	await _ghost(haul)
 	haul.queue_free()
@@ -70,6 +71,24 @@ func _run() -> void:
 	_loads()
 	await _dressed()
 	_t.finish(self)
+
+
+## In the air the gas lifts the nose and the brake lowers it, and leaning is stronger than both.
+func _kick(haul: Haul) -> void:
+	var ends := []
+	for feet: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(1.0, -1.0)]:
+		_again(haul)
+		for body: RigidBody3D in [haul.truck] + haul.cargo.items:
+			body.global_position += Vector3(6.0, 6.0, 0.0)
+			body.linear_velocity = Vector3(8.0, 0.0, 0.0)
+		haul.steer(feet.x, feet.y)
+		for i in 72:
+			await physics_frame
+		ends.append(rad_to_deg(haul.truck.global_rotation.z))
+	_t.that(absf(ends[0]) < 4.0, "without gas the truck stays level in the air, %.0f°" % ends[0])
+	_t.that(ends[1] > 12.0, "gas lifts the nose, %.0f°" % ends[1])
+	_t.that(ends[2] < -5.0, "the brake lowers it, %.0f°" % ends[2])
+	_t.that(ends[3] < -2.0, "leaning is stronger than the gas, %.0f°" % ends[3])
 
 
 ## Real flights are measured, hops are not.
