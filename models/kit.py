@@ -214,8 +214,8 @@ def worn(name, color, rough=.45, metal=0., chip=.5, rust=.5, mud=.6, dust=.4, up
     return finish_material(m, shade, matte, alloy, b.outputs[0], ao)
 
 
-def timber(name, tint=(1., 1., 1.), scale=.9, source='weathered_planks', mud=.35, along='x'):
-    """Weathered boards from a photographed plank set, offset per board."""
+def timber(name, tint=(1., 1., 1.), scale=.9, source='weathered_planks', mud=.35, along='x', paint=None):
+    """Weathered boards from a photographed plank set, offset per board, with old paint on them if asked."""
     m = fresh(name)
     t = m.node_tree
     at, rnd = parts_offset(t)
@@ -234,6 +234,10 @@ def timber(name, tint=(1., 1., 1.), scale=.9, source='weathered_planks', mud=.35
     v = t.nodes.new('ShaderNodeSeparateColor')
     t.links.new(rnd, v.inputs[0])
     color = blend(t, 1., color, tint, 'MULTIPLY')
+    if paint:
+        left = calc(t, 'ADD', noise(t, 17., 6., .62, at, (1., .22, 1.)), calc(t, 'MULTIPLY', deep, .35))
+        coat = blend(t, fade(t, noise(t, 5., 5., .6, at), .3, .75, 0., .35), paint, tuple(c * .72 for c in paint))
+        color = blend(t, fade(t, left, .50, .58), color, coat)
     color = blend(t, calc(t, 'MULTIPLY', v.outputs[1], .45), color, (.035, .026, .020))
     occ = node(t, 'ShaderNodeAmbientOcclusion', Distance=.16)
     occ.samples = 8

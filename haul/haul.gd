@@ -75,18 +75,33 @@ func reset() -> void:
 	add_child(cargo)
 	cargo.stow(truck, _freight, info.get("load", "dairy"))
 	cargo.dropped.connect(func(item: int, _body: RigidBody3D) -> void: spilled.emit(item))
+	cargo.broke.connect(func(item: int, body: RigidBody3D) -> void:
+		_spoil(body)
+		spilled.emit(item))
 	eye.truck = truck
 	eye.snap()
 
 
-func _freight(kind: String, _number: int) -> Node3D:
+func _freight(kind: String, number: int) -> Node3D:
+	if kind == "goat":
+		return GoatView.new(number)
 	var node := MeshInstance3D.new()
 	var name := kind.capitalize()
-	node.mesh = Materials.meshes("res://cargo/cargo.glb")[name]
+	node.mesh = Materials.meshes("res://cargo/eggs.glb" if kind == "crate" else "res://cargo/cargo.glb")[name]
 	node.material_override = Materials.skin("res://cargo/skin/" + name)
 	if kind == "cheese":
 		node.scale = Vector3(Cargo.KINDS.cheese.r / 0.30, Cargo.KINDS.cheese.tall / 0.17, Cargo.KINDS.cheese.r / 0.30)
 	return node
+
+
+## A ruined crate looks the part, and splashes.
+func _spoil(body: RigidBody3D) -> void:
+	for node in body.get_children():
+		if node is MeshInstance3D:
+			node.mesh = Materials.meshes("res://cargo/eggs.glb").Broken
+			node.material_override = Materials.skin("res://cargo/skin/Broken")
+			node.rotation.y = PI * (body.get_index() % 2)
+			body.add_child(Splash.new())
 
 
 func start() -> void:
