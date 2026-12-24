@@ -256,35 +256,36 @@ def knock(seconds, modes, noise, low, high, fall):
 
 
 OUT.mkdir(exist_ok=True)
-save('engine_idle', engine(760, .1, 24), .7)
-save('engine_mid', engine(1500, .45), .7)
-save('engine_high', engine(2600, .9, 64), .7)
-save('gravel', grains(3., 2600, 500, 5200, 4) + .8 * grains(3., 260, 160, 1400, 2, .06), .6)
-save('planks', np.concatenate([knock(.105 * (1 + rng.normal(0, .001)), [(118 * w, .12, 1), (243 * w, .08, .6), (410 * w, .05, .4)], .5, 200, 2400, .012) for w in 1 + rng.normal(0, .07, 20)]), .6)
-save('rush', air(5., 300, 1500, 3, .3), .5)
-for k in range(3):
-    w = 1 + (k - 1) * .09
-    save(f'cheese{k}', knock(.5, [(74 * w, .20, 1.), (131 * w, .14, .6), (215 * w, .08, .3)], .35, 90, 900, .016), .8)
-    save(f'churn{k}', knock(1.3, [(f * w, d, g) for f, d, g in ((412, .7, .7), (663, .9, .6), (1040, .75, .55), (1587, .6, .5), (2310, .4, .35), (3270, .28, .25), (4700, .16, .15))], .6, 800, 7000, .006), .7)
-    save(f'wood{k}', knock(.4, [(163 * w, .13, 1), (322 * w, .10, .7), (540 * w, .06, .5), (905 * w, .04, .3)], .5, 250, 3500, .008), .7)
-save('landing', knock(.9, [(48, .35, 1.), (83, .22, .7), (147, .12, .4), (610, .22, .10), (940, .16, .07)], .55, 60, 2600, .045), .9)
-save('click', knock(.12, [(820, .03, 1), (1430, .02, .6)], .4, 700, 5000, .003), .5)
-save('bell', hall(bell(536., 2.2), 1.2, .3), .6)
-save('delivered', hall(np.concatenate([alphorn([(6, .5), (8, .5), (10, 1), (8, .5), (10, .5), (12, 1.5), (0, .25), (11, .5), (10, .5), (9, .75), (8, 2)], .36), np.zeros(RATE // 2)]), 2.6, .55, 1800), .75)
-save('lost', hall(alphorn([(8, .75), (6, .75), (5, .5), (4, 2.2)], .42), 2.4, .55, 1500), .7)
-save('call', np.roll(hall(np.concatenate([np.zeros(RATE), alphorn([(6, 1), (8, 1.5), (9, .5), (10, 2), (0, 1), (10, .5), (11, .5), (10, .5), (9, .5), (8, 1.5), (6, 2.5)], .62), np.zeros(6 * RATE)]), 4., .9, 1500), 0), .5)
-for kind in ('pasture', 'forest', 'scree', 'night', 'winter'):
-    save('air_' + kind, ambience(kind), .6, 4)
-for k, (pitch, seconds) in enumerate(((285, .95), (335, .70), (240, 1.15))):
-    save(f'bleat{k}', hall(bleat(pitch, seconds, 9.5 + k), .7, .12, 3000), .75)
-for k, pitch in enumerate((410, 470)):
-    save(f'shriek{k}', hall(bleat(pitch, .85, 12.5 + k, 1.), .8, .14, 3400), .8)
-for k in range(3):
-    save(f'crack{k}', crack(), .85)
-    # A small bell on a goat's neck, struck lightly two or three times.
-    ding = np.zeros(int(1.4 * RATE))
-    for at in np.cumsum(rng.uniform(.07, .19, 2 + k % 2)) - .07:
-        one = bell((905., 1016., 1140.)[k], .9) * rng.uniform(.4, 1.)
-        i = int(at * RATE)
-        ding[i:i + len(one)] += one[:len(ding) - i]
-    save(f'tinkle{k}', ding, .6)
+if __name__ == '__main__':
+    save('engine_idle', engine(760, .1, 24), .7)
+    save('engine_mid', engine(1500, .45), .7)
+    save('engine_high', engine(2600, .9, 64), .7)
+    save('gravel', grains(3., 2600, 500, 5200, 4) + .8 * grains(3., 260, 160, 1400, 2, .06), .6)
+    save('planks', np.concatenate([knock(.105 * (1 + rng.normal(0, .001)), [(118 * w, .12, 1), (243 * w, .08, .6), (410 * w, .05, .4)], .5, 200, 2400, .012) for w in 1 + rng.normal(0, .07, 20)]), .6)
+    save('rush', air(5., 300, 1500, 3, .3), .5)
+    for k in range(3):
+        w = 1 + (k - 1) * .09
+        save(f'cheese{k}', knock(.5, [(74 * w, .20, 1.), (131 * w, .14, .6), (215 * w, .08, .3)], .35, 90, 900, .016), .8)
+        save(f'churn{k}', knock(1.3, [(f * w, d, g) for f, d, g in ((412, .7, .7), (663, .9, .6), (1040, .75, .55), (1587, .6, .5), (2310, .4, .35), (3270, .28, .25), (4700, .16, .15))], .6, 800, 7000, .006), .7)
+        save(f'wood{k}', knock(.4, [(163 * w, .13, 1), (322 * w, .10, .7), (540 * w, .06, .5), (905 * w, .04, .3)], .5, 250, 3500, .008), .7)
+    save('landing', knock(.9, [(48, .35, 1.), (83, .22, .7), (147, .12, .4), (610, .22, .10), (940, .16, .07)], .55, 60, 2600, .045), .9)
+    save('click', knock(.12, [(820, .03, 1), (1430, .02, .6)], .4, 700, 5000, .003), .5)
+    save('bell', hall(bell(536., 2.2), 1.2, .3), .6)
+    save('delivered', hall(np.concatenate([alphorn([(6, .5), (8, .5), (10, 1), (8, .5), (10, .5), (12, 1.5), (0, .25), (11, .5), (10, .5), (9, .75), (8, 2)], .36), np.zeros(RATE // 2)]), 2.6, .55, 1800), .75)
+    save('lost', hall(alphorn([(8, .75), (6, .75), (5, .5), (4, 2.2)], .42), 2.4, .55, 1500), .7)
+    save('call', np.roll(hall(np.concatenate([np.zeros(RATE), alphorn([(6, 1), (8, 1.5), (9, .5), (10, 2), (0, 1), (10, .5), (11, .5), (10, .5), (9, .5), (8, 1.5), (6, 2.5)], .62), np.zeros(6 * RATE)]), 4., .9, 1500), 0), .5)
+    for kind in ('pasture', 'forest', 'scree', 'night', 'winter'):
+        save('air_' + kind, ambience(kind), .6, 4)
+    for k, (pitch, seconds) in enumerate(((285, .95), (335, .70), (240, 1.15))):
+        save(f'bleat{k}', hall(bleat(pitch, seconds, 9.5 + k), .7, .12, 3000), .75)
+    for k, pitch in enumerate((410, 470)):
+        save(f'shriek{k}', hall(bleat(pitch, .85, 12.5 + k, 1.), .8, .14, 3400), .8)
+    for k in range(3):
+        save(f'crack{k}', crack(), .85)
+        # A small bell on a goat's neck, struck lightly two or three times.
+        ding = np.zeros(int(1.4 * RATE))
+        for at in np.cumsum(rng.uniform(.07, .19, 2 + k % 2)) - .07:
+            one = bell((905., 1016., 1140.)[k], .9) * rng.uniform(.4, 1.)
+            i = int(at * RATE)
+            ding[i:i + len(one)] += one[:len(ding) - i]
+        save(f'tinkle{k}', ding, .6)

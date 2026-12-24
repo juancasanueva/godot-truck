@@ -138,15 +138,22 @@ func _settings(t: Check, game: Node) -> void:
 		return null
 	t.that(find.call("Settings") != null and find.call("Shaking") == null, "settings have a page of their own")
 	find.call("Settings").pressed.emit()
-	for title: String in ["Picture", "Sound", "Shaking"]:
+	for title: String in ["Picture", "Sound", "Music", "Shaking"]:
 		t.that(find.call(title) != null, "%s is on it" % title)
 	t.that(find.call("Shaking").title == "Shaking: on" and not game.haul.eye.steady, "shaking is on at first")
 	find.call("Shaking").pressed.emit()
 	t.that(find.call("Shaking").title == "Shaking: off" and game.haul.eye.steady and not game.rumble.on, "and can be turned off")
+	t.that(find.call("Music").title == "Music: on" and game.music.playing and game.band.on, "music is on at first")
+	find.call("Music").pressed.emit()
+	t.that(find.call("Music").title == "Music: off" and not game.music.playing and not game.band.on, "and can be turned off, here and on the road")
 	_press(game, "back")
 	t.that(find.call("Settings") != null and find.call("Shaking") == null, "back leads to the hauls")
+	t.that(not game.music.playing, "where it stays quiet")
 	await game._go(1)
 	t.that(game.haul.eye.steady, "the next haul is steady too")
+	var kept := ConfigFile.new()
+	kept.load(FILE)
+	t.that(kept.get_value("game", "music", true) == false and kept.get_value("game", "shaking", true) == false, "both choices are kept")
 
 
 func _run() -> void:

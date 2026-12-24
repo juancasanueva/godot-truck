@@ -15,6 +15,7 @@ const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
 var state := MENU
 var haul: Haul
 var noise: Racket
+var band := Band.new()
 var hud := Hud.new()
 var post := Post.new()
 var slip := Slip.new()
@@ -35,6 +36,8 @@ var best: Track
 var ghostly := true
 ## Whether hard knocks shake the picture and the gamepad.
 var shaking := true
+## Whether there is music, on the road and by the signs.
+var musical := true
 var _busy := false
 
 
@@ -45,6 +48,7 @@ func _ready() -> void:
 	view = saved.get_value("game", "camera", Eye.SIDE)
 	ghostly = saved.get_value("game", "ghost", true)
 	shaking = saved.get_value("game", "shaking", true)
+	musical = saved.get_value("game", "music", true)
 	AudioServer.set_bus_mute(0, saved.get_value("game", "muted", false))
 	Keys.bind()
 	var layer := CanvasLayer.new()
@@ -69,6 +73,8 @@ func _ready() -> void:
 	music.volume_db = -11.0
 	noise = Racket.new()
 	add_child(noise)
+	add_child(band)
+	band.on = musical
 	add_child(rumble)
 	rumble.on = shaking
 	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
@@ -107,6 +113,7 @@ func _load(index: int) -> void:
 	if haul:
 		haul.queue_free()
 		noise.haul = null
+		band.haul = null
 		await get_tree().process_frame
 	haul = Haul.new()
 	haul.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -155,8 +162,7 @@ func _menu() -> void:
 	_rewire()
 	haul.eye.mode = Eye.SHOW
 	haul.eye.snap()
-	if not music.playing:
-		music.play()
+	_call()
 	region = haul.index / Hauls.PER_REGION
 	_hang(1 + haul.index % Hauls.PER_REGION)
 
@@ -195,6 +201,7 @@ func _settings(chosen := 0) -> void:
 	var signs: Array[Sign] = [
 		_sign("Picture: " + QUALITIES[quality], "", "", 400, _change_quality),
 		_sign("Sound: " + _word(not AudioServer.is_bus_mute(0)), "", "", 400, _change_sound),
+		_sign("Music: " + _word(musical), "", "", 400, _change_music),
 		_sign("Shaking: " + _word(shaking), "", "", 400, _change_shaking),
 		_sign("Back", "", "", 290, _menu),
 	]
@@ -205,6 +212,22 @@ func _settings(chosen := 0) -> void:
 
 static func _word(on: bool) -> String:
 	return "on" if on else "off"
+
+
+## The horn that calls between the hauls.
+func _call() -> void:
+	if musical and not music.playing:
+		music.play()
+	elif not musical:
+		music.stop()
+
+
+func _change_music() -> void:
+	musical = not musical
+	band.on = musical
+	_call()
+	_store("music", musical)
+	_retitle("Music", _word(musical))
 
 
 func _change_shaking() -> void:
@@ -275,6 +298,7 @@ func _line_up(again: bool) -> void:
 ## A reset makes a new truck and load, so the sounds have to listen to those.
 func _rewire() -> void:
 	noise.follow(haul)
+	band.follow(haul)
 	rumble.follow(haul)
 
 
