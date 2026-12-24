@@ -41,6 +41,7 @@ var stuck := 0.0
 
 var _dust: Dust
 var herd: Herd
+var birds: Birds
 var _breath := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
@@ -62,6 +63,9 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	herd = Herd.new()
 	add_child(herd)
 	herd.build(info.get("cows", []), world.ground)
+	birds = Birds.new()
+	add_child(birds)
+	birds.build(info, world.ground)
 	eye = Eye.new()
 	eye.ground = world.ground
 	add_child(eye)
@@ -82,6 +86,7 @@ func reset() -> void:
 		cargo.queue_free()
 		_dust.queue_free()
 	herd.reset()
+	birds.reset()
 	_breath = 0.0
 	time = 0.0
 	running = false
@@ -168,6 +173,12 @@ func filming() -> bool:
 	return running or (over and _since < OUTRO and not replay.rolling)
 
 
+## Those who live by the road, as they were at a tick of the run.
+func show_neighbours(at: float) -> void:
+	herd.show_at(at)
+	birds.show_at(at)
+
+
 ## Something that is felt in the cab: now, and again when the film is shown.
 func cue(force: float, what: String) -> void:
 	if filming():
@@ -211,6 +222,7 @@ func honk() -> void:
 	honked.emit()
 	if running:
 		herd.honk(truck.global_position.x)
+		birds.honk(truck.global_position.x)
 		for goat in cargo.herd:
 			goat.hear(0.10)
 
@@ -229,6 +241,7 @@ func _physics_process(dt: float) -> void:
 	_breath = maxf(_breath - dt, 0.0)
 	if (running or over) and not replay.rolling:
 		herd.tick(truck, dt)
+		birds.tick(truck)
 	if filming():
 		reel.note(truck, cargo)
 		if over:

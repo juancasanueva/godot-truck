@@ -37,6 +37,12 @@ func _init(number: int) -> void:
 	scale = Vector3.ONE * _luck.randf_range(0.95, 1.05)
 
 
+## Out of sight from this many metres on, for cows that are only there to be looked at.
+func far(metres: float) -> void:
+	for part in _parts:
+		part.visibility_range_end = metres
+
+
 func _process(dt: float) -> void:
 	_clock += dt
 	_wait -= dt

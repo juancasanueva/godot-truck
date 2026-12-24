@@ -277,6 +277,27 @@ def moo(pitch, seconds):
     return (out + breath) * np.clip(t / .12, 0, 1) * np.clip((seconds - t) / .30, 0, 1) * (1 + .12 * rough / rough.std())
 
 
+def flutter(birds):
+    """A flock taking off: many soft wings, each beating a little faster than the last, and a few calls."""
+    n = int(2.2 * RATE)
+    out = np.zeros((n, 2))
+    for k in range(birds):
+        t = np.arange(n) / RATE - abs(rng.normal(0, .20))
+        beat = rng.uniform(7.5, 11.) * (1 - .10 * np.clip(t, 0, 2))
+        wing = np.clip(np.sin(2 * np.pi * np.cumsum(beat) / RATE + rng.random() * 6), 0, 1) ** 3
+        side = rng.uniform(-.7, .7)
+        one = shape(rng.standard_normal(n), band(rng.uniform(350, 700), rng.uniform(1800, 3600))) * wing * (t > 0) * np.exp(-np.maximum(t, 0) / .55)
+        out += one[:, None] * [1 - side, 1 + side]
+    for k in range(4):
+        t = np.arange(int(.16 * RATE)) / RATE
+        f = rng.uniform(2100, 2900) * (1 + .35 * np.sin(np.pi * t / .16)) * (1 + .06 * np.sin(2 * np.pi * 70 * t))
+        call = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * t / .16) ** 2
+        i = int(rng.uniform(.05, 1.3) * RATE)
+        side = rng.uniform(-.7, .7)
+        out[i:i + len(t)] += call[:, None] * [1 - side, 1 + side] * out.std() * 1.3
+    return out
+
+
 def horn(notes, seconds):
     """The two trumpets on the roof of an old truck, not quite in tune."""
     n = int(seconds * RATE)
@@ -329,3 +350,5 @@ if __name__ == '__main__':
     for k in range(3):
         # A broad bell of beaten sheet metal: short, hollow and a little flat.
         save(f'clank{k}', knock(.8, [(f * (1 + .012 * (k - 1)), d, g) for f, d, g in ((318, .50, 1.), (497, .34, .65), (781, .26, .5), (1176, .17, .32), (1730, .10, .22), (2630, .06, .12))], .35, 500, 5200, .005), .7)
+    for k in range(2):
+        save(f'flutter{k}', flutter(9 + 4 * k), .7)

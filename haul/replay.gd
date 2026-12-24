@@ -93,7 +93,7 @@ func stop() -> void:
 	for b: Array in _breaks:
 		haul.shell(b[1], true)
 	_now.put(0.0, haul.truck, haul.cargo)
-	haul.herd.show_at(haul.herd.clock)
+	haul.show_neighbours(haul.herd.clock)
 	haul.truck.parked = true
 	var bodies := _bodies()
 	for i in bodies.size():
@@ -139,7 +139,7 @@ func _physics_process(dt: float) -> void:
 
 func _show() -> void:
 	haul.reel.put(head, haul.truck, haul.cargo)
-	haul.herd.show_at(head)
+	haul.show_neighbours(head)
 
 
 func _process(dt: float) -> void:

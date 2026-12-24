@@ -17,6 +17,8 @@ var look: Dictionary
 var grass: ShaderMaterial
 var density := 1.0
 var far_material: Material
+## Ground that belongs to somebody, as (x, z) and its size: no tree, rock or flower grows there.
+var taken: Array[Rect2] = []
 
 ## Models and skins by file, gathered before the jobs start: they run on many threads, and loading is not safe there.
 var _models := {}
@@ -60,6 +62,13 @@ func build(ground_: RouteGround, massif_: Massif, look_: Dictionary, density_: f
 			_show(b)
 	_jobs.clear()
 	_results.clear()
+
+
+func _is_taken(x: float, z: float, room := 0.0) -> bool:
+	for place in taken:
+		if place.grow(room).has_point(Vector2(x, z)):
+			return true
+	return false
 
 
 func _gather() -> void:
@@ -208,7 +217,7 @@ func _plants(x0: float) -> Array:
 					z = (-1.0 if r.randf() < 0.6 else 1.0) * (RouteGround.HALF + kind[4] * r.randf() + pow(r.randf(), 2.0) * kind[5])
 				var px := x + r.randfn(0.0, 0.42)
 				var pz := z + r.randfn(0.0, 0.42)
-				if ground.bare(px, pz) > 0.3 or ground.snow(px, pz) > 0.3 or ground.road.height(px) - ground.road.bed(px) > 0.3:
+				if _is_taken(px, pz) or ground.bare(px, pz) > 0.3 or ground.snow(px, pz) > 0.3 or ground.road.height(px) - ground.road.bed(px) > 0.3:
 					continue
 				var size: float = kind[6] * r.randf_range(0.7, 1.25)
 				_row(rows, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled_local(Vector3.ONE * size), Vector3(px, RouteTerrain.lie(ground, px, pz).y, pz)))
@@ -233,6 +242,8 @@ func _rocks(x0: float) -> Array:
 					size = minf(size, 0.55 + maxf(z - 20.0, 0.0) * 0.1)
 				if kind[0] == "cliff":
 					z = -r.randf_range(24.0, 40.0)
+				if _is_taken(x, z, size):
+					continue
 				var n := ground.normal(x, z, 0.8) if kind[0] != "stump" else Vector3.UP
 				var basis := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, r.randf() * TAU)
 				_row(rows, Transform3D(basis.scaled_local(Vector3(size, size * r.randf_range(0.8, 1.25), size)), Vector3(x, ground.height(x, z) - size * 0.13, z)))
@@ -268,7 +279,7 @@ func _trees(x0: float) -> Array:
 			if Vector2(p.x - x, p.y - z).length() < (p.z + room) * 0.72:
 				free = false
 				break
-		if not free or ground.normal(x, z, 1.0).y < 0.72:
+		if not free or _is_taken(x, z, room) or ground.normal(x, z, 1.0).y < 0.72:
 			continue
 		placed.append(Vector3(x, z, room))
 		var at := Vector3(x, ground.height(x, z) - 0.06, z)

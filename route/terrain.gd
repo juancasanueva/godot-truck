@@ -10,14 +10,12 @@ const SOLID_REACH := 30.0
 var ground: RouteGround
 var material: Material
 
-static var _lanes := PackedFloat32Array()
+static var _lanes := _spread()
 
 
 func build(ground_: RouteGround, material_: Material) -> void:
 	ground = ground_
 	material = material_
-	if _lanes.is_empty():
-		_lanes = _spread()
 	var from := int(floorf(-RUN_IN / CHUNK))
 	var to := int(ceilf((ground.road.length + RUN_IN * 2.5) / CHUNK))
 	var made := []
