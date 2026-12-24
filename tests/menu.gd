@@ -192,6 +192,7 @@ func _settings(t: Check, game: Node) -> void:
 	t.that(find.call("Settings") != null and find.call("Shaking") == null, "back leads to the hauls")
 	t.that(not game.music.playing, "where it stays quiet")
 	await game._go(1)
+	t.that(game.waiting.text == Hauls.ALL[1].name, "a haul that was picked is named while it loads")
 	t.that(game.haul.eye.steady, "the next haul is steady too")
 	var kept := ConfigFile.new()
 	kept.load(FILE)
@@ -209,6 +210,7 @@ func _run() -> void:
 	old.save(FILE)
 	var game: Node = await _open()
 	t.that(game.haul.info.name == "Scree Pass", "an old save opens on the haul it meant, not " + game.haul.info.name)
+	t.that(game.waiting.text == "Loading…", "the wait for the menu does not name a haul, but says " + game.waiting.text)
 	t.that(_signs(game)[0].title == "Scree Pass" and _signs(game)[0].medal == 3, "its medal is still there")
 	t.that(root.gui_get_focus_owner() == _signs(game)[0], "the last haul has the focus")
 	var seen := {}

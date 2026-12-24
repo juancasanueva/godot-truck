@@ -108,9 +108,10 @@ func _fit() -> void:
 	board.position = Vector2(size.x - board.size.x - 80, (size.y - board.size.y) * 0.5)
 
 
-func _load(index: int) -> void:
+## Builds a haul behind the curtain, which names it only when the player picked it.
+func _load(index: int, words := "Loading…") -> void:
 	_busy = true
-	waiting.text = Hauls.ALL[index].name
+	waiting.text = words
 	curtain.modulate.a = 1.0
 	curtain.show()
 	for i in 3:
@@ -300,7 +301,7 @@ func _store(key: String, value: Variant) -> void:
 func _go(index: int) -> void:
 	post.hide()
 	if index != haul.index:
-		await _load(index)
+		await _load(index, Hauls.ALL[index].name)
 	_line_up(false)
 
 
