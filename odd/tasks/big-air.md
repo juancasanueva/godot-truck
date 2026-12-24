@@ -13,11 +13,11 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - T1. Measure flights, and find hills, engine and hold of the load that work (S1, S2) — inline — done, ca8ba2e
 - T2. The Valley with big hills, camera and display of a flight (S1, S2, S3) — inline — done, ca8ba2e and bca2c5f; waits to be played by the user
 - T5. Flat out with one key has to lose the load (S5) — inline — done, 665afb8
-- T3. The other regions, after the user has played T2 (S1, S4, S5) — inline — done, a82219b and 4a16755; waits to be played by the user
-- T4. README, tests, drives, cost (S4) — inline — done, with this commit
+- T3. The other regions, after the user has played T2 (S1, S4, S5) — inline — done, a82219b and 4a16755
+- T4. README, tests, drives, cost (S4) — inline — done, 4b76548
 
 ## Log
-- L1 (2026-12-24) User request: "The Last Drop game https://tazz-lastdrop.vercel.app/ has bigger bumps/hills and so the car flyes a lot more, which makes it more fun... Can we improve our levels to be more fun?"
+- L1 (2026-12-24) User request, in short: another truck game has bigger bumps and hills, so the truck flies a lot more, which makes it more fun; can our levels be made more fun the same way?
 - L2 (2026-12-24) Measured before any change. A driver after gold (haste 1.4): 25 to 32 km/h, 1 % of the time in the air, 0 to 3 flights over 0.2 s on a haul. Flat out: 14 to 28 % in the air, up to 23 m, and 0 to 2 of 14 pieces left. Flying and winning exclude each other.
 - L3 (2026-12-24) Proportions of the other game, looked at for scale only: hills of 2.4 to 3.7 m about every 18 m, up to 60 km/h, and a light force that holds the load to the bed while the truck is in the air.
 - L4 (2026-12-24) Recipe. New section "hill" (a cosine up and down, top at 46 %), 20 to 26 m long and 1.8 to 3.8 m high, in rows of two or three, then a kicker of 32 to 36 m with a drop of 4 to 5 m. After a big jump at least 15 m of smooth road before the next hazard. The engine did not need more power.
@@ -33,3 +33,4 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - L14 (2026-12-24) Flaw in the milk: over a crest the vat felt an upward pull of 1.4 m/s² for 0.15 s and lost 500 of 900 litres, as if it had been turned over. Now milk only leaves when it has had time to rise to the rim (`Milk.LEAP`). It was the braking and the squeeze at the foot of a hill that spilled it anyway, and that stays. Milk roads lost their wind (it never pushed the milk) and a cow that stood hidden behind a hilltop.
 - L15 (2026-12-24) Only the gas, 12 starts on each of the 18: 0 to 6 % of the load. A normal player (gas on the ground, none in the air, level) flies 5 to 20 times on a haul, up to 21 m. Gold times are about 6 % above a good flight at 12 m/s.
 - L16 (2026-12-24) `tests/drive.gd`: `flying`, `clumsy` and `reckless` now hold on all 21 hauls, the last two over three starts, and `reckless` must not earn any medal. The flying driver takes its foot off the gas in the air, waits for a lull before a windy bridge and lets milk roll. All suites pass. 1440p: Last Bell 26 to 30 ms a frame, the rainy Wedding Haul 35 ms (a rainy night took 37 before).
+- L17 (2026-12-24) At the start the game named the last haul before the menu came up. The user asked for "Loading" instead; a haul picked on the board is still named while it loads. The user then opened the game with the new roads and asked to commit, push and merge to main.
