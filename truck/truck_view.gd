@@ -4,6 +4,8 @@ extends Node3D
 
 ## The lamps in the order the model file holds them, near and far side.
 const LENSES := ["Lens", "Amber", "Lens", "Amber", "Fog lens", "Fog lens", "Red lens", "Red lens"]
+## What the tailgate turns about.
+const HINGE := Vector3(-2.5335, 1.2135, 0.0)
 
 var truck: Truck
 var driver := Driver.new()
@@ -11,6 +13,9 @@ var _wheels: Array[MeshInstance3D] = []
 var _axles: Array[MeshInstance3D] = []
 var _lamps: Array[Light3D] = []
 var _glows := {}
+## The tailgate's boards and straps, and the chains that hold it when it is down.
+var _gate: Array[MeshInstance3D] = []
+var _chains: MeshInstance3D
 
 
 func dress(truck_: Truck, look: Dictionary) -> void:
@@ -18,6 +23,7 @@ func dress(truck_: Truck, look: Dictionary) -> void:
 	var models := Materials.meshes("res://truck/truck.glb")
 	for name: String in ["Cab", "Frame", "Bed"]:
 		_part(models[name], Materials.skin("res://truck/skin/" + name), self)
+	_gate = [_part(models["Gate"], Materials.skin("res://truck/skin/Bed"), self), _part(models["Hinges"], Materials.skin("res://truck/skin/Frame"), self)]
 	var paint := Materials.skin("res://truck/skin/Cab")
 	paint.clearcoat_enabled = true
 	paint.clearcoat = 0.35
@@ -43,7 +49,18 @@ func dress(truck_: Truck, look: Dictionary) -> void:
 
 ## Shows the tailgate up or down.
 func let_down(down: bool) -> void:
-	pass
+	for part in _gate:
+		part.transform = gate_at(down)
+	if down and _chains == null:
+		_chains = _part(Materials.meshes("res://cargo/loads.glb")["Chains"], Materials.skin("res://cargo/skin/Chains"), self)
+	if _chains:
+		_chains.visible = down
+
+
+## Down, it lies flat behind the deck and carries whatever sticks out.
+static func gate_at(down: bool) -> Transform3D:
+	var turn := Transform3D(Basis(Vector3.BACK, PI * 0.5), HINGE)
+	return turn * Transform3D(Basis(), -HINGE) if down else Transform3D()
 
 
 func _part(mesh: Mesh, skin: Material, parent: Node3D) -> MeshInstance3D:

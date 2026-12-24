@@ -45,6 +45,7 @@ const OUTRO := 4.0
 var stuck := 0.0
 
 var _dust: Dust
+var _puddles: Puddles
 var herd: Herd
 var birds: Birds
 var gusts: Gusts
@@ -96,6 +97,7 @@ func reset() -> void:
 		truck.queue_free()
 		cargo.queue_free()
 		_dust.queue_free()
+		_puddles.queue_free()
 	herd.reset()
 	birds.reset()
 	gusts.reset()
@@ -129,6 +131,8 @@ func reset() -> void:
 	dust.raise(truck, world.look.dust, world.look.wet)
 	_dust = dust
 	truck.thumped.connect(cue.bind("thump"))
+	_puddles = Puddles.new()
+	add_child(_puddles)
 	cargo = Cargo.new()
 	add_child(cargo)
 	cargo.stow(truck, _freight, info.get("load", "dairy"))
@@ -150,11 +154,20 @@ func reset() -> void:
 ## A few drops go unnoticed; much at once is a loss like any other.
 func _on_poured(unit: int) -> void:
 	reel.lose(unit, 0.0)
+	_wet_road()
 	_slops = _slops.filter(func(at: float) -> bool: return time - at < SLOP)
 	_slops.append(time)
 	if _slops.size() * cargo.manifest.unit >= GULP:
 		_slops.clear()
 		spilled.emit(unit)
+
+
+## Leaves what ran over on the road below the end of the vat where it did.
+func _wet_road() -> void:
+	var ahead := cargo.milk.over.y > cargo.milk.over.x
+	var at := truck.global_transform * (Milk.SPOT + Vector3(1.0 if ahead else -1.0, 0.0, (_slops.size() % 3 - 1) * 0.3))
+	at.y = world.road.height(at.x)
+	_puddles.add(at, atan(world.road.slope(at.x)), herd.clock)
 
 
 ## Sends the best run along, or nobody.
@@ -173,6 +186,10 @@ func gap() -> float:
 func _freight(kind: String, number: int) -> Node3D:
 	if kind == "goat":
 		return GoatView.new(number)
+	if kind == "log":
+		return LogView.new(number)
+	if kind == "milk":
+		return MilkView.new()
 	var node := MeshInstance3D.new()
 	var name := kind.capitalize()
 	node.mesh = Materials.meshes("res://cargo/eggs.glb" if kind == "crate" else "res://cargo/cargo.glb")[name]
@@ -199,11 +216,12 @@ func filming() -> bool:
 	return running or (over and _since < OUTRO and not replay.rolling)
 
 
-## Those who live by the road, as they were at a tick of the run.
+## Those who live by the road, and the milk on it, as they were at a tick of the run.
 func show_neighbours(at: float) -> void:
 	herd.show_at(at)
 	birds.show_at(at)
 	gusts.show_at(at)
+	_puddles.show_at(at)
 
 
 ## Something that is felt in the cab: now, and again when the film is shown.

@@ -67,7 +67,51 @@ func _run() -> void:
 	await _nose()
 	await _fall()
 	_loads()
+	await _dressed()
 	_t.finish(self)
+
+
+## The tailgate, the logs and the milk as they are seen.
+func _dressed() -> void:
+	var road := [{"kind": "run", "len": 60.0, "rise": 0.0}, {"kind": "run", "len": 60.0, "rise": 0.0}]
+	for load_: String in ["dairy", "timber", "milk"]:
+		var haul := Haul.new()
+		root.add_child(haul)
+		haul.build_from({"name": "Test", "place": "", "seed": 3, "rough": 0.0, "par": 30.0, "look": "pasture", "load": load_, "sections": road}, 0)
+		var boards := haul.view._gate[0]
+		var edge := haul.view.to_local(boards.global_transform * (boards.mesh.get_aabb().position + boards.mesh.get_aabb().size * Vector3(0.5, 1.0, 0.5)))
+		if load_ == "timber":
+			_t.that(edge.distance_to(Vector3(-2.93, 1.2, 0.0)) < 0.05, "with logs aboard the tailgate lies flat behind the deck, its edge at %s" % edge)
+			_t.that(haul.view._chains.visible, "and hangs in its chains")
+			var rags := haul.cargo.items.filter(func(b: RigidBody3D) -> bool: return b.find_children("*", "MeshInstance3D", true, false).size() > 1)
+			_t.that(rags.size() == 1, "one log carries the red rag")
+		else:
+			_t.that(edge.distance_to(Vector3(-2.545, 1.625, 0.0)) < 0.02, "with %s aboard the tailgate stays up" % load_)
+		if load_ == "milk":
+			await _slop(haul)
+		haul.free()
+
+
+## Milk that runs over lies on the road from then on, in the film too.
+func _slop(haul: Haul) -> void:
+	var heard := []
+	haul.spilled.connect(func(_unit: int) -> void: heard.append(1))
+	haul.start()
+	for i in 240:
+		await physics_frame
+	var puddles := haul._puddles.get_children()
+	_t.that(puddles.is_empty(), "a dry road while nothing runs over")
+	haul.cargo.milk.levels.fill(Milk.RIM + 0.2)
+	for i in 60:
+		await physics_frame
+	puddles = haul._puddles.get_children()
+	_t.that(puddles.size() > 0, "milk that runs over makes %d puddles" % puddles.size())
+	_t.that(heard.size() > 0, "and much at once is felt as a loss")
+	_t.that(haul.cargo.manifest.aboard() * 10 >= haul.cargo.milk.litres - 0.01 and haul.cargo.manifest.aboard() * 10 < haul.cargo.milk.litres + 10.0, "the count follows the litres")
+	haul.show_neighbours(100)
+	_t.that(not puddles[0].visible, "a film from before shows the road dry")
+	haul.show_neighbours(haul.herd.clock)
+	_t.that(puddles[0].visible, "and the end of it shows it wet")
 
 
 ## The best run drives along, and never counts as part of the haul.

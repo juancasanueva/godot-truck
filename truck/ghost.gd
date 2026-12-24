@@ -10,7 +10,7 @@ var shown := 0.0
 
 var _wheels: Array[MeshInstance3D] = []
 var _axles: Array[MeshInstance3D] = []
-var _parts: Array[MeshInstance3D] = []
+var _gate: Array[MeshInstance3D] = []
 var _fills: Array[ShaderMaterial] = []
 
 
@@ -21,11 +21,11 @@ func _init(look: Dictionary) -> void:
 	var depth := ShaderMaterial.new()
 	depth.shader = DEPTH
 	depth.render_priority = 1
-	for name: String in ["Cab", "Frame", "Bed", "Crew", "Head", "Wheel", "Axle"]:
+	for name: String in ["Cab", "Frame", "Bed", "Gate", "Hinges", "Crew", "Head", "Wheel", "Axle"]:
 		var fill := ShaderMaterial.new()
 		fill.shader = FILL
 		fill.render_priority = 2
-		fill.set_shader_parameter("skin", load("res://truck/skin/%s_color.webp" % name))
+		fill.set_shader_parameter("skin", load("res://truck/skin/%s_color.webp" % {"Gate": "Bed", "Hinges": "Frame"}.get(name, name)))
 		# Pale on grass and in the dark, deep blue and denser on sunlit snow, which outshines anything pale.
 		var snow: bool = look.snowed > 0.5
 		var white: bool = snow and not look.dark
@@ -44,6 +44,8 @@ func _init(look: Dictionary) -> void:
 				_wheels.append(node)
 			elif name == "Axle":
 				_axles.append(node)
+			elif name in ["Gate", "Hinges"]:
+				_gate.append(node)
 
 
 ## Stands where the run was at this time. It fades away when the run is over, and is gone without one.
@@ -59,6 +61,8 @@ func follow(track: Track, time: float, racing: bool, truck: Truck, dt: float) ->
 			_wheels[i].transform = TruckView.wheel_at(w.at, pose[0] / Truck.RADIUS, clampf(pose[3 + i], -Truck.TRAVEL_DOWN, 0.13))
 		for i in _axles.size():
 			_axles[i].transform = TruckView.axle_at(Truck.AXLES[i], pose[3 + i * 2], pose[4 + i * 2])
+		for node in _gate:
+			node.transform = TruckView.gate_at(truck.open)
 		if jump:
 			reset_physics_interpolation()
 			for node in _wheels + _axles:
