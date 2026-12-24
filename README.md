@@ -2,8 +2,8 @@
 
 Haul cheese, eggs, live goats, long logs and an open vat of milk over the Alps in a tired dairy truck.
 Nothing is tied down.
-Drive carefully and everything arrives; drive fast and you will be paid for the time, if there is
-anything left in the bed.
+Drive carefully and everything arrives. For gold you have to take the hills fast enough to fly, and land
+well enough to have something left in the bed.
 
 Twenty-one hauls in seven regions, each region harder than the one before: from a summer pasture at
 noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that will not move,
@@ -29,8 +29,8 @@ godot --path .
 
 | | Keyboard | Gamepad |
 |---|---|---|
-| Drive | → or D | RT |
-| Brake, reverse | ← or A | LT |
+| Drive; in the air it lifts the nose | → or D | RT |
+| Brake, reverse; in the air it lowers the nose | ← or A | LT |
 | Lean the truck back, forward | ↑ ↓ or W S | Left stick |
 | Horn | H | B |
 | Side or chase camera | C | Y |
@@ -47,6 +47,17 @@ white-blue-white.
 The clock starts when you first touch the pedal. Gold needs nine tenths of the load within the time
 shown; silver needs seven tenths, bronze a third.
 
+To land a jump:
+
+1. Take the foot off the gas at the top of the hill.
+2. Lean the truck until it lies like the slope it is going to land on.
+3. Give gas again when the wheels are down.
+
+Holding the gas all the way lands on the back wheels, and most of the load goes over the side. The display
+counts how far and how long you fly, and the delivery note keeps the longest flight.
+
+![Two jumps: over a hill in the summer pasture, and down a snowy slope with everything still aboard](docs/air.jpg)
+
 What is in the bed changes how to drive:
 
 | Load | What to watch |
@@ -55,7 +66,7 @@ What is in the bed changes how to drive:
 | Eggs | A hard landing breaks them, even if they stay in the truck |
 | Goats | Bumps frighten them, and a frightened goat jumps out. The bar under each one shows its fear; drive smoothly and it calms down |
 | Logs | They stick out over the open tailgate, and creep back with every bump and on every climb. The bar under each one shows how far. Take hills with a run-up, and brake gently now and then to send them forward |
-| Milk | It has no lid. It leans when you brake, and short waves in the road rock it until it runs over. The display shows it as it moves, and the litres that are left |
+| Milk | It has no lid. It leans when you brake, and short waves in the road rock it until it runs over. Let the truck roll over the hills instead of braking. The display shows it as it moves, and the litres that are left |
 
 ![A frightened goat jumping down from the truck, and crates of eggs after a hard landing](docs/loads.jpg)
 
@@ -124,7 +135,7 @@ lost, and waits when you do.
 | `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |
 | `tests/` | Headless checks |
 
-A haul is a list of sections in `haul/hauls.gd` (`run`, `whoops`, `hollow`, `kicker`, `gap`,
+A haul is a list of sections in `haul/hauls.gd` (`run`, `hill`, `whoops`, `hollow`, `kicker`, `gap`,
 `steps`, `logs`, `jump`, `ice`, `mud`) with a landscape, an hour of the day and a load, so a new road
 is a few lines of data. A `gap` with `wind` gets gusts; `cows` lists where they stand, and `rain` and
 `snowfall` say how hard it falls. What is met on the road is the same in every try. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
@@ -140,8 +151,16 @@ for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -
 python3 tests/fetch.py   # the asset download script, offline
 ```
 
-`tests/drive.gd` drives a whole haul by itself. A careful driver must earn at least
-silver on every road.
+`tests/drive.gd` drives a whole haul by itself. A word after the number of the haul changes the driver:
+
+| Word | How it drives | What has to come out |
+|---|---|---|
+| none | Carefully | Silver or better |
+| `flying` | Fast, and lands its jumps well | Gold |
+| `clumsy` | Faster still, and corrects too late in the air | No gold |
+| `reckless` | Never lets go of the gas | No medal at all |
+
+Leave out the number to drive all of them, which takes a while.
 
 ## Rebuild the assets
 

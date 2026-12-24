@@ -13,8 +13,8 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - T1. Measure flights, and find hills, engine and hold of the load that work (S1, S2) — inline — done, ca8ba2e
 - T2. The Valley with big hills, camera and display of a flight (S1, S2, S3) — inline — done, ca8ba2e and bca2c5f; waits to be played by the user
 - T5. Flat out with one key has to lose the load (S5) — inline — done, 665afb8
-- T3. The other regions, after the user has played T2 (S1, S4, S5) — inline — open
-- T4. README, tests, drives, cost (S4) — inline — open
+- T3. The other regions, after the user has played T2 (S1, S4, S5) — inline — done, a82219b and 4a16755; waits to be played by the user
+- T4. README, tests, drives, cost (S4) — inline — done, with this commit
 
 ## Log
 - L1 (2026-12-24) User request: "The Last Drop game https://tazz-lastdrop.vercel.app/ has bigger bumps/hills and so the car flyes a lot more, which makes it more fun... Can we improve our levels to be more fun?"
@@ -28,3 +28,8 @@ Tests: `XDG_DATA_HOME=$(mktemp -d) godot --headless --path . --fixed-fps 120 -s 
 - L9 (2026-12-24) Confirmed: Hayloft Run with only the gas, 12 runs of 12 delivered with 65 % of the load on average, best 13 of 14. One automatic run had lost most of it, so one run says nothing: every such claim now needs several starts.
 - L10 (2026-12-24) Gas in the air lifts the nose (`Truck.KICK` 24000 N·m), the brake lowers it (12000), leaning went from 27000 to 32000 to stay stronger. Weaker values (12000) made flat out even easier, 90 %, because a raised nose helps on the next slope. Shares of the load on Hayloft Run over 12 starts: only the gas 19 %, one key but off the gas in the air 69 %, flat out with perfect levelling 62 to 75 %, off the gas in the air and levelled 93 to 96 % and as fast as flat out.
 - L11 (2026-12-24) `tests/drive.gd reckless` now only holds the gas, from three starts, and must keep less than 40 %: 14, 4 and 13 % in the Valley. Played in the real game with the key held down: nothing left after 37 s. All suites pass, careful driver silver or better on all 21. A type error in the display was only found by the menu suite, so that one runs after every change to view/.
+- L12 (2026-12-24) User: "yes, rebuild the other six regions the same way", after playing the Valley with the fix of T5.
+- L13 (2026-12-24) What the 18 roads taught. The biggest hills fly less, because the climb eats the speed; a crest a little later (`top` 0.52) gives it back. Short bumps over 0.65 m empty the truck at once at 12 m/s, so they are lower now. Three hills in a row and then a hollow is what good hands manage and clumsy hands do not. Hills that follow a slow climb let the gas pedal alone get away with it (Scree Pass 42 %, up to 9 of 14), so there is a descent before them. Logs want rounder hills (`top` 0.46), or one that slides takes all the others along.
+- L14 (2026-12-24) Flaw in the milk: over a crest the vat felt an upward pull of 1.4 m/s² for 0.15 s and lost 500 of 900 litres, as if it had been turned over. Now milk only leaves when it has had time to rise to the rim (`Milk.LEAP`). It was the braking and the squeeze at the foot of a hill that spilled it anyway, and that stays. Milk roads lost their wind (it never pushed the milk) and a cow that stood hidden behind a hilltop.
+- L15 (2026-12-24) Only the gas, 12 starts on each of the 18: 0 to 6 % of the load. A normal player (gas on the ground, none in the air, level) flies 5 to 20 times on a haul, up to 21 m. Gold times are about 6 % above a good flight at 12 m/s.
+- L16 (2026-12-24) `tests/drive.gd`: `flying`, `clumsy` and `reckless` now hold on all 21 hauls, the last two over three starts, and `reckless` must not earn any medal. The flying driver takes its foot off the gas in the air, waits for a lull before a windy bridge and lets milk roll. All suites pass. 1440p: Last Bell 26 to 30 ms a frame, the rainy Wedding Haul 35 ms (a rainy night took 37 before).
