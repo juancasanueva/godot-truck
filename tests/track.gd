@@ -80,7 +80,25 @@ func _run() -> void:
 	for i in int(Track.LONGEST * 30.0) + 90:
 		long.note(i / 30.0, [float(i), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	_t.that(not long.whole, "a run that takes for ever is not kept")
+	_marks()
 	_t.finish(self)
+
+
+## A run belongs to one road, with one load.
+func _marks() -> void:
+	var seen := {}
+	for haul: Dictionary in Hauls.ALL:
+		seen[Hauls.mark(haul)] = true
+	_t.that(seen.size() == Hauls.ALL.size(), "every haul has its own mark")
+	var haul: Dictionary = Hauls.ALL[0].duplicate(true)
+	var mark := Hauls.mark(haul)
+	_t.that(mark == Hauls.mark(Hauls.ALL[0]), "the same road has the same mark")
+	haul.name = "Another Name"
+	_t.that(Hauls.mark(haul) == mark, "whatever it is called")
+	for change: Dictionary in [{"seed": -1}, {"par": 1.0}, {"load": "eggs" if haul.get("load", "dairy") != "eggs" else "dairy"}, {"sections": haul.sections.slice(1)}]:
+		var other := haul.duplicate(true)
+		other.merge(change, true)
+		_t.that(Hauls.mark(other) != mark, "another %s, another mark" % change.keys()[0])
 
 
 func _put(bytes: PackedByteArray) -> void:
