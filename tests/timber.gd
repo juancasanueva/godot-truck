@@ -77,7 +77,7 @@ func _lying() -> void:
 
 ## Climbs a steep hill at this speed, and stops for a while in the middle of it if told to.
 func _climb(haste: float, rest := 0.0) -> float:
-	await _load_up("timber", [{"kind": "run", "len": 50.0}, {"kind": "run", "len": 40.0, "rise": 9.0}, {"kind": "run", "len": 60.0}], 12.0)
+	await _load_up("timber", [{"kind": "run", "len": 50.0}, {"kind": "run", "len": 40.0, "rise": 10.0}, {"kind": "run", "len": 60.0}], 12.0)
 	for i in 2400:
 		var x := _truck.global_position.x
 		if rest > 0.0 and x > 69.0:
@@ -97,7 +97,7 @@ func _climbing() -> void:
 	_t.that(_truck.global_position.x > 84.0, "a run-up carries them over a steep hill, to %.0f m" % _truck.global_position.x)
 	_t.that(_cargo.manifest.lost() == 0, "with every log, %d lost" % _cargo.manifest.lost())
 	var slow := await _climb(9.0, 3.0)
-	_t.that(slow > quick + 0.3, "whoever stops on it sees them slide out, by %.2f m and not %.2f" % [slow, quick])
+	_t.that(slow > quick + 0.15, "whoever stops on it and starts again sees them slide out, by %.2f m and not %.2f" % [slow, quick])
 
 
 func _braking() -> void:

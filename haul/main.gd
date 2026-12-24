@@ -8,7 +8,7 @@ const SAVE := "user://rind.cfg"
 const PIXELS := [0.75, 1.25, 4.0]
 const QUALITIES := ["Light", "Balanced", "Full"]
 ## The paint on the signs of each region, from easy to hard.
-const GRADES := [0, 1, 1, 2, 2]
+const GRADES := [0, 1, 1, 1, 2, 2, 2]
 ## Older versions remembered the last haul by its place in a list of three.
 const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
 

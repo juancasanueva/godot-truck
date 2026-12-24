@@ -14,7 +14,7 @@ const SPOT := Vector3(-0.92, 1.28, 0.0)
 const CELLS := 40
 const CELL := RADIUS * 2.0 / CELLS
 ## How fast the waves die down, per second.
-const CALM := 0.75
+const CALM := 1.6
 ## A landing harder than this many m/s2 drives the milk outwards, up the walls.
 const HARD := 20.0
 const THROW := 2.4

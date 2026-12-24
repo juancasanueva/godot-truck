@@ -40,7 +40,7 @@ func _run() -> void:
 			haul.free()
 			continue
 		# Only open country in full daylight is bright enough to do without.
-		var bright: bool = Hauls.ALL[i].look in ["pasture", "winter"] and Hauls.ALL[i].hour == "day"
+		var bright: bool = Hauls.ALL[i].look in ["pasture", "winter", "scree"] and Hauls.ALL[i].hour == "day"
 		t.that(world.look.lamps != bright, what + " has its headlights " + ("off" if bright else "on"))
 		var boards := world.get_children().filter(func(n: Node) -> bool: return n.has_meta("danger")).size()
 		t.that(boards == world.road.dangers.size(), "%s warns of every danger: %d signs for %d" % [what, boards, world.road.dangers.size()])

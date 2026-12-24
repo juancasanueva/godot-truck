@@ -4,6 +4,8 @@ extends SceneTree
 ## like someone after gold, which is how the hauls are put in order of difficulty. "x1.1" sets the haste.
 
 const LIMIT := 260.0
+## How fast an open vat goes at most, in m/s.
+const SMOOTH := 7.0
 
 var reckless := false
 var haste := 1.0
@@ -67,6 +69,12 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	var stuck := 0.0
 	var fell := []
 	cargo.dropped.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d@%.0f" % [i, truck.global_position.x]))
+	cargo.poured.connect(func(_unit: int) -> void:
+		var at := "%.0f" % snappedf(truck.global_position.x, 10.0)
+		var more := cargo.manifest.unit
+		if not fell.is_empty() and fell[-1].get_slice("@", 1) == at:
+			more += fell.pop_back().get_slice(" ", 0).to_int()
+		fell.append("%d l@%s" % [more, at]))
 	cargo.broke.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d broke@%.0f" % [i, truck.global_position.x]))
 	while clock < LIMIT and truck.global_position.x < road.length - 26.0 and stuck < 12.0 and truck.global_position.y > road.height(truck.global_position.x) - 2.0:
 		var x := truck.global_position.x
@@ -79,7 +87,12 @@ func _drive(t: Check, haul: Dictionary) -> void:
 			herd.honk(x)
 			pace = minf(pace, sqrt(maxf(free - 3.0, 0.0) * 3.0))
 		pace = minf(pace, _lull(gusts, x, truck.speed))
-		truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
+		if haul.get("load", "") == "timber" and not reckless:
+			pace = _charge(road, x, pace)
+		if cargo.milk and not reckless:
+			truck.pedal = _soft(truck, minf(pace, SMOOTH * haste))
+		else:
+			truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
 		truck.lean = _lean(road, truck, tilt)
 		await physics_frame
 		clock += 1.0 / 120.0
@@ -116,6 +129,13 @@ func _lull(gusts: Gusts, x: float, speed: float) -> float:
 	return INF
 
 
+## Gentle feet for a load that slops over: the pedals move slowly and never far, unless a climb asks for it.
+func _soft(truck: Truck, pace: float) -> float:
+	var need := maxf(truck.global_basis.x.y, 0.0) * 2.2
+	var wish := clampf((pace - truck.speed) * 0.35 * haste, -0.22 * haste * haste, 0.38 * haste + need)
+	return move_toward(truck.pedal, clampf(wish, -1.0, 1.0), haste * 1.2 / 120.0)
+
+
 ## Slows down for logs and for ice that runs downhill.
 func _heed(road: RouteProfile, x: float, pace: float) -> float:
 	for lie in road.logs:
@@ -124,6 +144,14 @@ func _heed(road: RouteProfile, x: float, pace: float) -> float:
 	for run in road.ice:
 		if x > run.x - 14.0 and x < run.y and road.height(run.y) < road.height(run.x):
 			return minf(pace, 5.0)
+	return pace
+
+
+## Logs slide out while a truck crawls up a hill, so it wants to be fast at the foot of it.
+func _charge(road: RouteProfile, x: float, pace: float) -> float:
+	for far in [6.0, 12.0, 18.0]:
+		if road.height(x + far + 14.0) - road.height(x + far) > 3.6:
+			return maxf(pace, 10.0)
 	return pace
 
 

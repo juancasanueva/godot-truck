@@ -15,9 +15,14 @@ const KINDS := {
 	"churn": {"r": 0.19, "tall": 0.62, "mass": 30.0, "friction": 0.5},
 	"crate": {"size": Vector3(0.60, 0.27, 0.40), "mass": 17.0, "friction": 0.8, "breaks": 3.3},
 	"goat": {"size": Goat.SIZE},
-	"log": {"size": Vector3(5.0, 0.31, 0.31), "mass": 70.0, "friction": 0.52, "lies": true},
+	"log": {"size": Vector3(5.0, 0.31, 0.31), "mass": 70.0, "friction": 0.46, "lies": true},
 }
 const GRACE := 0.55
+## Bark bites into the planks and slows a sliding log, by this much of its speed every second. No two are
+## equally rough, so that they go one after the other.
+const BITE := 4.0
+const HOLD := 2.0
+const UNLIKE := 0.12
 ## A knock is the speed a piece loses or gains within this many seconds.
 const BLINK := 0.04
 
@@ -116,6 +121,8 @@ func stow(truck_: Truck, make_view: Callable, kind := "dairy") -> void:
 		var view: Node3D = make_view.call(entry[0], items.size())
 		if view:
 			body.add_child(view)
+		if entry[0] == "log":
+			body.physics_material_override.friction += UNLIKE * (fposmod(items.size() * 0.618, 1.0) - 0.5)
 		add_child(body)
 		body.global_transform = truck.global_transform * Transform3D(Basis(Vector3.RIGHT if entry[0] == "log" else Vector3.UP, entry[2]), entry[1])
 		items.append(body)
@@ -177,6 +184,7 @@ func _physics_process(dt: float) -> void:
 		var unit := manifest.lost()
 		manifest.drop(unit)
 		poured.emit(unit)
+	_bite()
 	var home := truck.global_transform.affine_inverse()
 	# A little room above the rails, since a bouncing load may still come back down.
 	var room := Truck.BED.grow(0.12)
@@ -202,6 +210,20 @@ func _physics_process(dt: float) -> void:
 			if not manifest.fell(i):
 				manifest.drop(i)
 				dropped.emit(i, body)
+
+
+## Logs that lie on the bed or on each other do not slide freely.
+func _bite() -> void:
+	var along := truck.global_basis.x
+	for i in items.size():
+		if _away[i] != 0.0 or items[i].get_meta("kind") != "log" or items[i].get_contact_count() == 0:
+			continue
+		var at := items[i].global_position - truck.global_position
+		var bed := truck.linear_velocity + truck.angular_velocity.cross(at - truck.global_basis * truck.center_of_mass)
+		var slides := (items[i].linear_velocity - bed).dot(along)
+		var hold := -(slides * BITE + clampf(slides * 20.0, -HOLD, HOLD)) * items[i].mass
+		items[i].apply_central_force(along * hold)
+		truck.apply_force(-along * hold, at)
 
 
 ## Where a piece is; what has run out of the vat is thought to be beside it.

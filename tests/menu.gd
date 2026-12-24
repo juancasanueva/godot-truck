@@ -175,10 +175,11 @@ func _run() -> void:
 			seen[s.title] = true
 		game._turn(1, 0)
 	t.that(seen.size() == Hauls.ALL.size(), "going right shows all %d hauls, not %d" % [Hauls.ALL.size(), seen.size()])
-	t.that(game.region == 2, "and ends where it began")
+	var home := Hauls.index_of("Scree Pass") / Hauls.PER_REGION
+	t.that(game.region == home, "and ends where it began")
 	game._turn(-1, 2)
-	t.that(game.region == 1 and root.gui_get_focus_owner() == _signs(game)[1], "going left keeps the focus on the same place")
-	for i in 2:
+	t.that(game.region == home - 1 and root.gui_get_focus_owner() == _signs(game)[1], "going left keeps the focus on the same place")
+	for i in home:
 		game._turn(-1, 0)
 	t.that(game.region == Hauls.REGIONS.size() - 1, "going left from the first region leads to the last")
 	var saved := ConfigFile.new()
