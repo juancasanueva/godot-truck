@@ -6,6 +6,10 @@ signal landed(force: float)
 ## A knock, from 0 for one that is only just felt to 1 for a crash.
 signal thumped(force: float)
 
+## Without a load, in kg and metres.
+const WEIGHT := 2700.0
+const MIDDLE := Vector3(0.12, 0.82, 0.0)
+const INERTIA := Vector3(2600.0, 8200.0, 8200.0)
 const AXLES := [1.55, -1.55]
 const TRACK := 0.92
 const RADIUS := 0.48
@@ -34,6 +38,8 @@ const CRASH := 4.0
 
 ## Inside of the bed, in the truck's own space.
 const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
+## How far the tailgate reaches out behind when it is down.
+const FLAP := 0.42
 
 var pedal := 0.0
 var lean := 0.0
@@ -45,18 +51,21 @@ var wheels: Array[Dictionary] = []
 var speed := 0.0
 var airborne := 0.0
 var knock := 0.0
+## Whether the tailgate is down.
+var open := false
 
 var _before := Vector3.ZERO
 var _peak := 0.0
 var _tyre := CylinderShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
+var _tailgate: CollisionShape3D
 
 
 func _init() -> void:
-	mass = 2700.0
+	mass = WEIGHT
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.12, 0.82, 0.0)
-	inertia = Vector3(2600.0, 8200.0, 8200.0)
+	center_of_mass = MIDDLE
+	inertia = INERTIA
 	axis_lock_linear_z = true
 	axis_lock_angular_x = true
 	axis_lock_angular_y = true
@@ -116,6 +125,16 @@ func _solids() -> void:
 		holder.shape = box
 		holder.position = wall[0]
 		add_child(holder)
+		_tailgate = holder
+
+
+## Lets the tailgate down, level with the deck.
+func open_back() -> void:
+	open = true
+	_tailgate.shape = BoxShape3D.new()
+	(_tailgate.shape as BoxShape3D).size = Vector3(FLAP, 0.05, 2.0)
+	_tailgate.shape.margin = 0.01
+	_tailgate.position = Vector3(BED.position.x - FLAP * 0.5, BED.position.y - 0.025, 0.0)
 
 
 func _physics_process(dt: float) -> void:

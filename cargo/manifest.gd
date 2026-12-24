@@ -8,12 +8,17 @@ const EACH := 100
 const PER_SECOND := 5
 
 var total: int
+## What one piece on the note stands for, such as ten litres, and what it pays.
+var unit := 1
+var each := EACH
 var _gone := {}
 var _broken := {}
 
 
-func _init(count: int) -> void:
+func _init(count: int, unit_ := 1, each_ := EACH) -> void:
 	total = count
+	unit = unit_
+	each = each_
 
 
 func drop(item: int) -> void:
@@ -46,7 +51,7 @@ func medal(seconds: float, par: float) -> Medal:
 
 
 func score(seconds: float, par: float) -> int:
-	return aboard() * EACH + int(maxf(par - seconds, 0.0)) * PER_SECOND
+	return aboard() * each + int(maxf(par - seconds, 0.0)) * PER_SECOND
 
 
 func fell(item: int) -> bool:

@@ -32,6 +32,11 @@ var breaks := []
 var why := ""
 ## Pieces that have to go at once for a delivered haul to be worth seeing again.
 const SPILL := 3
+## The same for milk, as a share of all of it, and the litres that have to go within SLOP seconds to be
+## felt as a loss.
+const SPLASH := 0.12
+const GULP := 30
+const SLOP := 1.5
 ## Seconds between two calls of the horn.
 const HORN := 0.9
 ## Seconds filmed after the end.
@@ -48,6 +53,8 @@ var _tipped := 0.0
 var _furthest := 0.0
 var _crash := -1.0
 var _since := 0.0
+## When milk ran over, as far as it is not yet counted as a loss.
+var _slops: Array[float] = []
 
 
 func build(index_: int, quality: int) -> void:
@@ -105,6 +112,7 @@ func reset() -> void:
 	why = ""
 	_crash = -1.0
 	_since = 0.0
+	_slops.clear()
 	if ghost:
 		ghost.shown = 0.0
 		ghost.hide()
@@ -132,9 +140,21 @@ func reset() -> void:
 		breaks.append([reel.ticks(), body])
 		shell(body, true, true)
 		spilled.emit(item))
+	cargo.poured.connect(_on_poured)
+	view.let_down(truck.open)
 	herd.look_at_truck(truck)
 	eye.truck = truck
 	eye.snap()
+
+
+## A few drops go unnoticed; much at once is a loss like any other.
+func _on_poured(unit: int) -> void:
+	reel.lose(unit, 0.0)
+	_slops = _slops.filter(func(at: float) -> bool: return time - at < SLOP)
+	_slops.append(time)
+	if _slops.size() * cargo.manifest.unit >= GULP:
+		_slops.clear()
+		spilled.emit(unit)
 
 
 ## Sends the best run along, or nobody.
@@ -212,7 +232,8 @@ func moment() -> Dictionary:
 ## Whether it is worth showing unasked.
 func worth() -> bool:
 	var seen := moment()
-	return not seen.is_empty() and (not delivered or seen.items.size() >= SPILL)
+	var many := cargo.manifest.total * SPLASH if cargo.milk else float(SPILL)
+	return not seen.is_empty() and (not delivered or seen.items.size() >= many)
 
 
 func start() -> void:

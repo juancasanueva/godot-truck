@@ -173,7 +173,7 @@ func _where() -> float:
 	var sum := 0.0
 	haul.reel.put(_moment.to, haul.truck, haul.cargo)
 	for i: int in _moment.items:
-		sum += clampf(haul.cargo.items[i].global_position.z, -2.0, 2.0)
+		sum += clampf(haul.cargo.where(i).z, -2.0, 2.0)
 	_show()
 	return -1.0 if sum < -0.5 * _moment.items.size() else 1.0
 
@@ -185,7 +185,7 @@ func _aim(soft: float) -> void:
 	var to := bed
 	var weight := 1.0
 	for i: int in _moment.items:
-		var off := haul.cargo.items[i].global_position - truck
+		var off := haul.cargo.where(i) - truck
 		var near := smoothstep(9.0, 4.0, off.length())
 		to += off * near * 0.6
 		weight += near * 0.6

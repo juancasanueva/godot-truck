@@ -23,6 +23,8 @@ const WHEEL := 4
 const PIECE := 7
 ## State, gait, fear, and whether it stands.
 const GOAT := 5
+## The litres in the vat, what runs over at both ends, and the level in every column.
+const MILK := 3 + Milk.CELLS
 
 ## What was lost, as [tick, item], what was heard, as [tick, name, level, pitch], and what was felt, as
 ## [tick, name, force].
@@ -48,7 +50,7 @@ func first() -> int:
 ## Adds a tick.
 func note(truck: Truck, cargo: Cargo) -> void:
 	if _wide == 0:
-		_wide = TRUCK + WHEEL * truck.wheels.size() + PIECE * cargo.items.size() + GOAT * cargo.herd.size()
+		_wide = TRUCK + WHEEL * truck.wheels.size() + PIECE * cargo.items.size() + GOAT * cargo.herd.size() + (MILK if cargo.milk else 0)
 		_row.resize(_wide)
 	elif _rows.size() >= LONGEST * _wide:
 		_rows = _rows.slice(LONGEST / 2 * _wide)
@@ -87,6 +89,12 @@ func note(truck: Truck, cargo: Cargo) -> void:
 		r[k + 3] = goat.fear
 		r[k + 4] = 1.0 if goat.standing else 0.0
 		k += GOAT
+	if cargo.milk:
+		r[k] = cargo.milk.litres
+		r[k + 1] = cargo.milk.over.x
+		r[k + 2] = cargo.milk.over.y
+		for i in Milk.CELLS:
+			r[k + 3 + i] = cargo.milk.levels[i]
 	_rows.append_array(r)
 
 
@@ -156,6 +164,11 @@ func put(tick: float, truck: Truck, cargo: Cargo) -> void:
 		goat.fear = mix.call(k + 3)
 		goat.standing = _rows[near + k + 4] > 0.5
 		k += GOAT
+	if cargo.milk:
+		cargo.milk.litres = mix.call(k)
+		cargo.milk.over = Vector2(mix.call(k + 1), mix.call(k + 2))
+		for c in Milk.CELLS:
+			cargo.milk.levels[c] = lerpf(_rows[a + k + 3 + c], _rows[b + k + 3 + c], part)
 
 
 ## What is worth seeing again: the crash at this tick, or else the two seconds in which most was lost.

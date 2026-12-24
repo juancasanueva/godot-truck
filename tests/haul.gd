@@ -149,18 +149,24 @@ func _fall() -> void:
 func _loads() -> void:
 	for kind: String in Cargo.LOADS:
 		var pieces := Cargo.plan(kind)
+		if Cargo.LOADS[kind].has("vat"):
+			_t.that(Milk.SPOT.x - Milk.RADIUS > Truck.BED.position.x and Milk.SPOT.x + Milk.RADIUS < Truck.BED.end.x and Milk.RADIUS < Truck.BED.end.z, "the vat fits in the bed")
+			continue
+		var open: bool = Cargo.LOADS[kind].get("open", false)
 		_t.that(pieces.size() >= 9, "%s is a full load" % kind)
 		var clear := true
 		for i in pieces.size():
 			var at: Vector3 = pieces[i][1]
 			var room := Cargo.reach(pieces[i][0])
-			clear = clear and at.x + room.x < Truck.BED.end.x and at.x - room.x > Truck.BED.position.x and absf(at.z) + room.y < Truck.BED.end.z
+			clear = clear and at.x + room.x < Truck.BED.end.x and (open or at.x - room.x > Truck.BED.position.x) and absf(at.z) + room.y < Truck.BED.end.z
 			for j in i:
 				var gap: Vector3 = (pieces[i][1] - pieces[j][1]).abs()
 				var both := room + Cargo.reach(pieces[j][0])
 				var tall: float = (Cargo.tall(pieces[i][0]) + Cargo.tall(pieces[j][0])) * 0.5
 				var round_: bool = Cargo.KINDS[pieces[i][0]].has("r") and Cargo.KINDS[pieces[j][0]].has("r")
 				var beside := Vector2(gap.x, gap.z).length() >= both.x if round_ else gap.x >= both.x or gap.z >= both.y
+				if Cargo.KINDS[pieces[i][0]].has("lies") and Cargo.KINDS[pieces[j][0]].has("lies"):
+					beside = Vector2(gap.y, gap.z).length() >= tall
 				clear = clear and (beside or gap.y >= tall)
 		_t.that(clear, "%s fits in the bed without overlaps" % kind)
 

@@ -41,6 +41,11 @@ func dress(truck_: Truck, look: Dictionary) -> void:
 	_place(1.0)
 
 
+## Shows the tailgate up or down.
+func let_down(down: bool) -> void:
+	pass
+
+
 func _part(mesh: Mesh, skin: Material, parent: Node3D) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
