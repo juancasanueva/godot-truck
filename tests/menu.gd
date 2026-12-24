@@ -2,6 +2,7 @@ extends SceneTree
 ## The menu shows every haul, region by region, and keeps what older versions saved: godot --headless -s tests/menu.gd
 
 const FILE := "user://menu_test.cfg"
+const RUNS := "user://menu_test_runs/"
 
 
 func _initialize() -> void:
@@ -19,6 +20,48 @@ func _open() -> Node:
 
 func _signs(game: Node) -> Array:
 	return game.post.get_children().filter(func(c: Node) -> bool: return c is Sign and c.note != "")
+
+
+## Drives a moment, loses some of the load, and is at the gate.
+func _deliver(game: Node, lose: int, ticks: int) -> void:
+	game._line_up(true)
+	game.state = game.RUN
+	game.haul.start()
+	for i in ticks:
+		await physics_frame
+	for i in lose:
+		game.haul.cargo.manifest.drop(i)
+	game.haul.truck.global_position.x = game.haul.goal_x + 0.5
+	while not game.slip.visible:
+		await process_frame
+
+
+## The best delivery is kept, and comes along on the next run.
+func _best(t: Check, game: Node) -> void:
+	await game._go(0)
+	t.that(game.best == null and game.haul.rival == null, "nobody to race on the first run")
+	game.haul.start()
+	game.haul._finish(false, "Wheels up")
+	while not game.slip.visible:
+		await process_frame
+	t.that(game.best == null, "a lost load is no best run")
+	await _deliver(game, 2, 60)
+	var first: Track = game.best
+	t.that(first != null and first.aboard == 12, "the first delivery is the best so far")
+	t.that(FileAccess.file_exists(RUNS + "hayloft_run.run"), "and it is saved")
+	await _deliver(game, 3, 60)
+	t.that(game.best == first and game.haul.rival == first, "a poorer one leaves it alone")
+	await _deliver(game, 0, 60)
+	t.that(game.best != first and game.best.aboard == 14, "a better one takes its place")
+	game._line_up(true)
+	t.that(game.haul.rival == game.best, "and drives along next time")
+	var g := InputEventAction.new()
+	g.action = "ghost"
+	g.pressed = true
+	game._unhandled_input(g)
+	t.that(game.haul.rival == null and not game.ghostly, "one key sends it away")
+	game._line_up(true)
+	t.that(game.haul.rival == null, "for the next run too")
 
 
 func _run() -> void:
@@ -49,6 +92,14 @@ func _run() -> void:
 	game._store("camera", 0)
 	saved.load(FILE)
 	t.that(saved.get_value("game", "last") is String, "the last haul is saved by its name")
+	await _best(t, game)
 	game.free()
+	game = await _open()
+	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")
+	t.that(not game.ghostly, "and so is the wish to drive alone")
+	game.free()
+	for name in DirAccess.get_files_at(RUNS):
+		DirAccess.remove_absolute(RUNS + name)
+	DirAccess.remove_absolute(RUNS)
 	DirAccess.remove_absolute(FILE)
 	t.finish(self)

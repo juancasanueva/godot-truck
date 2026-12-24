@@ -28,6 +28,9 @@ var file := SAVE
 var quality := 1
 var view := Eye.SIDE
 var region := 0
+## The best run of this haul, and whether it drives along.
+var best: Track
+var ghostly := true
 var _busy := false
 
 
@@ -36,6 +39,7 @@ func _ready() -> void:
 	saved.load(file)
 	quality = clampi(saved.get_value("game", "quality", 1), 0, 2)
 	view = saved.get_value("game", "camera", Eye.SIDE)
+	ghostly = saved.get_value("game", "ghost", true)
 	AudioServer.set_bus_mute(0, saved.get_value("game", "muted", false))
 	Keys.bind()
 	var layer := CanvasLayer.new()
@@ -101,6 +105,7 @@ func _load(index: int) -> void:
 	add_child(haul)
 	haul.build(index, quality)
 	haul.ended.connect(_on_ended)
+	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
 	noise.follow(haul)
 	saved.set_value("game", "last", Hauls.ALL[index].name)
@@ -111,6 +116,11 @@ func _load(index: int) -> void:
 	fade.tween_property(curtain, "modulate:a", 0.0, 0.7)
 	fade.tween_callback(curtain.hide)
 	_busy = false
+
+
+## Best runs live beside the file with the medals.
+func _run_file() -> String:
+	return "%s_runs/%s.run" % [file.get_basename(), str(haul.info.name).to_snake_case()]
 
 
 func _sign(title: String, note: String, side: String, wide: float, act: Callable) -> Sign:
@@ -216,7 +226,9 @@ func _line_up(again: bool) -> void:
 	haul.reset()
 	_rewire()
 	haul.eye.mode = view
+	haul.race(best if ghostly else null)
 	hud.watch(haul)
+	hud.best = best
 	hud.hints = 1.0
 	hud.show()
 
@@ -231,9 +243,19 @@ func _on_ended(delivered: bool, why: String) -> void:
 	var info := haul.info
 	var medal := haul.cargo.manifest.medal(haul.time, info.par) if delivered else 0
 	var score := haul.cargo.manifest.score(haul.time, info.par) if delivered else 0
-	var best: bool = delivered and score > int(saved.get_value(info.name, "score", 0))
-	if best:
+	var mark := Hauls.mark(info)
+	# What an older version of this road or load paid says nothing about this one.
+	var before: int = saved.get_value(info.name, "score", 0) if saved.get_value(info.name, "mark", mark) == mark else 0
+	var record: bool = delivered and score > before
+	if record:
 		saved.set_value(info.name, "score", score)
+		saved.set_value(info.name, "mark", mark)
+	if delivered and haul.track.whole and haul.track.beats(best):
+		record = record or (best != null and score == before)
+		best = haul.track
+		var failed := best.write(_run_file(), mark)
+		if failed != OK:
+			push_warning("The best run could not be saved: " + error_string(failed))
 	if medal > int(saved.get_value(info.name, "medal", 0)):
 		saved.set_value(info.name, "medal", medal)
 	saved.save(file)
@@ -243,7 +265,7 @@ func _on_ended(delivered: bool, why: String) -> void:
 		return
 	hud.hide()
 	haul.eye.mode = Eye.END
-	slip.show_note(haul, delivered, why, best)
+	slip.show_note(haul, delivered, why, record)
 	var signs: Array[Sign] = []
 	if delivered and medal > 0 and haul.index + 1 < Hauls.ALL.size():
 		var next := haul.index + 1
@@ -297,6 +319,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		view = Eye.CHASE if view == Eye.SIDE else Eye.SIDE
 		haul.eye.mode = view
 		_store("camera", view)
+	elif event.is_action_pressed("ghost") and state in [READY, RUN] and best:
+		ghostly = not ghostly
+		haul.race(best if ghostly else null)
+		_store("ghost", ghostly)
 
 
 func _physics_process(dt: float) -> void:

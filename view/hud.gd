@@ -7,7 +7,13 @@ const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging b
 ## What to know about a load with a will of its own, said at the start.
 const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"]}
 
+const AHEAD := Color(0.55, 0.86, 0.36)
+const BEHIND := Color(1.0, 0.70, 0.56)
+const GHOST := Color(0.74, 0.88, 1.0)
+
 var haul: Haul
+## The best run of this haul, whether or not it drives along.
+var best: Track
 var hints := 0.0
 ## Whether the last thing touched was a gamepad.
 var pad := false
@@ -202,7 +208,18 @@ func _clock(at: Vector2) -> void:
 		Ink.write(self, Ink.bold, Vector2(x + (cell - wide) * 0.5, at.y + 38), text[i], big, Ink.CREAM, 1.0)
 	var par := "Gold within " + Ink.clock(haul.info.par)
 	var w := Ink.semi.get_string_size(par, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 62 + 6), par, 25, Color(Ink.CREAM, 0.55) if late else Ink.YELLOW, 1.0)
+	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 62 + 6), par, 25, Color(Ink.CREAM, 0.55) if late else Ink.YELLOW, 2.0)
+	if haul.rival == null:
+		return
+	var gap := haul.gap()
+	var line := "Best run %s.%d, %d of %d" % [Ink.clock(haul.rival.seconds), int(haul.rival.seconds * 10.0) % 10, haul.rival.aboard, haul.rival.total]
+	var ink := GHOST
+	if haul.time > 1.0:
+		var level := absf(gap) < 0.05
+		line = "Level with your best" if level else "%.1f s %s your best" % [absf(gap), "ahead of" if gap < 0.0 else "behind"]
+		ink = GHOST if level else AHEAD if gap < 0.0 else BEHIND
+	w = Ink.semi.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 100), line, 25, ink, 2.2)
 
 
 ## Says what the last sign beside the road was about, until it is behind the truck.
@@ -223,7 +240,7 @@ func _warn(at: Vector2) -> void:
 		if danger.speed > 0:
 			var now := int(maxf(haul.truck.linear_velocity.x, 0.0) * 3.6)
 			advice = "%d km/h or faster, now %d" % [danger.speed, now]
-			ink = Color(0.55, 0.86, 0.36) if now >= danger.speed else Ink.YELLOW
+			ink = AHEAD if now >= danger.speed else Ink.YELLOW
 		var wide := Ink.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var x0 := at.x - (wide + 56.0) * 0.5
 		var c := Vector2(x0 + 21.0, at.y - 13.0)
@@ -269,6 +286,12 @@ func _strip(box: Rect2) -> void:
 	draw_line(g, g - Vector2(0, 25), Color(0, 0, 0, 0.4), 5.0, true)
 	draw_line(g, g - Vector2(0, 25), Ink.CREAM, 2.2, true)
 	draw_colored_polygon(PackedVector2Array([g - Vector2(0, 25), g + Vector2(17, -19), g - Vector2(0, 13)]), Ink.RED)
+	if haul.rival and haul.running:
+		var there := clampf(haul.rival.pose(haul.time)[0] / _road.length, 0.0, 1.0)
+		var c := Vector2(box.position.x + there * box.size.x, box.end.y - (_road.height(there * _road.length) - _low) * scale_y - 1.0)
+		draw_circle(c + Vector2(0, 1), 9.0, Color(0, 0, 0, 0.35), true, -1, true)
+		draw_circle(c, 7.5, GHOST, true, -1, true)
+		draw_circle(c, 4.6, Color(0.20, 0.27, 0.33), true, -1, true)
 	var at := Vector2(box.position.x + done * box.size.x, box.end.y - (_road.height(done * _road.length) - _low) * scale_y - 1.0)
 	draw_circle(at + Vector2(0, 1), 10.5, Color(0, 0, 0, 0.4), true, -1, true)
 	draw_circle(at, 9.0, Ink.CREAM, true, -1, true)
@@ -277,6 +300,8 @@ func _strip(box: Rect2) -> void:
 
 func _hints(seen: float) -> void:
 	var rows := [["RT" if pad else "→", "Drive"], ["LT" if pad else "←", "Brake, reverse"], ["Stick" if pad else "↑ ↓", "Lean the truck"], ["Y" if pad else "C", "Camera"], ["X" if pad else "R", "Start again"]]
+	if best:
+		rows.append(["LB" if pad else "G", "Ghost"])
 	var total := 0.0
 	for r: Array in rows:
 		total += _key_width(r[0]) + 12.0 + Ink.semi.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 34.0

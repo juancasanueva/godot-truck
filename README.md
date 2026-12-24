@@ -32,6 +32,7 @@ godot --path .
 | Lean the truck back, forward | ↑ ↓ or W S | Left stick |
 | Side or chase camera | C | Y |
 | Start again | R | X |
+| Ghost on or off | G | LB |
 | Pause | Esc or P | Start |
 | Sound, full screen | M, F11 | |
 
@@ -52,6 +53,12 @@ What is in the bed changes how to drive:
 
 ![A frightened goat jumping down from the truck, and crates of eggs after a hard landing](docs/loads.jpg)
 
+Your best delivery of every haul is kept, and drives along the next time as a truck you can see
+through. The display tells how far ahead of it or behind it you are. Best means best paid: first the
+load, then the time.
+
+![Behind the ghost of the best run, on a pasture at dusk and up an icy slope by moonlight](docs/ghost.jpg)
+
 Red triangles beside the road warn of what comes next:
 
 | Sign | What to do |
@@ -70,9 +77,9 @@ to your window: *Light* for integrated graphics that struggle, *Balanced* for re
 | Folder | What is there |
 |---|---|
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
-| `truck/` | Four cast wheels, engine and gearbox, and what you see of them |
+| `truck/` | Four cast wheels, engine and gearbox, what you see of them, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break and goats that jump |
-| `haul/` | The fifteen deliveries, their rules, the cameras, and the game flow |
+| `haul/` | The fifteen deliveries, their rules, the recording of runs, the cameras, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, and their shaders |
 | `view/` | Signs, delivery note and the display while driving |
 | `sound/` | Every sound, and the mix |
@@ -88,7 +95,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo haul world menu; do
+for t in route_profile manifest drivetrain cargo track haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 14); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
