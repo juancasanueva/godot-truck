@@ -381,12 +381,14 @@ func _watch() -> void:
 func _pause() -> void:
 	if state == PAUSED:
 		get_tree().paused = false
+		hud.queue_redraw()
 		state = RUN if haul.running else READY
 		after.hide()
 		hud.show()
 		return
 	state = PAUSED
 	get_tree().paused = true
+	hud.queue_redraw()
 	var signs: Array[Sign] = [
 		_sign("Carry on", haul.info.name, "", 400, _pause),
 		_sign("Start again", "", "", 290, _line_up.bind(true)),

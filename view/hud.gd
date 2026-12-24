@@ -72,7 +72,9 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if haul == null or haul.cargo == null:
 		return
-	_tally(Vector2(44, 40))
+	# The word "Paused" stands in the same corner.
+	if not get_tree().paused:
+		_tally(Vector2(44, 40))
 	_clock(Vector2(size.x - 44, 40))
 	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
 	_warn(Vector2(size.x * 0.5, 74))
