@@ -24,9 +24,11 @@ const PIECE := 7
 ## State, gait, fear, and whether it stands.
 const GOAT := 5
 
-## What was lost, as [tick, item], and what was heard, as [tick, name, level, pitch].
+## What was lost, as [tick, item], what was heard, as [tick, name, level, pitch], and what was felt, as
+## [tick, name, force].
 var losses := []
 var sounds := []
+var cues := []
 
 var _rows := PackedFloat32Array()
 var _row := PackedFloat32Array()
@@ -97,9 +99,21 @@ func hear(name: String, level: float, pitch: float) -> void:
 	sounds.append([ticks(), name, level, pitch])
 
 
+func cue(name: String, force: float) -> void:
+	cues.append([ticks(), name, force])
+
+
 ## The sounds after one place on the film, up to another one.
 func heard(from: float, to: float) -> Array:
-	return sounds.filter(func(s: Array) -> bool: return s[0] > from and s[0] <= to).map(func(s: Array) -> Array: return s.slice(1))
+	return _between(sounds, from, to)
+
+
+func felt(from: float, to: float) -> Array:
+	return _between(cues, from, to)
+
+
+static func _between(events: Array, from: float, to: float) -> Array:
+	return events.filter(func(s: Array) -> bool: return s[0] > from and s[0] <= to).map(func(s: Array) -> Array: return s.slice(1))
 
 
 ## Puts the truck and its load where they were. They must be frozen, or physics will have its own opinion.

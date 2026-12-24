@@ -59,6 +59,7 @@ func roll(moment: Dictionary) -> void:
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		body.freeze = true
 	haul.truck.parked = false
+	haul.view.driver.calm()
 	# Crates that break later on are still whole.
 	_breaks = haul.breaks.filter(func(b: Array) -> bool: return b[0] > head)
 	for b: Array in _breaks:
@@ -100,6 +101,8 @@ func stop() -> void:
 		bodies[i].angular_velocity = _speeds[i][1]
 		bodies[i].reset_physics_interpolation()
 	_think(true)
+	haul.view.driver.calm()
+	haul.act(haul.mood(), 1.0)
 	done.emit()
 
 
@@ -129,6 +132,8 @@ func _physics_process(dt: float) -> void:
 			haul.shell(b[1], true, true)
 	for s: Array in haul.reel.heard(was, head):
 		heard.emit(s[0], s[1], s[2])
+	for c: Array in haul.reel.felt(was, head):
+		haul.act(c[0], c[1])
 
 
 func _show() -> void:

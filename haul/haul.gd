@@ -58,6 +58,7 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	eye.ground = world.ground
 	add_child(eye)
 	add_child(replay)
+	spilled.connect(func(_item: int) -> void: cue(1.0, "lost"))
 	reset()
 
 
@@ -98,7 +99,7 @@ func reset() -> void:
 	add_child(dust)
 	dust.raise(truck, world.look.dust, world.look.wet)
 	_dust = dust
-	truck.thumped.connect(eye.thump)
+	truck.thumped.connect(cue.bind("thump"))
 	cargo = Cargo.new()
 	add_child(cargo)
 	cargo.stow(truck, _freight, info.get("load", "dairy"))
@@ -154,6 +155,24 @@ func shell(body: RigidBody3D, broken: bool, splash := false) -> void:
 ## Whether this tick goes on the film: all of the run, and what still rolls about after it.
 func filming() -> bool:
 	return running or (over and _since < OUTRO and not replay.rolling)
+
+
+## Something that is felt in the cab: now, and again when the film is shown.
+func cue(force: float, what: String) -> void:
+	if filming():
+		reel.cue(what, force)
+	act(what, force)
+
+
+func act(what: String, force: float) -> void:
+	if what == "thump":
+		eye.thump(force * (0.45 if replay.rolling else 1.0))
+	view.driver.react(what, force)
+
+
+## What the driver thinks of how it ended.
+func mood() -> String:
+	return "glad" if delivered and cargo.manifest.medal(time, info.par) > 0 else "sorry"
 
 
 ## What to show again, if anything was lost.
@@ -221,4 +240,5 @@ func _finish(delivered_: bool, why_: String) -> void:
 	cargo.counting = false
 	truck.parked = true
 	truck.lean = 0.0
+	cue(1.0, mood())
 	ended.emit(delivered, why)

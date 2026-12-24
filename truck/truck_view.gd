@@ -4,15 +4,11 @@ extends Node3D
 
 ## The lamps in the order the model file holds them, near and far side.
 const LENSES := ["Lens", "Amber", "Lens", "Amber", "Fog lens", "Fog lens", "Red lens", "Red lens"]
-const HEAD := Vector3(1.32, 1.84, 0.50)
 
 var truck: Truck
+var driver := Driver.new()
 var _wheels: Array[MeshInstance3D] = []
 var _axles: Array[MeshInstance3D] = []
-var _head: Node3D
-var _nod := Vector2.ZERO
-var _nod_speed := Vector2.ZERO
-var _last := Vector3.ZERO
 var _lamps: Array[Light3D] = []
 var _glows := {}
 
@@ -20,16 +16,14 @@ var _glows := {}
 func dress(truck_: Truck, look: Dictionary) -> void:
 	truck = truck_
 	var models := Materials.meshes("res://truck/truck.glb")
-	for name: String in ["Cab", "Frame", "Bed", "Crew"]:
+	for name: String in ["Cab", "Frame", "Bed"]:
 		_part(models[name], Materials.skin("res://truck/skin/" + name), self)
 	var paint := Materials.skin("res://truck/skin/Cab")
 	paint.clearcoat_enabled = true
 	paint.clearcoat = 0.35
 	paint.clearcoat_roughness = 0.25
-	_head = Node3D.new()
-	_head.position = HEAD
-	add_child(_head)
-	_part(models["Head"], Materials.skin("res://truck/skin/Head"), _head).position = -HEAD
+	add_child(driver)
+	driver.dress(models, truck)
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.albedo_color = Color(0.10, 0.12, 0.115, 0.16)
@@ -114,15 +108,6 @@ func _physics_process(dt: float) -> void:
 	if truck == null:
 		return
 	_place(1.0 - exp(-28.0 * dt))
-	# The driver's head lags behind the cab like a weight on a spring.
-	var push := (truck.linear_velocity - _last) / maxf(dt, 0.0001)
-	_last = truck.linear_velocity
-	var local := truck.global_basis.inverse() * push
-	var pull := Vector2(clampf(local.x, -30.0, 30.0) * 0.55, clampf(local.y, -40.0, 40.0) * 0.012)
-	_nod_speed += (-_nod * 190.0 - _nod_speed * 15.0 + pull) * dt
-	_nod += _nod_speed * dt
-	_head.rotation.z = clampf(_nod.x, -0.35, 0.35)
-	_head.position.y = HEAD.y - clampf(_nod.y * 4.0, -0.02, 0.03)
 	if _glows.has("Red lens"):
 		_glows["Red lens"].emission_energy_multiplier = 4.0 if truck.pedal < -0.05 and truck.drive.gear > 0 else (1.0 if _lamps else 0.0)
 
