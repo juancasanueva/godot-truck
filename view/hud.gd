@@ -26,12 +26,15 @@ var _road: RouteProfile
 var _low := 0.0
 var _high := 1.0
 var _fell := {}
+## How much of the latest flight is still shown.
+var _flown := 0.0
 var _advice := ""
 
 
 func watch(haul_: Haul) -> void:
 	haul = haul_
 	_fell.clear()
+	_flown = 0.0
 	var kinds := haul.cargo.items.map(func(b: RigidBody3D) -> String: return b.get_meta("kind"))
 	_advice = "milk" if haul.cargo.milk else ""
 	for kind: String in ["crate", "goat", "log"]:
@@ -65,6 +68,7 @@ func _input(event: InputEvent) -> void:
 func _process(dt: float) -> void:
 	for k: int in _fell:
 		_fell[k] = maxf(_fell[k] - dt * 0.9, 0.0)
+	_flown = 1.0 if haul and haul.running and haul.truck.airborne > Haul.HOP else maxf(_flown - dt * 0.7, 0.0)
 	if visible:
 		queue_redraw()
 
@@ -78,6 +82,8 @@ func _draw() -> void:
 	_clock(Vector2(size.x - 44, 40))
 	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
 	_warn(Vector2(size.x * 0.5, 74))
+	if _flown > 0.0:
+		_flight(Vector2(size.x * 0.5, 172))
 	# Someone who is stuck needs to be told about starting again.
 	var help := maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0))
 	if help > 0.01:
@@ -316,6 +322,14 @@ func _warn(at: Vector2) -> void:
 		var w := Ink.semi.get_string_size(advice, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
 		Ink.write(self, Ink.semi, Vector2(at.x - w * 0.5, at.y + 34), advice, 27, ink, 1.0)
 		return
+
+
+## How far the truck flies, counted while it is in the air.
+func _flight(at: Vector2) -> void:
+	var seen := minf(_flown * 2.0, 1.0)
+	for line: Array in [[Ink.bold, "%.0f m" % haul.flight.y, 62, 0.0, Ink.CREAM], [Ink.semi, "%.1f s in the air" % haul.flight.x, 27, 32.0, Ink.YELLOW]]:
+		var long: float = line[0].get_string_size(line[1], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2]).x
+		Ink.write(self, line[0], Vector2(at.x - long * 0.5, at.y + line[3]), line[1], line[2], Color(line[4], seen), seen)
 
 
 func _strip(box: Rect2) -> void:

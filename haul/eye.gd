@@ -80,7 +80,8 @@ func _process(dt: float) -> void:
 
 ## Where the camera stands and looks, both seen from the truck, and its field of view.
 func _pose(which: int, going: Vector3) -> Array:
-	var pace := clampf(going.x, -6.0, 14.0)
+	var pace := clampf(going.x, -6.0, 16.0)
+	var fast := maxf(pace, 0.0) * maxf(pace, 0.0)
 	match which:
 		FILM:
 			return shot
@@ -92,7 +93,10 @@ func _pose(which: int, going: Vector3) -> Array:
 		END:
 			var b := sin(_time * 0.09) * 0.10
 			return [Vector3(4.6, 0.0, 14.4).rotated(Vector3.UP, b) + Vector3(0.0, 2.5, 0.0), Vector3(0.45, 1.95, 0.0), FOVS[END]]
-	return [Vector3(0.2 + pace * 0.16, 2.7 + pace * 0.03, 12.6 + maxf(pace, 0.0) * 0.18), Vector3(1.0 + pace * 0.24, 2.05, 0.0), FOVS[SIDE]]
+	# Further off the faster it goes, to see where a flight will end, and a little ahead of the ups and
+	# downs, because the camera comes after the truck.
+	var lead := clampf(going.y, -8.0, 6.0) * 0.09
+	return [Vector3(0.2 + pace * 0.16 + fast * 0.008, 2.7 + fast * 0.006 + lead, 12.6 + fast * 0.038), Vector3(1.0 + pace * 0.24 + fast * 0.012, 2.05 + lead, 0.0), FOVS[SIDE]]
 
 
 func _aim() -> void:

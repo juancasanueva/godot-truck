@@ -33,6 +33,8 @@ func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 	if haul.cargo.milk:
 		rows.append(["Milk", m.tell(m.aboard(), m.total)])
 	rows.append(["On the road", Ink.clock(haul.time)])
+	if haul.farthest >= 1.0:
+		rows.append(["Longest flight", "%.0f m" % haul.farthest])
 	medal = 0
 	if delivered:
 		medal = m.medal(haul.time, haul.info.par)
@@ -74,11 +76,11 @@ func _draw() -> void:
 		var w := Ink.semi.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 		Ink.write(self, Ink.semi, Vector2(PAPER.x - 44 - w, y), r[1], 32, ink)
 		draw_line(Vector2(54, y + 12), Vector2(PAPER.x - 44, y + 12), Color(ink, 0.25), 1.0)
-		y += 52.0
+		y += 52.0 if rows.size() < 6 else 45.0
 	if remark:
 		Ink.write(self, Ink.semi, Vector2(54, y + 8), remark, 27, Ink.RED)
 	if medal > 0:
-		_stamp(Vector2(PAPER.x - 118, 452), clampf((_age - 0.55) / 0.12, 0.0, 1.0))
+		_stamp(Vector2(PAPER.x - 118, 466), clampf((_age - 0.55) / 0.12, 0.0, 1.0))
 	draw_set_transform(Vector2.ZERO)
 
 
