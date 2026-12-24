@@ -6,11 +6,11 @@ signal dropped(item: int, body: RigidBody3D)
 signal broke(item: int, body: RigidBody3D)
 
 ## Round freight has a radius and a height, the rest a size (long, high, wide). "breaks" is the knock in
-## m/s that ruins the contents; how much one piece can take differs by a seventh either way.
+## m/s that ruins the contents of a common piece; the weakest takes a seventh less, the strongest half as much again.
 const KINDS := {
 	"cheese": {"r": 0.32, "tall": 0.2, "mass": 38.0, "friction": 0.7},
 	"churn": {"r": 0.19, "tall": 0.62, "mass": 30.0, "friction": 0.5},
-	"crate": {"size": Vector3(0.60, 0.27, 0.40), "mass": 17.0, "friction": 0.8, "breaks": 2.9},
+	"crate": {"size": Vector3(0.60, 0.27, 0.40), "mass": 17.0, "friction": 0.8, "breaks": 3.3},
 	"goat": {"size": Goat.SIZE},
 }
 const GRACE := 0.55
@@ -46,12 +46,16 @@ const LOADS := {
 	# Market day: every stack stands well above the sides.
 	"market": {"cheese": [[0.30, -0.42, 5], [0.30, 0.42, 5], [-0.40, -0.44, 4], [-0.40, 0.40, 4]],
 		"churn": []},
-	# Eggs only, in two layers.
-	"eggs": {"crate": [[0.32, -0.66, 2], [0.32, 0.0, 2], [0.32, 0.66, 2], [-0.36, -0.66, 2], [-0.36, 0.0, 2], [-0.36, 0.66, 2]]},
+	# Eggs only, stacked where the headboard holds them.
+	"eggs": {"crate": [[0.32, -0.66, 3], [0.32, 0.0, 3], [0.32, 0.66, 3], [-0.36, -0.66, 1], [-0.36, 0.0, 1], [-0.36, 0.66, 1]]},
 	# From farm to farm: milk behind, eggs in front.
-	"farm": {"crate": [[0.32, -0.66, 2], [0.32, 0.0, 2], [0.32, 0.66, 2], [-0.36, -0.44, 1], [-0.36, 0.44, 1]],
-		"churn": [[-1.02, -0.5], [-1.04, 0.42], [-1.52, -0.3], [-1.54, 0.5]]},
-	"goats": {"goat": [[0.10, -0.66, 0], [0.14, -0.12, 1], [0.06, 0.44, 0], [-0.80, -0.62, 1], [-0.84, 0.0, 0], [-0.78, 0.62, 1], [-1.75, -0.60, 0], [-1.80, -0.02, 0], [-1.74, 0.58, 1]]},
+	"farm": {"crate": [[0.32, -0.66, 3], [0.32, 0.0, 2], [0.32, 0.66, 3]],
+		"churn": [[-0.32, -0.5], [-0.34, 0.42], [-0.82, -0.3], [-0.84, 0.5]]},
+	"goats": {"goat": [[0.22, -0.62, 0], [0.24, 0.0, 1], [0.20, 0.62, 0], [-0.56, -0.36, 1], [-0.58, 0.36, 0],
+		[-1.35, -0.62, 1], [-1.36, 0.0, 0], [-1.34, 0.62, 1], [-2.12, -0.36, 0], [-2.10, 0.36, 1]]},
+	# A bit of everything, and the goats have no respect for the cheese.
+	"ark": {"cheese": [[0.30, -0.42, 3], [0.30, 0.42, 3]], "churn": [[-2.24, -0.5], [-2.24, 0.0], [-2.24, 0.5]],
+		"goat": [[-0.55, -0.5, 0], [-0.55, 0.5, 1], [-1.40, -0.55, 1], [-1.38, 0.05, 0], [-1.40, 0.62, 1]]},
 }
 
 
@@ -93,7 +97,7 @@ func stow(truck_: Truck, make_view: Callable, kind := "dairy") -> void:
 		add_child(body)
 		body.global_transform = truck.global_transform * Transform3D(Basis(Vector3.UP, entry[2]), entry[1])
 		items.append(body)
-		_limits.append(KINDS[entry[0]].get("breaks", INF) * (0.85 + 0.3 * fposmod(items.size() * 0.618, 1.0)))
+		_limits.append(KINDS[entry[0]].get("breaks", INF) * (0.85 + 0.75 * fposmod(items.size() * 0.618, 1.0)))
 	manifest = Manifest.new(items.size())
 	_away.resize(items.size())
 	knocks.resize(items.size())

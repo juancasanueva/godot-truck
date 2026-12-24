@@ -60,6 +60,7 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	var stuck := 0.0
 	var fell := []
 	cargo.dropped.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d@%.0f" % [i, truck.global_position.x]))
+	cargo.broke.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d broke@%.0f" % [i, truck.global_position.x]))
 	while clock < LIMIT and truck.global_position.x < road.length - 26.0 and stuck < 12.0 and truck.global_position.y > road.height(truck.global_position.x) - 2.0:
 		var x := truck.global_position.x
 		var tilt := truck.global_rotation.z

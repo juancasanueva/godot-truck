@@ -18,6 +18,7 @@ func _run() -> void:
 	await process_frame
 	await _eggs()
 	await _goats()
+	await _leaps()
 	_t.finish(self)
 
 
@@ -74,7 +75,7 @@ func _eggs() -> void:
 	_t.that(_cargo.items.all(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == "crate"), "a load of eggs is all crates")
 	await _drop(0.15)
 	_t.that(_cargo.manifest.aboard() == all, "a soft landing breaks nothing, %d of %d whole" % [_cargo.manifest.aboard(), all])
-	await _drop(2.4)
+	await _drop(3.4)
 	var broken := range(all).filter(func(i: int) -> bool: return _cargo.manifest.broken(i))
 	var here := broken.filter(func(i: int) -> bool: return _aboard(_cargo.items[i]))
 	_t.that(here.size() >= 2, "a hard landing breaks crates that stay in the truck, %d of %d" % [here.size(), all])
@@ -87,6 +88,19 @@ func _eggs() -> void:
 	_cargo.items[here[0]].global_position += Vector3(0.0, 1.0, 4.0)
 	await _wait(1.0)
 	_t.that(_cargo.manifest.aboard() == left and not ["dropped", here[0]] in _said, "a broken crate that falls off is not lost twice")
+
+
+## Wherever it stands in the bed, a goat that jumps clears the side.
+func _leaps() -> void:
+	await _load_up("goats")
+	var herd := _cargo.herd
+	for goat in herd:
+		goat.fear = 1.0
+		goat.startle(3.0, 0.01)
+		await _wait(0.35)
+	await _wait(2.5)
+	var out := herd.filter(func(g: Goat) -> bool: return g.state == Goat.FREE).size()
+	_t.that(out == herd.size(), "every goat that jumps clears the side, %d of %d" % [out, herd.size()])
 
 
 func _goats() -> void:

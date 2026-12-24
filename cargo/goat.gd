@@ -10,10 +10,14 @@ const SIZE := Vector3(0.74, 0.66, 0.26)
 const WEIGHT := 48.0
 ## How well hooves hold, as an acceleration in m/s2.
 const GRIP := 7.5
+## How fast it goes up and out, and how high its middle is over the bed when the hooves clear the side.
+const UP := 4.6
+const OUT := 2.7
+const CLEAR := 0.78
 ## Knocks below this many m/s are only the road.
 const CALM := 1.0
 ## How much fear a knock of 1 m/s more than that brings in a second.
-const JUMPY := 4.5
+const JUMPY := 3.3
 
 enum {RIDING, CROUCHING, LEAPING, FREE}
 
@@ -35,6 +39,7 @@ var _turn := 0.0
 var _wait := 0.0
 var _since := 0.0
 var _side := 1.0
+var _over := false
 
 
 func _init(truck_: Truck, herd_: Array[Goat]) -> void:
@@ -110,7 +115,13 @@ func _physics_process(dt: float) -> void:
 			if _since > 0.4 and standing:
 				_leap(home, under)
 		LEAPING:
+			# Straight up along the boards first, then out over them.
+			if not _over and home.basis.y.dot(global_position - home * Truck.BED.position) > CLEAR:
+				_over = true
+				linear_velocity.z = _side * OUT
 			if _since > 0.25 and standing:
+				collision_layer = 4
+				collision_mask = 1 | 2 | 4
 				if Truck.BED.grow(0.1).has_point(at):
 					# It fell back into the bed, and has to pluck up its courage again.
 					state = RIDING
@@ -163,7 +174,11 @@ func _choose(at: Vector2) -> Vector2:
 func _leap(home: Transform3D, under: Vector3) -> void:
 	state = LEAPING
 	_since = 0.0
-	linear_velocity = under + home.basis.y * 3.9 + Vector3(0.0, 0.0, _side * 2.5)
+	# Over the backs of the others, not into them.
+	collision_layer = 0
+	collision_mask = 1 | 2
+	_over = false
+	linear_velocity = under + home.basis.y * UP
 	leapt.emit()
 	for other in herd:
 		if other != self and other.state == RIDING:
