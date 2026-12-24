@@ -174,7 +174,7 @@ func timber(kind: String) -> Node3D:
 	var node := MeshInstance3D.new()
 	var name := kind.capitalize()
 	var stock := Materials.meshes("res://scenery/timber.glb")
-	for more: String in ["dangers", "warnings"]:
+	for more: String in ["dangers", "warnings", "wind/mast"]:
 		if not stock.has(name):
 			stock = Materials.meshes("res://scenery/%s.glb" % more)
 	node.mesh = stock[name]

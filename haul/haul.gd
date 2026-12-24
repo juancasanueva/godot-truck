@@ -42,6 +42,7 @@ var stuck := 0.0
 var _dust: Dust
 var herd: Herd
 var birds: Birds
+var gusts: Gusts
 var _breath := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
@@ -66,6 +67,9 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	birds = Birds.new()
 	add_child(birds)
 	birds.build(info, world.ground)
+	gusts = Gusts.new()
+	add_child(gusts)
+	gusts.build(world.road, world.ground, world.look, world.timber)
 	eye = Eye.new()
 	eye.ground = world.ground
 	add_child(eye)
@@ -87,6 +91,7 @@ func reset() -> void:
 		_dust.queue_free()
 	herd.reset()
 	birds.reset()
+	gusts.reset()
 	_breath = 0.0
 	time = 0.0
 	running = false
@@ -177,6 +182,7 @@ func filming() -> bool:
 func show_neighbours(at: float) -> void:
 	herd.show_at(at)
 	birds.show_at(at)
+	gusts.show_at(at)
 
 
 ## Something that is felt in the cab: now, and again when the film is shown.
@@ -242,6 +248,7 @@ func _physics_process(dt: float) -> void:
 	if (running or over) and not replay.rolling:
 		herd.tick(truck, dt)
 		birds.tick(truck)
+		gusts.tick(cargo)
 	if filming():
 		reel.note(truck, cargo)
 		if over:

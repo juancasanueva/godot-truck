@@ -365,3 +365,12 @@ if __name__ == '__main__':
     save('rain', far[:, None] * .16 + np.roll(far, 7001)[:, None] * [.06, -.06] + drops * .55, .6, 4)
     # Wheels in mud: a slow suck and slap.
     save('mud', grains(4., 420, 140, 900, 3, .05) + .5 * grains(4., 1500, 300, 2600, 3), .6)
+    # A gust over a gorge: a deep push of air with a whistle in the ropes of the bridge.
+    n = 9 * RATE
+    push = shape(rng.standard_normal(n), band(70, 520, .8))
+    t = np.arange(n) / n
+    whistle = sum(shape(rng.standard_normal(n), band(f * .985, f * 1.015, 3.)) * (.5 + .5 * np.sin(2 * np.pi * (k + 2) * t + k)) * a
+                  for k, (f, a) in enumerate(((610, 1.), (905, .7), (1370, .35))))
+    hiss = shape(rng.standard_normal(n), band(1800, 7000, .8)) * (.6 + .4 * np.sin(2 * np.pi * 5 * t))
+    one = push / np.abs(push).max() + .30 * whistle / np.abs(whistle).max() + .16 * hiss / np.abs(hiss).max()
+    save('gale', one[:, None] * .8 + np.roll(one, 9001)[:, None] * [.35, -.35], .75)

@@ -16,6 +16,8 @@ var gaps: Array[Vector2] = []
 var holes: Array[Vector2] = []
 var ice: Array[Vector2] = []
 var mud: Array[Vector2] = []
+## Bridges on which the wind comes in gusts, as (from, to, how strong).
+var winds: Array[Vector3] = []
 ## Where a log lies across the road, as (x, how far it stands above the ground).
 var logs := PackedVector2Array()
 ## What a driver should be told about, as {kind, at, sign, and for a jump the least speed in km/h}.
@@ -88,6 +90,9 @@ func _note(s: Dictionary, from: float) -> void:
 			for i: int in s.n:
 				logs.append(Vector2(from + s.len * (i + 0.5) / s.n, s.get("up", 0.15)))
 		"gap":
+			if s.has("wind"):
+				winds.append(Vector3(from, from + s.len, s.wind))
+				dangers.append({"kind": "wind", "at": from, "speed": 0, "sign": maxf(from - WARNING - (9.0 if s.has("sag") else 0.0), 4.0)})
 			if not s.has("sag"):
 				return
 			kind = "sag"

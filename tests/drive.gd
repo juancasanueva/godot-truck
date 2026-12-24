@@ -44,6 +44,9 @@ func _drive(t: Check, haul: Dictionary) -> void:
 	world.add_child(herd)
 	herd.build(haul.get("cows", []), ground, false)
 	Bridge.span_all(world, road, func(_kind: String) -> Node3D: return null)
+	var gusts := Gusts.new()
+	world.add_child(gusts)
+	gusts.build(road)
 	var truck := Truck.new()
 	world.add_child(truck)
 	truck.road = road
@@ -70,10 +73,12 @@ func _drive(t: Check, haul: Dictionary) -> void:
 		var tilt := truck.global_rotation.z
 		var pace := _pace(road, x, truck.speed)
 		herd.tick(truck, 1.0 / 120.0)
+		gusts.tick(cargo)
 		var free := herd.ahead(x)
 		if free < 26.0:
 			herd.honk(x)
 			pace = minf(pace, sqrt(maxf(free - 3.0, 0.0) * 3.0))
+		pace = minf(pace, _lull(gusts, x, truck.speed))
 		truck.pedal = clampf((pace - truck.speed) * 0.6, -0.6, 1.0)
 		truck.lean = _lean(road, truck, tilt)
 		await physics_frame
@@ -94,6 +99,21 @@ func _drive(t: Check, haul: Dictionary) -> void:
 		t.that(cargo.manifest.aboard() >= cargo.manifest.total * 0.7, haul.name + ": a careful driver earns silver")
 	world.queue_free()
 	await process_frame
+
+
+## Stops before a windy bridge until there is time to cross it in a lull. Haste makes the driver ignore the wind.
+func _lull(gusts: Gusts, x: float, speed: float) -> float:
+	for i in gusts.spans.size():
+		var left := gusts.spans[i].x - 3.6 - x
+		if left < -0.4 or left > 16.0 or haste > 1.0 or reckless:
+			continue
+		# From here to the far side.
+		var there := left / maxf(speed, 3.5)
+		var across := (gusts.spans[i].y - gusts.spans[i].x + 6.0) / maxf(speed, 4.6)
+		for k in 24:
+			if Gusts.blow(gusts.clock / 120.0 + there + across * k / 23.0, i) > 0.1:
+				return sqrt(maxf(left - 0.4, 0.0) * 3.0)
+	return INF
 
 
 ## Slows down for logs and for ice that runs downhill.
