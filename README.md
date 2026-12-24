@@ -99,6 +99,7 @@ cd models && python3 massif.py             # mountains
 ```
 
 `models/*.py` files that begin with "Blender payload" run inside Blender, after `kit.py`.
+Before both goes one line that tells where the project is: `REPO = "/path/to/godot-truck/"`.
 
 ## Credits
 

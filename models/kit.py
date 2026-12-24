@@ -6,7 +6,8 @@ import random
 from math import sin, cos, pi, tau, radians, hypot, atan2
 from mathutils import Vector, Matrix
 
-REPO = "/home/juancasanueva/Projects/godot-truck/"
+# REPO is the project folder, ending in a slash. It is set by a line sent before this file, because
+# safe mode does not let a script ask where it is.
 RAW = REPO + "models/source/"
 luck = random.Random(5)
 
