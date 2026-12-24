@@ -2,7 +2,7 @@ class_name Hud
 extends Control
 ## What the driver needs while hauling: the load, the clock, and the lie of the road.
 
-const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"], "cow": ["Cows on the road", ""]}
+const WARNINGS := {"logs": ["Logs on the road", "Slow down"], "sag": ["Sagging bridge", "Take it slowly"], "jump": ["Broken bridge", ""], "ice": ["Ice", "Brake early"], "mud": ["Mud", "Keep your foot down"], "cow": ["Cows on the road", ""]}
 
 ## What to know about a load with a will of its own, said at the start.
 const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat": ["Goats on board", "Bumps scare them, and scared goats jump out"]}

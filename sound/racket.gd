@@ -21,7 +21,7 @@ func _ready() -> void:
 		var limit := AudioEffectHardLimiter.new()
 		limit.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0, limit)
-	for name: String in LOOPS.keys() + ["gravel", "planks", "rush"]:
+	for name: String in LOOPS.keys() + ["gravel", "planks", "rush", "mud", "rain"]:
 		_loops[name] = _player("res://sound/%s.ogg" % name, true)
 	for i in 14:
 		_shots.append(_player("", false))
@@ -159,7 +159,10 @@ func _process(dt: float) -> void:
 			for gap in haul.world.road.gaps:
 				if w.point.x > gap.x - 0.5 and w.point.x < gap.y + 0.5:
 					bridge += 0.25
-	_mix("gravel", rolling * (1.0 - bridge) * 0.65, 0.85 + absf(t.speed) * 0.02)
+	var mire := haul.world.road.mire(t.global_position.x)
+	_mix("mud", rolling * mire * 0.9, 0.8 + absf(t.speed) * 0.03)
+	_mix("rain", haul.world.look.rain * 0.34, 1.0)
+	_mix("gravel", rolling * (1.0 - bridge) * (1.0 - mire * 0.8) * 0.65, 0.85 + absf(t.speed) * 0.02)
 	_mix("planks", bridge * clampf(absf(t.speed) * 0.18, 0.0, 0.8), clampf(absf(t.speed) * 0.105 / 0.3, 0.3, 3.0))
 	_mix("rush", clampf(absf(t.speed) * 0.018 + minf(t.airborne, 0.6) * 0.3, 0.0, 0.4), 1.0)
 	_mix("air", 0.42, 1.0)

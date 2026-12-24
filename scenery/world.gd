@@ -2,8 +2,8 @@ class_name World
 extends Node3D
 ## Everything around the road: light, sky, land, mountains and plants.
 
-## As many stretches of ice as ground.gdshader has room for.
-const MOST_ICE := 16
+## As many stretches of ice, and of mud, as ground.gdshader has room for.
+const MOST_RUNS := 16
 
 var road: RouteProfile
 var ground: RouteGround
@@ -12,6 +12,7 @@ var sun: DirectionalLight3D
 var env: Environment
 var planting: Planting
 var snowfall: Snowfall
+var rain: Rain
 ## Cows on the meadow, only to look at.
 var grazers: Array[CowView] = []
 
@@ -44,6 +45,10 @@ func build(haul: Dictionary, quality: int) -> void:
 		snowfall = Snowfall.new()
 		add_child(snowfall)
 		snowfall.begin(look.snowfall, quality)
+	if look.rain > 0.0:
+		rain = Rain.new()
+		add_child(rain)
+		rain.begin(look.rain, quality, ground)
 
 
 ## Small herds on the meadow behind the road.
@@ -140,13 +145,14 @@ func _light(quality: int) -> void:
 func _soil() -> ShaderMaterial:
 	var at := "res://scenery/ground/%s_%s.webp"
 	var values := {"noise": Materials.noise(), "trail_tint": look.trail_tint, "soil_tint": look.soil_tint, "soil_tint_dry": look.soil_dry,
-		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet}
-	var runs := PackedVector2Array(road.ice)
-	if runs.size() > MOST_ICE:
-		push_error("only %d stretches of ice can be drawn, not %d" % [MOST_ICE, runs.size()])
-	values.ice_count = mini(runs.size(), MOST_ICE)
-	runs.resize(MOST_ICE)
-	values.ice = runs
+		"rock_tint": look.over_tint, "over_tint": look.over_tint, "over_amount": look.over_amount, "wet": look.wet, "rain": look.rain}
+	for kind: String in ["ice", "mud"]:
+		var runs := PackedVector2Array(road.get(kind))
+		if runs.size() > MOST_RUNS:
+			push_error("only %d stretches of %s can be drawn, not %d" % [MOST_RUNS, kind, runs.size()])
+		values[kind + "_count"] = mini(runs.size(), MOST_RUNS)
+		runs.resize(MOST_RUNS)
+		values[kind] = runs
 	for layer: Array in [["trail", "trail"], ["soil", look.soil], ["rock", "rock"], ["over", look.over], ["snow", "snow"]]:
 		values[layer[0] + "_color"] = load(at % [layer[1], "color"])
 		values[layer[0] + "_detail"] = load(at % [layer[1], "detail"])
@@ -225,3 +231,5 @@ func follow(truck: Truck) -> void:
 	planting.grass.set_shader_parameter("truck", Vector4(at.x, at.y, at.z, truck.linear_velocity.x))
 	if snowfall:
 		snowfall.follow(at)
+	if rain:
+		rain.follow(at)

@@ -8,6 +8,7 @@ var truck: Truck
 var _clouds: Array[GPUParticles3D] = []
 var _stones: GPUParticles3D
 var _smoke: GPUParticles3D
+var _clods: Array[GPUParticles3D] = []
 
 static var _puff: Texture2D
 
@@ -17,6 +18,8 @@ func raise(truck_: Truck, tint: Color, wet: float) -> void:
 	for i in 2:
 		_clouds.append(_cloud(tint, 0.30 * (1.0 - wet * 0.75), 1.1, 60))
 	_stones = _pebbles(tint)
+	for i in 2:
+		_clods.append(_mud())
 	_smoke = _cloud(Color(0.13, 0.13, 0.14), 0.30, 0.42, 36)
 	_smoke.lifetime = 1.3
 	var m: ParticleProcessMaterial = _smoke.process_material
@@ -140,6 +143,22 @@ func _pebbles(tint: Color) -> GPUParticles3D:
 	return p
 
 
+## Clods and drops that the wheels throw up out of mud.
+func _mud() -> GPUParticles3D:
+	var p := _pebbles(Color(0.30, 0.21, 0.14))
+	p.amount = 90
+	p.lifetime = 1.1
+	var m: ParticleProcessMaterial = p.process_material
+	m.direction = Vector3(-1.0, 0.95, 0.0)
+	m.spread = 28.0
+	m.initial_velocity_min = 1.6
+	m.initial_velocity_max = 6.0
+	m.scale_min = 0.4
+	m.scale_max = 2.0
+	((p.draw_pass_1 as SphereMesh).material as StandardMaterial3D).roughness = 0.35
+	return p
+
+
 func _physics_process(_dt: float) -> void:
 	if truck == null:
 		return
@@ -149,6 +168,11 @@ func _physics_process(_dt: float) -> void:
 		if w.touch:
 			churn = clampf(absf(w.slip) * 0.20 + maxf(absf(truck.speed) - 1.5, 0.0) * 0.075, 0.0, 1.0)
 			_clouds[i].global_position = Vector3(w.point.x - 0.15, w.point.y + 0.12, truck.global_position.z)
+		var mire := truck.road.mire(w.point.x) if truck.road and w.touch else 0.0
+		_clods[i].global_position = w.point + Vector3(-0.2, 0.10, 0.0)
+		_clods[i].amount_ratio = mire * clampf(absf(truck.speed) * 0.13 + absf(w.slip) * 0.30, 0.0, 1.0)
+		_clods[i].emitting = _clods[i].amount_ratio > 0.04
+		churn *= 1.0 - mire
 		_clouds[i].amount_ratio = churn
 		_clouds[i].emitting = churn > 0.02
 	var rear := truck.wheels[3]

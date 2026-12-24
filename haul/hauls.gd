@@ -31,7 +31,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Milk Round", "place": "Milk and eggs, farm to farm",
-		"seed": 31, "rough": 0.18, "par": 63.0, "look": "pasture", "hour": "dusk", "load": "farm", "cows": [79.0, 360.0, 363.2],
+		"seed": 31, "rough": 0.18, "par": 65.0, "look": "pasture", "hour": "dusk", "load": "farm", "cows": [79.0, 360.0, 363.2],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 22.0, "rise": -2.0},
@@ -57,7 +57,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Late Milking", "place": "The goats go home by headlight",
-		"seed": 37, "rough": 0.2, "par": 66.0, "look": "pasture", "hour": "night", "load": "goats", "cows": [409.0, 412.4],
+		"seed": 37, "rough": 0.2, "par": 69.0, "look": "pasture", "hour": "night", "load": "goats", "cows": [409.0, 412.4],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -2.8},
@@ -105,11 +105,11 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Corduroy Road", "place": "Eggs over logs in the morning mist",
-		"seed": 53, "rough": 0.24, "par": 85.0, "look": "forest", "hour": "dawn", "load": "eggs",
+		"seed": 53, "rough": 0.24, "par": 86.0, "look": "forest", "hour": "dawn", "load": "eggs",
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "logs", "len": 18.0, "n": 6, "up": 0.18},
-			{"kind": "run", "len": 22.0, "rise": -3.0},
+			{"kind": "mud", "len": 22.0, "rise": -3.0},
 			{"kind": "whoops", "len": 30.0, "n": 5, "amp": 0.7},
 			{"kind": "logs", "len": 20.0, "n": 8, "up": 0.2, "rise": 1.4},
 			{"kind": "gap", "len": 20.0, "depth": 5.0, "sag": 1.4},
@@ -130,12 +130,13 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Owl Hollow", "place": "Churns through the dark wood",
-		"seed": 61, "rough": 0.24, "par": 86.0, "look": "forest", "hour": "night", "load": "churns",
+		"seed": 61, "rough": 0.24, "par": 92.0, "look": "forest", "hour": "night", "load": "churns", "rain": 1.0,
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -4.0},
 			{"kind": "hollow", "len": 24.0, "amp": 3.0},
 			{"kind": "logs", "len": 18.0, "n": 6, "up": 0.22},
+			{"kind": "mud", "len": 24.0, "rise": 0.8},
 			{"kind": "run", "len": 22.0, "rise": 5.4},
 			{"kind": "gap", "len": 26.0, "depth": 6.5, "sag": 1.8},
 			{"kind": "whoops", "len": 35.0, "n": 5, "amp": 1.0, "rise": -2.0},
@@ -143,14 +144,14 @@ const ALL: Array[Dictionary] = [
 			{"kind": "hollow", "len": 22.0, "amp": 2.8, "rise": 1.0},
 			{"kind": "steps", "len": 26.0, "n": 6, "rise": 4.0},
 			{"kind": "logs", "len": 20.0, "n": 6, "up": 0.26},
-			{"kind": "run", "len": 20.0, "rise": -3.4},
+			{"kind": "mud", "len": 22.0, "rise": -3.4},
 			{"kind": "gap", "len": 22.0, "depth": 6.0, "sag": 1.6},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
 			{"kind": "kicker", "len": 26.0, "amp": 1.8, "drop": 5.0},
 			{"kind": "whoops", "len": 42.0, "n": 6, "amp": 1.0, "rise": -4.0},
 			{"kind": "hollow", "len": 22.0, "amp": 3.0},
 			{"kind": "logs", "len": 20.0, "n": 8, "up": 0.22},
-			{"kind": "run", "len": 26.0, "rise": -2.0},
+			{"kind": "mud", "len": 28.0, "rise": -1.0},
 			{"kind": "run", "len": 46.0, "rise": 0.0},
 		],
 	},
@@ -180,7 +181,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Broken Span", "place": "Four bridges, none of them whole",
-		"seed": 71, "rough": 0.26, "par": 81.0, "look": "scree", "hour": "dawn", "cows": [100.0, 572.0],
+		"seed": 71, "rough": 0.26, "par": 84.0, "look": "scree", "hour": "dawn", "cows": [100.0, 572.0],
 		"sections": [
 			{"kind": "run", "len": 30.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -3.0},
@@ -329,10 +330,11 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "The Wedding Haul", "place": "Churns on cheese, guests waiting",
-		"seed": 127, "rough": 0.24, "par": 145.0, "look": "forest", "hour": "dusk", "load": "feast",
+		"seed": 127, "rough": 0.24, "par": 157.0, "look": "forest", "hour": "dusk", "load": "feast", "rain": 0.7,
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "logs", "len": 20.0, "n": 6, "up": 0.24},
+			{"kind": "mud", "len": 24.0, "rise": 1.0},
 			{"kind": "run", "len": 24.0, "rise": -4.0},
 			{"kind": "whoops", "len": 35.0, "n": 5, "amp": 1.08, "rise": -1.0},
 			{"kind": "gap", "len": 26.0, "depth": 7.0, "sag": 1.8},
@@ -347,6 +349,7 @@ const ALL: Array[Dictionary] = [
 			{"kind": "kicker", "len": 30.0, "amp": 2.0, "drop": 6.0},
 			{"kind": "whoops", "len": 30.0, "n": 6, "amp": 0.82, "rise": -1.4},
 			{"kind": "gap", "len": 26.0, "depth": 7.0, "sag": 2.2},
+			{"kind": "mud", "len": 26.0, "rise": 1.2},
 			{"kind": "run", "len": 24.0, "rise": 5.0},
 			{"kind": "logs", "len": 16.0, "n": 5, "up": 0.3},
 			{"kind": "run", "len": 26.0, "rise": -3.4},
@@ -355,12 +358,13 @@ const ALL: Array[Dictionary] = [
 			{"kind": "run", "len": 24.0, "rise": 5.6},
 			{"kind": "kicker", "len": 30.0, "amp": 1.9, "drop": 6.0},
 			{"kind": "whoops", "len": 35.0, "n": 7, "amp": 0.82, "rise": -2.0},
+			{"kind": "mud", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 48.0, "rise": 0.0},
 		],
 	},
 	{
 		"name": "Over the Top", "place": "Every pass between here and the fair",
-		"seed": 131, "rough": 0.28, "par": 162.0, "look": "scree", "hour": "night", "load": "ark", "cows": [786.0, 789.3],
+		"seed": 131, "rough": 0.28, "par": 165.0, "look": "scree", "hour": "night", "load": "ark", "cows": [786.0, 789.3],
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
@@ -440,7 +444,7 @@ static func mark(haul: Dictionary) -> int:
 	var load_: String = haul.get("load", "dairy")
 	var parts := [haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0), haul.par, load_, Cargo.LOADS[load_]]
 	# Hauls without these keep the mark they had before there were any.
-	for key: String in ["cows"]:
+	for key: String in ["cows", "rain"]:
 		if haul.has(key):
 			parts.append([key, haul[key]])
 	return var_to_str(parts).hash()

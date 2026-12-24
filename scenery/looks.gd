@@ -79,12 +79,17 @@ const SNOWFALL := {
 	"sky": "res://scenery/sky/snow.webp", "sun_at": 222.1 / 360.0, "fog": 0.0032, "mist": 0.008, "haze_height": 0.5, "veiled": true,
 }
 
+## Low cloud and rain: a grey light from everywhere.
+const RAIN := {
+	"sky": "res://scenery/sky/snow.webp", "sun_at": 222.1 / 360.0, "fog": 0.0024, "mist": 0.0075, "haze_height": 0.5, "veiled": true, "lamps": true,
+}
+
 
 ## The landscape of a haul in the light of its hour.
 static func of(haul: Dictionary) -> Dictionary:
 	var look: Dictionary = ALL[haul.look].duplicate()
 	look.look_name = haul.look
-	look.merge({"snowed": 0.0, "lamps": false, "dark": false, "disc": 1.0, "sky_tint": Vector3.ONE, "moon_size": 0.0, "veiled": false, "snowfall": haul.get("snowfall", 0.0)})
+	look.merge({"snowed": 0.0, "lamps": false, "dark": false, "disc": 1.0, "sky_tint": Vector3.ONE, "moon_size": 0.0, "veiled": false, "snowfall": haul.get("snowfall", 0.0), "rain": haul.get("rain", 0.0)})
 	look.merge(HOURS[haul.get("hour", "day")], true)
 	if look.snowfall > 0.0:
 		var energy: float = look.sky_energy
@@ -96,6 +101,18 @@ static func of(haul: Dictionary) -> Dictionary:
 		look.haze = look.haze.lerp(Color(0.62, 0.70, 0.82), 0.5)
 		look.disc = 0.0
 		look.moon_size = 0.0
+	if look.rain > 0.0:
+		var energy: float = look.sky_energy
+		look.merge(RAIN, true)
+		look.sky_energy = energy * (1.0 if look.dark else 1.05)
+		look.sun_energy *= 0.8 if look.dark else 0.30
+		look.ambient *= 1.5 if look.dark else 1.35
+		look.sun = look.sun.lerp(Color(0.74, 0.82, 0.94), 0.75)
+		look.haze = look.haze.lerp(Color(0.46, 0.53, 0.60), 0.7)
+		look.disc = 0.0
+		look.moon_size = 0.0
+		look.wet = 1.0
+		look.exposure *= 1.0 if look.dark else 1.14
 	if look.snowed > 0.0 and not look.dark:
 		# White ground throws the light back.
 		look.exposure = minf(look.exposure, 0.95)

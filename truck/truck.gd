@@ -21,6 +21,9 @@ const DAMP_OUT := 7200.0
 const WHEEL_INERTIA := 9.0
 const GRIP := 1.12
 const BRAKE := 5200.0
+## What mud takes, as a share of the weight, and how much more for every m/s.
+const MUD := 0.09
+const MUD_FAST := 0.013
 const LEAN := 27000.0
 const LEAN_GROUNDED := 9000.0
 ## A knock is the speed the truck loses or gains within this many seconds. In m/s, a careful driver
@@ -206,6 +209,11 @@ func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque:
 	w.slip = slip
 	w.angle += w.spin * dt
 	apply_force(tangent * pull, w.point - global_position)
+	var mire := road.mire(w.point.x) if road else 0.0
+	if mire > 0.0:
+		# Mud closes round the wheel and drags at it, more the faster it goes.
+		var going := over.dot(tangent)
+		apply_force(-tangent * push * mire * clampf(going * 1.5, -1.0, 1.0) * (MUD + MUD_FAST * absf(going)), w.point - global_position)
 	return true
 
 

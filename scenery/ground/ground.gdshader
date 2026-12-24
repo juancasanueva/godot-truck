@@ -23,6 +23,9 @@ uniform float wet = 0.25;
 // Stretches of ice on the road, as from and to along x.
 uniform vec2 ice[16];
 uniform int ice_count = 0;
+uniform vec2 mud[16];
+uniform int mud_count = 0;
+uniform float rain = 0.0;
 
 varying vec3 place;
 varying vec3 facing;
@@ -41,6 +44,22 @@ void lay(inout vec4 color, inout vec4 detail, inout float level, vec4 c, vec4 d,
 	color = mix(color, c, k);
 	detail = mix(detail, d, k);
 	level = mix(level, mine, k);
+}
+
+// Rings from drops that fall into standing water, as a slope.
+vec2 ripples(vec2 at) {
+	vec2 slope = vec2(0.0);
+	for (int k = 0; k < 3; k++) {
+		vec2 grid = at * (4.0 + float(k) * 1.7) + float(k) * 3.7;
+		vec2 cell = floor(grid);
+		vec2 luck = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+		float age = fract(TIME * (1.3 + luck.x * 0.5) + luck.y);
+		vec2 off = fract(grid) - 0.5 - (luck - 0.5) * 0.4;
+		float far = length(off);
+		float ring = (far - age * 0.45) * 26.0;
+		slope += off / max(far, 0.01) * sin(ring) * exp(-ring * ring * 0.12) * (1.0 - age);
+	}
+	return slope;
 }
 
 void fragment() {
@@ -113,8 +132,44 @@ void fragment() {
 		glint = mix(glint, 0.85, clear);
 		glaze = clear;
 	}
+	float mire = 0.0;
+	for (int i = 0; i < mud_count; i++) {
+		mire = max(mire, smoothstep(mud[i].x - 0.8, mud[i].x + 1.4, at.x + (mid.b - 0.5) * 3.5) * smoothstep(mud[i].y + 0.8, mud[i].y - 1.4, at.x + (mid.r - 0.5) * 3.5));
+	}
+	vec2 rough = vec2(0.0);
+	if (mire > 0.004) {
+		// Churned up from edge to edge, smooth where the wheels went, with water standing in between.
+		mire *= smoothstep(2.7, 2.0, abs(at.y) + (mid.g - 0.5) * 1.1);
+		vec4 lumps = texture(noise, at * vec2(0.55, 0.80));
+		vec4 fine = texture(noise, at * 2.1);
+		float off = (abs(at.y) - 0.86 - (mid.b - 0.5) * 0.22) / 0.24;
+		float rut = exp(-off * off);
+		vec3 clay = mix(vec3(0.060, 0.037, 0.022), vec3(0.150, 0.098, 0.060), lumps.g * 0.7 + fine.g * 0.3) * mix(1.0, 0.62, rut);
+		color.rgb = mix(color.rgb, clay, mire);
+		// Treads press bars across the ruts.
+		float bars = sin(at.x * 21.0 + 5.0 * sign(at.y) * (abs(at.y) - 0.86)) * rut * smoothstep(0.35, 0.55, mid.g);
+		rough = (vec2(lumps.r - 0.5, lumps.b - 0.5) * 1.5 + (fine.rb - 0.5) * 0.9) * mire * (1.0 - rut * 0.6) + vec2(bars * 0.22 * mire, 0.0);
+		detail = mix(detail, vec4(clamp(0.5 + rough * 0.75, 0.02, 0.98), mix(0.46, 0.30, rut), 0.85 + 0.15 * fine.g), mire);
+		glint = mix(glint, 0.5, mire);
+	}
+	float pool = 0.0;
+	if (rain > 0.0 || mire > 0.004) {
+		// Water gathers in the ruts and in every dip, most of all in mud.
+		float level_ = texture(noise, at * vec2(0.10, 0.34) + 0.3).g + 0.16 * exp(-pow((abs(at.y) - 0.86) / 0.34, 2.0));
+		float path = clamp(COLOR.r, 0.0, 1.0) * smoothstep(0.965, 0.990, facing.y);
+		pool = smoothstep(mix(0.66, 0.60, mire), mix(0.70, 0.63, mire), level_ + (detail.a - 0.8) * -0.10) * path * max(rain, mire * 0.8) * step(COLOR.a, 0.3);
+		float soaked = rain * (1.0 - smoothstep(0.2, 0.5, COLOR.a));
+		color.rgb *= mix(1.0, 0.60, soaked * (1.0 - mire));
+		detail.b = mix(detail.b, detail.b * 0.58, soaked);
+		color.rgb = mix(color.rgb, mix(color.rgb * 0.45, vec3(0.055, 0.042, 0.030), 0.5), pool);
+		vec2 rings = ripples(at) * rain;
+		detail.xy = mix(detail.xy, 0.5 + rings * 0.10, pool);
+		detail.a = mix(detail.a, 1.0, pool);
+		glint = mix(glint, 0.55, pool);
+		glaze = max(glaze, pool * 0.98);
+	}
 	ALBEDO = color.rgb;
-	ROUGHNESS = mix(clamp(detail.b, 0.3, 1.0), 0.09, glaze);
+	ROUGHNESS = mix(clamp(detail.b, mix(0.3, 0.22, max(rain, mire)), 1.0), mix(0.09, 0.05, pool), glaze);
 	SPECULAR = glint;
 	AO = detail.a;
 	AO_LIGHT_AFFECT = 0.4;

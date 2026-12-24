@@ -5,6 +5,7 @@ extends RefCounted
 
 const STEP := 0.1
 const ICE_GRIP := 0.30
+const MUD_GRIP := 0.52
 ## How far ahead of a danger its sign stands.
 const WARNING := 16.0
 
@@ -14,6 +15,7 @@ var gaps: Array[Vector2] = []
 ## Where the deck of a bridge is missing.
 var holes: Array[Vector2] = []
 var ice: Array[Vector2] = []
+var mud: Array[Vector2] = []
 ## Where a log lies across the road, as (x, how far it stands above the ground).
 var logs := PackedVector2Array()
 ## What a driver should be told about, as {kind, at, sign, and for a jump the least speed in km/h}.
@@ -80,6 +82,8 @@ func _note(s: Dictionary, from: float) -> void:
 			speed = ceili(leap(holes[-1]) * 3.6 / 5.0) * 5
 		"ice":
 			ice.append(Vector2(from, from + s.len))
+		"mud":
+			mud.append(Vector2(from, from + s.len))
 		"logs":
 			for i: int in s.n:
 				logs.append(Vector2(from + s.len * (i + 0.5) / s.n, s.get("up", 0.15)))
@@ -115,7 +119,7 @@ static func _ease(t: float) -> float:
 
 static func _shape(s: Dictionary, t: float) -> float:
 	match s.kind:
-		"run", "logs", "ice":
+		"run", "logs", "ice", "mud":
 			return s.get("rise", 0.0) * _ease(t)
 		"gap":
 			return s.get("rise", 0.0) * _ease(t) - s.get("sag", 0.0) * 0.5 * (1.0 - cos(TAU * t))
@@ -183,7 +187,15 @@ func grip(x: float) -> float:
 	var hold := _grip
 	for run in ice:
 		hold = lerpf(hold, ICE_GRIP, smoothstep(run.x, run.x + 2.0, x) * smoothstep(run.y, run.y - 2.0, x))
-	return hold
+	return lerpf(hold, MUD_GRIP, mire(x))
+
+
+## How deep the wheels sink in, from 0 to 1.
+func mire(x: float) -> float:
+	for run in mud:
+		if x > run.x and x < run.y:
+			return smoothstep(run.x, run.x + 2.0, x) * smoothstep(run.y, run.y - 2.0, x)
+	return 0.0
 
 
 ## The speed that carries a truck over a hole with a little to spare, in metres per second.

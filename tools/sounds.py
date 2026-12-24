@@ -352,3 +352,16 @@ if __name__ == '__main__':
         save(f'clank{k}', knock(.8, [(f * (1 + .012 * (k - 1)), d, g) for f, d, g in ((318, .50, 1.), (497, .34, .65), (781, .26, .5), (1176, .17, .32), (1730, .10, .22), (2630, .06, .12))], .35, 500, 5200, .005), .7)
     for k in range(2):
         save(f'flutter{k}', flutter(9 + 4 * k), .7)
+    # Rain on leaves far away, on the road, and single drops on the roof of the cab.
+    far = shape(rng.standard_normal((n := 12 * RATE)), band(700, 9000, .7)) * .5
+    drops = np.zeros((n, 2))
+    for k in range(1500):
+        f = rng.uniform(900, 5200)
+        t = np.arange(int(.03 * RATE)) / RATE
+        one = (np.sin(2 * np.pi * f * t) * .7 + rng.standard_normal(len(t)) * .5) * np.exp(-t / rng.uniform(.002, .006)) * rng.random() ** 3
+        i = rng.integers(0, n - len(t))
+        side = rng.uniform(-.8, .8)
+        drops[i:i + len(t)] += one[:, None] * [1 - side, 1 + side]
+    save('rain', far[:, None] * .16 + np.roll(far, 7001)[:, None] * [.06, -.06] + drops * .55, .6, 4)
+    # Wheels in mud: a slow suck and slap.
+    save('mud', grains(4., 420, 140, 900, 3, .05) + .5 * grains(4., 1500, 300, 2600, 3), .6)
