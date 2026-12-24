@@ -267,7 +267,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Blue Ice", "place": "To the market as the snow comes down",
-		"seed": 101, "rough": 0.2, "par": 105.0, "look": "winter", "hour": "dusk", "load": "market", "snowfall": 1.0, "grip": 0.8,
+		"seed": 101, "rough": 0.2, "par": 112.0, "look": "winter", "hour": "dusk", "load": "market", "snowfall": 1.0, "grip": 0.8,
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "ice", "len": 24.0, "rise": -2.6},
@@ -298,7 +298,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "The Cornice", "place": "Nothing on the left but stars",
-		"seed": 113, "rough": 0.22, "par": 115.0, "look": "winter", "hour": "night", "load": "churns", "grip": 0.8,
+		"seed": 113, "rough": 0.22, "par": 117.0, "look": "winter", "hour": "night", "load": "churns", "grip": 0.8,
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 5.4},
@@ -329,7 +329,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "The Wedding Haul", "place": "Churns on cheese, guests waiting",
-		"seed": 127, "rough": 0.24, "par": 130.0, "look": "forest", "hour": "dusk", "load": "feast",
+		"seed": 127, "rough": 0.24, "par": 145.0, "look": "forest", "hour": "dusk", "load": "feast",
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "logs", "len": 20.0, "n": 6, "up": 0.24},
@@ -360,7 +360,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Over the Top", "place": "Every pass between here and the fair",
-		"seed": 131, "rough": 0.28, "par": 141.0, "look": "scree", "hour": "night", "load": "feast",
+		"seed": 131, "rough": 0.28, "par": 158.0, "look": "scree", "hour": "night", "load": "feast",
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
@@ -392,7 +392,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Last Bell", "place": "Midnight, snow, and every churn we own",
-		"seed": 149, "rough": 0.24, "par": 150.0, "look": "winter", "hour": "night", "load": "churns", "snowfall": 1.0, "grip": 0.8,
+		"seed": 149, "rough": 0.24, "par": 156.0, "look": "winter", "hour": "night", "load": "churns", "snowfall": 1.0, "grip": 0.8,
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "ice", "len": 24.0, "rise": -3.0},
