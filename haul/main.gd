@@ -20,6 +20,7 @@ var hud := Hud.new()
 var post := Post.new()
 var slip := Slip.new()
 var after := Post.new()
+var board := Board.new()
 var film := Film.new()
 var rumble := Rumble.new()
 var curtain := ColorRect.new()
@@ -38,6 +39,8 @@ var ghostly := true
 var shaking := true
 ## Whether there is music, on the road and by the signs.
 var musical := true
+## Opens a page outside the game; tests put something else here.
+var browse: Callable = OS.shell_open
 var _busy := false
 
 
@@ -53,7 +56,7 @@ func _ready() -> void:
 	Keys.bind()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	for c: Control in [hud, film, post, slip, after, curtain]:
+	for c: Control in [hud, film, post, board, slip, after, curtain]:
 		layer.add_child(c)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +87,7 @@ func _ready() -> void:
 	slip.hide()
 	after.hide()
 	post.hide()
+	board.hide()
 	var last: Variant = saved.get_value("game", "last", "")
 	await _load(Hauls.index_of(FIRST_THREE[clampi(last, 0, 2)] if last is int else str(last)))
 	_menu()
@@ -101,6 +105,7 @@ func _fit() -> void:
 	post.position = Vector2(86, 74)
 	slip.position = Vector2(size.x - Slip.PAPER.x - 110, (size.y - Slip.PAPER.y) * 0.5 - 30)
 	after.position = Vector2(86, 74)
+	board.position = Vector2(size.x - board.size.x - 80, (size.y - board.size.y) * 0.5)
 
 
 func _load(index: int) -> void:
@@ -158,6 +163,7 @@ func _menu() -> void:
 	hud.hide()
 	slip.hide()
 	after.hide()
+	board.hide()
 	haul.reset()
 	_rewire()
 	haul.eye.mode = Eye.SHOW
@@ -182,6 +188,7 @@ func _hang(chosen: int) -> void:
 	for i in signs.size():
 		signs[i].turned.connect(_turn.bind(i))
 	signs.append(_sign("Settings", "", "", 290, _settings))
+	signs.append(_sign("About", "", "", 290, _about))
 	signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
 	post.fill("Runaway Rind", signs)
 	post.show()
@@ -208,6 +215,28 @@ func _settings(chosen := 0) -> void:
 	post.fill("Settings", signs)
 	post.show()
 	signs[chosen].grab_focus()
+
+
+## What the game is and who made what, on a sheet of paper beside the signs.
+func _about(chosen := 0) -> void:
+	var signs: Array[Sign] = [
+		_sign("The game's page", Board.PAGE.trim_prefix("https://"), "", 416, func() -> void: browse.call(Board.PAGE)),
+		_sign("Licenses", "", "", 290, _licenses),
+		_sign("Back", "", "", 290, _menu),
+	]
+	post.fill("About", signs)
+	post.show()
+	board.tell()
+	_fit()
+	signs[chosen].grab_focus()
+
+
+func _licenses() -> void:
+	var signs: Array[Sign] = [_sign("Back", "", "", 290, _about.bind(1))]
+	post.fill("Licenses", signs)
+	board.read_licenses()
+	_fit()
+	signs[0].grab_focus()
 
 
 static func _word(on: bool) -> String:
@@ -413,7 +442,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause()
 		elif state == REPLAY:
 			haul.replay.stop()
-		elif state == DONE or (state == MENU and post.heading == "Settings"):
+		elif state == MENU and post.heading == "Licenses":
+			_about(1)
+		elif state == DONE or (state == MENU and post.heading in ["Settings", "About"]):
 			_menu()
 	elif event.is_action_pressed("ui_accept") and state == REPLAY:
 		haul.replay.stop()

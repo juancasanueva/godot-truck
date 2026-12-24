@@ -107,6 +107,8 @@ lost, and waits when you do.
 | Music | Only the music |
 | Shaking | The shaking picture, and the vibration of the gamepad |
 
+**About** in the menu tells who made what, and holds the licenses of everything in the game.
+
 ## How it is put together
 
 | Folder | What is there |
@@ -116,7 +118,7 @@ lost, and waits when you do.
 | `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
 | `haul/` | The twenty-one deliveries, their rules, the recording and replay of runs, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
-| `view/` | Signs, delivery note and the display while driving |
+| `view/` | Signs, delivery note, the About page and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
 | `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |

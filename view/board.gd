@@ -1,0 +1,166 @@
+class_name Board
+extends Control
+## A sheet of paper beside the signs: what the game is, who made what, and the licenses.
+
+const PAGE := "https://github.com/juancasanueva/godot-truck"
+const FONT_LICENSE := "res://view/fonts/OFL.txt"
+const ABOUT := Vector2(640, 660)
+const READER := Vector2(820, 740)
+const INK := Color(0.13, 0.14, 0.20)
+const EDGE := 54.0
+## Where the second column begins, and how wide it is.
+const COLUMN := 214.0
+## How fast held keys move the text.
+const PACE := 900.0
+
+## Whether it shows the licenses.
+var reading := false
+var _rows: Array = []
+var _text := RichTextLabel.new()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.position = Vector2(EDGE, 40)
+	_text.size = READER - Vector2(EDGE + 30.0, 40 + 78)
+	_text.focus_mode = Control.FOCUS_NONE
+	_text.add_theme_font_override("normal_font", Ink.medium)
+	_text.add_theme_font_size_override("normal_font_size", 21)
+	_text.add_theme_color_override("default_color", INK)
+	var bar := _text.get_v_scroll_bar()
+	for look: Array in [["scroll", 0.10], ["grabber", 0.45], ["grabber_highlight", 0.60], ["grabber_pressed", 0.75]]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(INK, look[1])
+		box.set_corner_radius_all(4)
+		box.content_margin_left = 4.0
+		box.content_margin_right = 4.0
+		bar.add_theme_stylebox_override(look[0], box)
+	add_child(_text)
+
+
+func tell() -> void:
+	reading = false
+	size = ABOUT
+	_text.hide()
+	_rows = [
+		["Made by", "Juan Casanueva"],
+		["Made with", "Godot Engine %d.%d and Blender 5.3" % [Engine.get_version_info().major, Engine.get_version_info().minor]],
+		["Photographs", "Ground, bark, rocks, plants and skies are scans and photographs from Poly Haven, who give them to everyone (CC0)"],
+		["Lettering", "Barlow Condensed, by The Barlow Project Authors"],
+		["All the rest", "Truck, driver, loads, animals, village, mountains, music and sounds were made for this game"],
+	]
+	show()
+	queue_redraw()
+
+
+func read_licenses() -> void:
+	reading = true
+	size = READER
+	if _text.get_parsed_text() == "":
+		_write_licenses()
+	_text.scroll_to_line(0)
+	_text.show()
+	show()
+	queue_redraw()
+
+
+## Every license that has to come along with the game: the engine's, those of its parts, and the typeface's.
+func _write_licenses() -> void:
+	_part("Godot Engine", Engine.get_license_text())
+	var letters := FileAccess.get_file_as_string(FONT_LICENSE)
+	if letters == "":
+		push_error("The license of the typeface is missing: " + FONT_LICENSE)
+	_part("Barlow Condensed", letters)
+	var parts := PackedStringArray()
+	for p: Dictionary in Engine.get_copyright_info():
+		var owners := {}
+		for part: Dictionary in p.parts:
+			for owner_: String in part.copyright:
+				owners["© %s (%s)" % [owner_, part.license]] = true
+		parts.append(p.name + "\n" + "\n".join(owners.keys()))
+	_part("Parts of Godot Engine", "\n\n".join(parts))
+	var texts: Dictionary = Engine.get_license_info()
+	for name: String in texts:
+		_part("The license " + name, texts[name])
+
+
+func _part(title: String, text: String) -> void:
+	_text.push_font(Ink.bold, 31)
+	_text.add_text(title + "\n")
+	_text.pop()
+	_text.add_text(text.strip_edges() + "\n\n\n")
+
+
+## Everything the sheet says, as plain text.
+func words() -> String:
+	if reading:
+		return _text.get_parsed_text()
+	var all := PackedStringArray([_version(), _what()])
+	for r: Array in _rows:
+		all.append("%s: %s" % r)
+	return "\n".join(all)
+
+
+func scroll() -> float:
+	return _text.get_v_scroll_bar().value
+
+
+static func _version() -> String:
+	return "Version " + str(ProjectSettings.get_setting("application/config/version", ""))
+
+
+static func _what() -> String:
+	return "A tired dairy truck, a load that nobody tied down, and %d hauls over the Alps." % Hauls.ALL.size()
+
+
+func _process(dt: float) -> void:
+	if not visible or not reading:
+		return
+	var bar := _text.get_v_scroll_bar()
+	bar.value += Input.get_axis("ui_up", "ui_down") * PACE * dt
+	for step: Array in [["ui_page_up", -0.9], ["ui_page_down", 0.9]]:
+		if Input.is_action_just_pressed(step[0]):
+			bar.value += bar.page * step[1]
+
+
+func _draw() -> void:
+	Ink.paper(self, size)
+	if reading:
+		draw_line(Vector2(EDGE, size.y - 66), Vector2(size.x - 44, size.y - 66), Color(INK, 0.25), 1.0)
+		# A cream key on cream paper needs an edge.
+		var edge := StyleBoxFlat.new()
+		edge.bg_color = Color(INK, 0.45)
+		edge.set_corner_radius_all(7)
+		draw_style_box(edge, Rect2(EDGE, size.y - 50, Ink.key_width("↑ ↓"), 36).grow(1.5))
+		var wide := Ink.key(self, Vector2(EDGE, size.y - 24), "↑ ↓", 1.0)
+		Ink.write(self, Ink.medium, Vector2(EDGE + wide + 14, size.y - 24), "Read on", 25, INK)
+		return
+	Ink.write(self, Ink.semi, Vector2(EDGE, 58), _version(), 25, Color(INK, 0.72))
+	Ink.write(self, Ink.bold, Vector2(EDGE - 2, 114), "Runaway Rind", 62, INK)
+	var y := 134.0 + _block(Vector2(EDGE, 134), _what(), size.x - EDGE - 190.0, 27)
+	y += 22.0
+	for r: Array in _rows:
+		draw_line(Vector2(EDGE, y), Vector2(size.x - 44, y), Color(INK, 0.25), 1.0)
+		Ink.write(self, Ink.semi, Vector2(EDGE, y + 35), r[0], 25, Color(INK, 0.72))
+		y += 9.0 + _block(Vector2(COLUMN, y + 9.0), r[1], size.x - COLUMN - 44.0, 25) + 11.0
+	_seal(Vector2(size.x - 104, 100))
+
+
+## Text that wraps, from its upper left corner. Returns how tall it became.
+func _block(at: Vector2, text: String, wide: float, tall: int) -> float:
+	draw_multiline_string(Ink.medium, at + Vector2(0, Ink.medium.get_ascent(tall)), text, HORIZONTAL_ALIGNMENT_LEFT, wide, tall, -1, INK)
+	return Ink.medium.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, tall).y
+
+
+## The dairy's stamp: a mountain with snow on it, inside two rings.
+func _seal(at: Vector2) -> void:
+	draw_set_transform(at, 0.16)
+	var ink := Color(Ink.RED.darkened(0.12), 0.85)
+	draw_arc(Vector2.ZERO, 66, 0, TAU, 72, ink, 4.0, true)
+	draw_arc(Vector2.ZERO, 58, 0, TAU, 72, ink, 1.6, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(-44, 12), Vector2(-20, -18), Vector2(-9, -6), Vector2(8, -40), Vector2(44, 12)]), ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(8, -34), Vector2(19, -18), Vector2(12, -21), Vector2(6, -13), Vector2(0, -18)]), Ink.CREAM)
+	for line: Array in [["MURMELHORN", 32.0, 19], ["No 7", 49.0, 16]]:
+		var w := Ink.bold.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2]).x
+		Ink.write(self, Ink.bold, Vector2(-w * 0.5, line[1]), line[0], line[2], ink)
+	draw_set_transform(Vector2.ZERO)

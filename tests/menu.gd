@@ -128,6 +128,48 @@ func _film(t: Check, game: Node) -> void:
 	t.that(_offers(game, "Watch it again").is_empty(), "a full load has nothing to show")
 
 
+func _find(game: Node, start: String) -> Sign:
+	for c in game.post.get_children():
+		if c is Sign and not c.is_queued_for_deletion() and c.title.begins_with(start):
+			return c
+	return null
+
+
+## Who made what, and the licenses that have to travel with the game.
+func _about(t: Check, game: Node) -> void:
+	game._menu()
+	t.that(_find(game, "About") != null and not game.board.visible, "there is a sign that leads to what the game is about")
+	_find(game, "About").pressed.emit()
+	t.that(game.post.heading == "About" and game.board.visible and not game.board.reading, "a sheet of paper tells about it")
+	var said: String = game.board.words()
+	for name: String in [ProjectSettings.get_setting("application/config/version"), "%d hauls" % Hauls.ALL.size(), "Godot Engine 4.8", "Blender", "Poly Haven", "Barlow"]:
+		t.that(name != "" and said.contains(name), "it names " + name)
+	t.that(game.board.position.x > game.post.position.x + 416.0 and game.get_viewport().get_visible_rect().encloses(game.board.get_rect()), "beside the signs and on the screen")
+	var opened := []
+	game.browse = func(url: String) -> void: opened.append(url)
+	_find(game, "The game's page").pressed.emit()
+	t.that(opened == [Board.PAGE] and Board.PAGE.begins_with("https://"), "one sign opens the page of the game")
+	_find(game, "Licenses").pressed.emit()
+	t.that(game.post.heading == "Licenses" and game.board.reading, "the licenses have a page of their own")
+	said = game.board.words()
+	for part: String in [Engine.get_license_text(), FileAccess.get_file_as_string("res://view/fonts/OFL.txt"), Engine.get_license_info()["Zlib"]]:
+		t.that(part.length() > 500 and said.contains(part.strip_edges()), "with the whole of the one that begins " + part.strip_edges().left(40))
+	t.that(Engine.get_copyright_info().all(func(p: Dictionary) -> bool: return said.contains(p.name)), "and every part of the engine")
+	for i in 30:
+		await process_frame
+	var from: float = game.board.scroll()
+	Input.action_press("ui_down")
+	for i in 30:
+		await process_frame
+	Input.action_release("ui_down")
+	t.that(from == 0.0 and game.board.scroll() > 50.0, "it can be read without a mouse, down to %.0f" % game.board.scroll())
+	_press(game, "back")
+	t.that(game.post.heading == "About" and not game.board.reading and game.board.visible, "back leads to the sheet")
+	t.that(root.gui_get_focus_owner() == _find(game, "Licenses"), "with the focus where it was")
+	_press(game, "back")
+	t.that(_find(game, "About") != null and not game.board.visible, "and once more to the hauls")
+
+
 ## The page of settings, and that what is chosen there lasts.
 func _settings(t: Check, game: Node) -> void:
 	game._menu()
@@ -189,6 +231,7 @@ func _run() -> void:
 	await _best(t, game)
 	await _film(t, game)
 	await _settings(t, game)
+	await _about(t, game)
 	await game._go(0)
 	game.free()
 	game = await _open()

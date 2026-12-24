@@ -28,6 +28,14 @@ static func write(on: CanvasItem, font: Font, at: Vector2, text: String, size: i
 	return wide
 
 
+## A sheet of cream paper with its shadow, from the origin of `on`.
+static func paper(on: CanvasItem, size: Vector2) -> void:
+	for i in 6:
+		on.draw_rect(Rect2(Vector2(-i * 2.0, 4.0 + i), size + Vector2(i * 4.0, i * 3.0)), Color(0, 0, 0, 0.055))
+	var top := CREAM.lightened(0.25)
+	on.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([top, CREAM, CREAM.darkened(0.05), CREAM]))
+
+
 ## A key cap with its letter, standing on the line of a text. Returns its width.
 static func key(on: CanvasItem, at: Vector2, text: String, seen: float) -> float:
 	var w := key_width(text)

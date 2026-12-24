@@ -58,10 +58,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var slide := pow(1.0 - clampf(_age / 0.35, 0.0, 1.0), 3.0)
 	draw_set_transform(Vector2(slide * 640.0, slide * 40.0), slide * 0.12)
-	for i in 6:
-		draw_rect(Rect2(Vector2(-i * 2.0, 4.0 + i), PAPER + Vector2(i * 4.0, i * 3.0)), Color(0, 0, 0, 0.055))
-	var top := Ink.CREAM.lightened(0.25)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(PAPER.x, 0), PAPER, Vector2(0, PAPER.y)]), PackedColorArray([top, Ink.CREAM, Ink.CREAM.darkened(0.05), Ink.CREAM]))
+	Ink.paper(self, PAPER)
 	# Two punched holes and a fold.
 	for y: float in [170.0, 390.0]:
 		draw_circle(Vector2(24, y), 8.0, Color(0.16, 0.17, 0.15, 0.85), true, -1, true)
