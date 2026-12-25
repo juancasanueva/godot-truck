@@ -21,6 +21,7 @@ func _run() -> void:
 	_thrown()
 	await _weighing()
 	await _counting()
+	await _crashing()
 	await _filming()
 	_t.finish(self)
 
@@ -179,3 +180,20 @@ func _filming() -> void:
 	for i in was.size():
 		off = maxf(off, absf(was[i] - _cargo.milk.levels[i]))
 	_t.that(off < 0.001 and absf(litres - _cargo.milk.litres) < 0.1, "the film shows the milk as it was, %.4f m off" % off)
+
+
+## Litres lost in a fall from a height.
+func _fall(height: float) -> float:
+	await _load_up("milk")
+	_truck.parked = true
+	_truck.global_position.y += height
+	await _wait(3.0)
+	return Milk.FULL - _cargo.milk.litres
+
+
+func _crashing() -> void:
+	var soft := await _fall(1.5)
+	var hard := await _fall(9.0)
+	print("crashing: %.0f and %.0f litres" % [soft, hard])
+	_t.that(soft < 60.0, "a landing keeps most of the milk, %.0f litres gone" % soft)
+	_t.that(hard > soft + 150.0, "one as hard as a crash throws it over the rim, %.0f litres gone" % hard)

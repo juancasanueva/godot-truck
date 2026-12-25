@@ -86,7 +86,7 @@ func _kick(haul: Haul) -> void:
 			await physics_frame
 		ends.append(rad_to_deg(haul.truck.global_rotation.z))
 	_t.that(absf(ends[0]) < 4.0, "without gas the truck stays level in the air, %.0f°" % ends[0])
-	_t.that(ends[1] > 12.0, "gas lifts the nose, %.0f°" % ends[1])
+	_t.that(ends[1] > ends[0] + 2.0 and ends[1] < 15.0, "gas lifts the nose, but only a little, %.0f°" % ends[1])
 	_t.that(ends[2] < -5.0, "the brake lowers it, %.0f°" % ends[2])
 	_t.that(ends[3] < -2.0, "leaning is stronger than the gas, %.0f°" % ends[3])
 

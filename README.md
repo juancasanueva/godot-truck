@@ -50,11 +50,12 @@ shown; silver needs seven tenths, bronze a third.
 To land a jump:
 
 1. Take the foot off the gas at the top of the hill.
-2. Lean the truck until it lies like the slope it is going to land on.
+2. The truck follows the curve of its flight. Lean it until it lies like the slope it is going to land on.
 3. Give gas again when the wheels are down.
 
-Holding the gas all the way lands on the back wheels, and most of the load goes over the side. The display
-counts how far and how long you fly, and the delivery note keeps the longest flight.
+The engine is much stronger than the hills allow. Whoever holds the gas all the way comes down so hard that
+the springs hit their stops, and every such crash throws part of the load off the truck. The display counts how
+far and how long you fly, and the delivery note keeps the longest flight.
 
 ![Two jumps: over a hill in the summer pasture, and down a snowy slope with everything still aboard](docs/air.jpg)
 
@@ -143,7 +144,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain cargo timber milk track reel replay driver impact music cows birds weather gusts village haul world menu; do
+for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done

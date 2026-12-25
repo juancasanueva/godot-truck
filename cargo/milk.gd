@@ -22,6 +22,9 @@ const THROW := 2.4
 const OVER := 1.7
 ## Milk that floats up in the air this far, in metres, is over the rim.
 const LEAP := 0.3
+## A crash throws out this share of the milk for every m/s it tosses the load, within SPLASH_TIME seconds.
+const SPLASH := 0.08
+const SPLASH_TIME := 0.25
 ## The pull is felt over this many seconds, or every rattle of the wheels would raise a wave.
 const BLINK := 0.025
 
@@ -43,6 +46,9 @@ var _drift := 0.0
 var _afloat := 0.0
 var _rising := 0.0
 var _weighed := 0.0
+## The share of the milk that is still to fly out, and what goes every second.
+var _splash := 0.0
+var _pace := 0.0
 
 
 func _init() -> void:
@@ -146,6 +152,24 @@ func _pour_out(dt: float) -> void:
 	over /= dt
 
 
+## The truck has crashed, and tosses its load by this many m/s.
+func crash(toss: float) -> void:
+	_splash = minf(_splash + toss * SPLASH, 0.8)
+	_pace = _splash / SPLASH_TIME
+
+
+func _fly_out(dt: float) -> void:
+	var share := minf(_pace * dt, _splash)
+	_splash -= share
+	var usual := over
+	over = Vector2.ZERO
+	for i in CELLS:
+		var gone := levels[i] * share
+		levels[i] -= gone
+		_lose(gone * _wide[i] * CELL * 1000.0, i >= CELLS / 2)
+	over = usual + over / dt
+
+
 func _lose(much: float, front: bool) -> void:
 	litres = maxf(litres - much, 0.0)
 	if front:
@@ -166,6 +190,8 @@ func ride(truck: Truck, dt: float) -> void:
 	_pull += (Vector2(feel.x, feel.y) - _pull) * (1.0 - exp(-dt / BLINK))
 	var before := _drift
 	step(_pull, dt)
+	if _splash > 0.0:
+		_fly_out(dt)
 	if absf(litres - _weighed) > 8.0:
 		_weigh(truck)
 	_drift = 0.0

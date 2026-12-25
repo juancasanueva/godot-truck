@@ -22,6 +22,10 @@ const HEADROOM := 0.55
 const SPRING := 66000.0
 const DAMP_IN := 4600.0
 const DAMP_OUT := 7200.0
+## The rubber stops at the end of the springs, and the share of a hit that they give back. If that is
+## much, the foot of a hill throws up the nose and the truck rides on its back wheels.
+const RUBBER := 420000.0
+const GIVE_BACK := 0.4
 const WHEEL_INERTIA := 9.0
 const GRIP := 1.12
 const BRAKE := 5200.0
@@ -31,14 +35,19 @@ const MUD_FAST := 0.013
 const LEAN := 32000.0
 const LEAN_GROUNDED := 9000.0
 ## In the air the spinning wheels turn the truck the other way: gas lifts the nose, the brake lowers it.
-## So whoever never lifts off lands on the back wheels. More than in truth, and less than leaning can undo.
-const KICK := 24000.0
+const KICK := 8000.0
 const KICK_BRAKE := 12000.0
+## As long as the driver does not lean, the truck follows the curve of its jump like an arrow. The nose has
+## this many degrees of room to either side. Another 15 degrees out, all of HOLD brings it back, and CALM
+## (N·m for every rad/s) keeps it from swinging past.
+const ROOM := 8.0
+const HOLD := 40000.0
+const CALM := 20000.0
 ## A knock is the speed the truck loses or gains within this many seconds. In m/s, a careful driver
 ## stays below the first of these, and the second is a crash.
 const BLINK := 0.04
 const FELT := 1.0
-const CRASH := 4.0
+const CRASH := 3.8
 
 ## Inside of the bed, in the truck's own space.
 const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
@@ -55,6 +64,8 @@ var wheels: Array[Dictionary] = []
 var speed := 0.0
 var airborne := 0.0
 var knock := 0.0
+## How hard the last knock was, in m/s.
+var hit := 0.0
 ## Whether the tailgate is down.
 var open := false
 
@@ -76,7 +87,7 @@ func _init() -> void:
 	can_sleep = false
 	continuous_cd = true
 	collision_layer = 2
-	collision_mask = 1 | 4 | 8
+	collision_mask = 1 | 4
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.02
@@ -176,7 +187,9 @@ func _physics_process(dt: float) -> void:
 	if not parked:
 		var turn := lean * LEAN_GROUNDED
 		if touching == 0:
-			turn = lean * LEAN + gas * (KICK if gas > 0.0 else KICK_BRAKE)
+			turn = lean * LEAN + gas * (KICK * clampf((ROOM - tilt()) / ROOM, 0.0, 1.0) if gas > 0.0 else KICK_BRAKE)
+		if absf(lean) <= 0.05 and not wheels[0].touch and not wheels[1].touch:
+			turn += _follow(gas)
 		apply_torque(Vector3(0.0, 0.0, turn))
 
 
@@ -211,7 +224,7 @@ func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque:
 	w.last = w.drop
 	var push := SPRING * squeeze * 0.5 + (DAMP_IN if rate > 0.0 else DAMP_OUT) * clampf(rate, -4.0, 4.0)
 	# Rubber stops over the last few centimetres.
-	push += 420000.0 * maxf(w.drop - TRAVEL_UP + 0.07, 0.0)
+	push += RUBBER * maxf(w.drop - TRAVEL_UP + 0.07, 0.0) * (1.0 if rate > 0.0 else GIVE_BACK)
 	push = clampf(push, 0.0, 95000.0)
 	w.load = push
 	var arm := hub - global_position
@@ -243,6 +256,17 @@ func _roll(w: Dictionary, space: PhysicsDirectSpaceState3D, up: Vector3, torque:
 	return true
 
 
+## What turns the nose back to the way the truck goes. The brake may lower it as far as it can.
+func _follow(gas: float) -> float:
+	var off := tilt()
+	var turn := -CALM * (angular_velocity.z - _bend())
+	if off > ROOM:
+		turn -= HOLD * minf((off - ROOM) / 15.0, 1.0)
+	elif off < -ROOM and gas >= -0.05:
+		turn += HOLD * minf((-ROOM - off) / 15.0, 1.0)
+	return turn
+
+
 ## Tells of a knock when it is at its hardest, once.
 func _feel(dt: float) -> void:
 	_before += (linear_velocity - _before) * (1.0 - exp(-dt / BLINK))
@@ -250,11 +274,18 @@ func _feel(dt: float) -> void:
 	if knock > maxf(_peak, FELT):
 		_peak = knock
 	elif _peak > 0.0 and knock < _peak * 0.93:
+		hit = _peak
 		thumped.emit(sqrt(clampf((_peak - FELT) / (CRASH - FELT), 0.0, 1.0)))
 		# Not again before this one has died down.
 		_peak = -1.0
 	elif _peak < 0.0 and knock < FELT * 0.7:
 		_peak = 0.0
+
+
+## How far the nose is above the way the truck goes, in degrees. In a jump that is the curve of its flight,
+## or the road below where that is less steep.
+func tilt() -> float:
+	return rad_to_deg(wrapf(atan2(global_basis.x.y, global_basis.x.x) - _way(), -PI, PI))
 
 
 func on_ground() -> bool:
@@ -268,3 +299,20 @@ func hold(where: Vector3) -> void:
 	_before = Vector3.ZERO
 	_peak = 0.0
 	reset_physics_interpolation()
+
+
+func _way() -> float:
+	var way := atan2(linear_velocity.y, maxf(linear_velocity.x, 2.0))
+	return maxf(way, atan(road.slope(global_position.x))) if road else way
+
+
+## How fast that way turns, in radians a second.
+func _bend() -> float:
+	var going := linear_velocity
+	if going.x < 3.0:
+		return 0.0
+	if road:
+		var here := atan(road.slope(global_position.x))
+		if here > atan2(going.y, going.x):
+			return clampf((atan(road.slope(global_position.x + going.x * 0.05)) - here) / 0.05, -2.0, 2.0)
+	return -9.8 * going.x / going.length_squared()

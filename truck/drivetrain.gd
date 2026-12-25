@@ -4,10 +4,12 @@ extends RefCounted
 
 const IDLE := 720.0
 const REDLINE := 3400.0
-const RATIOS := [5.4, 3.1, 1.95, 1.3]
-const REVERSE := 5.0
+## First and reverse are long, so that the truck pulls away gently. The higher gears are strong enough to be
+## much too fast for the hills, which is why nobody can just hold the gas.
+const RATIOS := [3.7, 3.1, 1.95, 1.3]
+const REVERSE := 3.3
 const FINAL := 6.2
-const PEAK_TORQUE := 340.0
+const PEAK_TORQUE := 520.0
 const SHIFT_TIME := 0.28
 
 var rpm := IDLE

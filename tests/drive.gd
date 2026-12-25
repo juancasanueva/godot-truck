@@ -10,7 +10,7 @@ const LIMIT := 260.0
 ## How fast an open vat goes at most, in m/s.
 const SMOOTH := 7.0
 ## Speeds to try for a gold medal by air, in m/s.
-const FLIGHTS := {"timber": [14.0, 13.2, 14.6], "milk": [11.4, 12.0, 10.8, 12.6], "": [12.0, 12.6, 11.4, 13.2, 10.8]}
+const FLIGHTS := {"timber": [14.0, 13.2, 12.4, 11.6, 10.8], "milk": [11.4, 12.0, 10.8, 12.6, 10.2, 9.6], "": [12.0, 12.6, 11.4, 13.2, 10.8]}
 ## How often the truck has to leave the ground on the way to gold. Logs are heavy, and milk wants a smooth ride.
 const HOPS := {"timber": 2, "milk": 1}
 ## Starts for reckless and clumsy drivers, in metres apart. One run alone is luck.

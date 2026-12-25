@@ -15,7 +15,7 @@ const KINDS := {
 	"churn": {"r": 0.19, "tall": 0.62, "mass": 30.0, "friction": 0.5},
 	"crate": {"size": Vector3(0.60, 0.27, 0.40), "mass": 17.0, "friction": 0.8, "breaks": 3.3},
 	"goat": {"size": Goat.SIZE},
-	"log": {"size": Vector3(5.0, 0.31, 0.31), "mass": 70.0, "friction": 0.46, "lies": true},
+	"log": {"size": Vector3(5.0, 0.31, 0.31), "mass": 70.0, "friction": 0.54, "lies": true},
 }
 const GRACE := 0.55
 ## Bark bites into the planks and slows a sliding log, by this much of its speed every second. No two are
@@ -27,6 +27,15 @@ const HOLD := 2.0
 const CLING := 2.5
 const CLING_DRAG := 2.0
 const SETTLE := 0.35
+## A landing harder than CRASH, in m/s, presses the springs to their stops and throws the load up: by TOSS for
+## every m/s over SAFE, and TOSS_MOST at most. For LOOSE seconds nothing holds it then.
+const CRASH := 4.2
+const SAFE := 3.2
+const TOSS := 2.0
+const TOSS_MOST := 5.0
+## How much of that goes sideways, from one side to the other.
+const ASIDE := 1.5
+const LOOSE := 0.7
 const UNLIKE := 0.12
 ## A knock is the speed a piece loses or gains within this many seconds.
 const BLINK := 0.04
@@ -43,6 +52,7 @@ var counting := false
 var knocks := PackedFloat32Array()
 
 var _aloft := 0.0
+var _loose := 0.0
 var _away := PackedFloat32Array()
 var _before := PackedVector3Array()
 var _limits := PackedFloat32Array()
@@ -143,6 +153,7 @@ func stow(truck_: Truck, make_view: Callable, kind := "dairy") -> void:
 			milk.add_child(vat)
 		truck.add_child(milk)
 		manifest = Manifest.new(int(Milk.FULL) / SCOOP, SCOOP, SCOOP_PAYS)
+	truck.thumped.connect(_crash)
 	_away.resize(items.size())
 	knocks.resize(items.size())
 	_before.resize(items.size())
@@ -169,7 +180,7 @@ func _piece(k: Dictionary) -> RigidBody3D:
 	body.add_child(holder)
 	body.mass = k.mass
 	body.collision_layer = 4
-	body.collision_mask = 1 | 2 | 4 | 8
+	body.collision_mask = 1 | 2 | 4
 	body.continuous_cd = true
 	body.physics_material_override = PhysicsMaterial.new()
 	body.physics_material_override.friction = k.friction
@@ -219,10 +230,27 @@ func _physics_process(dt: float) -> void:
 				dropped.emit(i, body)
 
 
+## Throws up what is on the bed when the truck lands too hard, every piece a little differently.
+func _crash(_force: float) -> void:
+	if not counting or truck.hit < CRASH:
+		return
+	_loose = LOOSE
+	var toss := minf((truck.hit - SAFE) * TOSS, TOSS_MOST)
+	if milk:
+		milk.crash(toss)
+	for i in items.size():
+		if _away[i] != 0.0:
+			continue
+		var luck := fposmod((i + 1) * 0.618 + truck.hit * 7.0, 1.0)
+		var aside := fposmod(luck * 5.0, 1.0) - 0.5
+		items[i].linear_velocity += truck.global_basis.y * toss * (0.6 + 0.6 * luck) + Vector3.BACK * toss * ASIDE * aside
+
+
 ## Keeps the load together in the air.
 func _cling(dt: float) -> void:
 	_aloft = SETTLE if truck.airborne > 0.0 else maxf(_aloft - dt, 0.0)
-	if _aloft == 0.0:
+	_loose = maxf(_loose - dt, 0.0)
+	if _aloft == 0.0 or _loose > 0.0:
 		return
 	var share := _aloft / SETTLE
 	var up := truck.global_basis.y

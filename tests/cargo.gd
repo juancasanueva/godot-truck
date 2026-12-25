@@ -20,6 +20,7 @@ func _run() -> void:
 	await _goats()
 	await _leaps()
 	await _flies()
+	await _tossed()
 	for kind: String in Cargo.KINDS:
 		_t.that(range(3).all(func(i: int) -> bool: return ResourceLoader.exists("res://sound/%s.ogg" % (Racket.KNOCKS.get(kind, "") % i if Racket.KNOCKS.has(kind) else "none"))), "a %s can be heard" % kind)
 	_t.finish(self)
@@ -114,8 +115,11 @@ func _flies() -> void:
 		_cargo.items[i].linear_velocity = Vector3(9.0, 5.4 + 0.12 * i, 0.0)
 	_truck.parked = false
 	_truck.linear_velocity = Vector3(9.0, 5.0, 0.0)
+	# The shove is no crash.
+	_cargo.counting = false
 	for i in 480:
 		await physics_frame
+		_cargo.counting = i > 24
 		if _truck.airborne > 0.0:
 			for body in _cargo.items:
 				most = maxf(most, (_truck.global_transform.affine_inverse() * body.global_position).y - Truck.BED.position.y)
@@ -156,3 +160,28 @@ func _goats() -> void:
 
 func _most(herd: Array[Goat]) -> float:
 	return herd.reduce(func(m: float, g: Goat) -> float: return maxf(m, g.fear), 0.0)
+
+
+## How far any piece rises from the bed after a fall from a height.
+func _hop(height: float) -> float:
+	await _load_up("churns")
+	var home := _truck.global_transform.affine_inverse()
+	var usual := _cargo.items.map(func(b: RigidBody3D) -> float: return (home * b.global_position).y)
+	for body: RigidBody3D in [_truck] + _cargo.items:
+		body.global_position.y += height
+	var most := 0.0
+	for i in 300:
+		await physics_frame
+		home = _truck.global_transform.affine_inverse()
+		for k in _cargo.items.size():
+			if _truck.airborne == 0.0:
+				most = maxf(most, (home * _cargo.items[k].global_position).y - usual[k])
+	return most
+
+
+## A good landing leaves the load where it is, one as hard as a crash throws it up from the bed.
+func _tossed() -> void:
+	var soft := await _hop(2.4)
+	_t.that(soft < 0.12 and _cargo.manifest.lost() == 0, "after it the load stays down, it rose %.2f m" % soft)
+	var hard := await _hop(9.0)
+	_t.that(hard > 0.4, "a fall of 9 m throws it up, %.2f m" % hard)
