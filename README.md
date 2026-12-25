@@ -53,6 +53,11 @@ To land a jump:
 2. The truck follows the curve of its flight. Lean it until it lies like the slope it is going to land on.
 3. Give gas again when the wheels are down.
 
+On your first drives the game tells you all this at the moment it matters, and slows time down while you learn
+to lean. Each tip goes away once you have done what it says a few times. **Settings** turns them off, or on again.
+
+![Two tips: a sign on the road where to let go of the gas, and two lines that show how the truck lies and how the road does](docs/tips.jpg)
+
 The engine is much stronger than the hills allow. Whoever holds the gas all the way comes down so hard that
 the springs hit their stops, and every such crash throws part of the load off the truck. The display counts how
 far and how long you fly, and the delivery note keeps the longest flight.
@@ -109,7 +114,7 @@ waves when he delivers. Hard landings shake him, the picture and the gamepad.
 There is a tune for the day, one for the night and one for snow. It falls quiet when something is
 lost, and waits when you do.
 
-**Settings** in the menu has four signs, and remembers them:
+**Settings** in the menu has five signs, and remembers them:
 
 | Sign | What it changes |
 |---|---|
@@ -117,6 +122,7 @@ lost, and waits when you do.
 | Sound | Everything you hear |
 | Music | Only the music |
 | Shaking | The shaking picture, and the vibration of the gamepad |
+| Tips | The tips for new drivers, from the beginning or not at all |
 
 **Logbook** in the menu adds up all your hauls: how many you delivered, lost or gave up, how far you drove
 and flew, and everything that was lost on the way, down to the litre. Behind it are twelve **badges** for
@@ -140,7 +146,7 @@ sign that shows it again.
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, the water and dust off the wheels, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
-| `haul/` | The twenty-one deliveries, their rules, the closing scene, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
+| `haul/` | The twenty-one deliveries, their rules, the tips for new drivers, the closing scene, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
 | `view/` | Signs, delivery note, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
@@ -157,7 +163,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul logbook badges homeward world menu; do
+for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul lessons logbook badges homeward world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done

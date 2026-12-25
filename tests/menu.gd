@@ -319,6 +319,42 @@ func _t_row(t: Check, game: Node, label: String, text: String, what: String) -> 
 	t.that(false, "%s: no line for it" % what)
 
 
+## Someone who has never driven gets tips on the road, and keeps what they have learnt.
+func _first_drive(t: Check) -> void:
+	DirAccess.remove_absolute(FILE)
+	var game: Node = await _open()
+	t.that(game.lessons.active(), "a new player gets tips")
+	await game._go(0)
+	for i in 5:
+		await physics_frame
+	t.that(game.lessons.haul == game.haul and game.lessons.advice == "Hold {drive} to drive", "the first one before the start: " + game.lessons.advice)
+	t.that(game.hud.hints == 0.0, "without the list of all keys")
+	Input.action_press("drive")
+	while not game.lessons.knows("go"):
+		await physics_frame
+	Input.action_release("drive")
+	var kept := ConfigFile.new()
+	kept.load(FILE)
+	t.that(kept.get_value("lessons", "go", 0) == 1, "what is learnt is written down at once")
+	game._pause()
+	_offers(game, "All hauls")[0].pressed.emit()
+	while game._busy or game.state != game.MENU:
+		await process_frame
+	game._go_home()
+	while game.homeward == null:
+		await process_frame
+	for i in 240:
+		await physics_frame
+	t.that(game.haul.running and game.lessons.haul == null and game.lessons.title == "", "nobody is taught on the way home")
+	_press(game, "back")
+	while game.state == game.HOME or game._busy:
+		await process_frame
+	game.free()
+	game = await _open()
+	t.that(game.lessons.active() and game.lessons.knows("go"), "the rest is still to be learnt the next day")
+	game.free()
+
+
 ## The page of settings, and that what is chosen there lasts.
 func _settings(t: Check, game: Node) -> void:
 	game._menu()
@@ -329,7 +365,7 @@ func _settings(t: Check, game: Node) -> void:
 		return null
 	t.that(find.call("Settings") != null and find.call("Shaking") == null, "settings have a page of their own")
 	find.call("Settings").pressed.emit()
-	for title: String in ["Picture", "Sound", "Music", "Shaking"]:
+	for title: String in ["Picture", "Sound", "Music", "Shaking", "Tips"]:
 		t.that(find.call(title) != null, "%s is on it" % title)
 	t.that(find.call("Shaking").title == "Shaking: on" and not game.haul.eye.steady, "shaking is on at first")
 	find.call("Shaking").pressed.emit()
@@ -337,6 +373,11 @@ func _settings(t: Check, game: Node) -> void:
 	t.that(find.call("Music").title == "Music: on" and game.music.playing and game.band.on, "music is on at first")
 	find.call("Music").pressed.emit()
 	t.that(find.call("Music").title == "Music: off" and not game.music.playing and not game.band.on, "and can be turned off, here and on the road")
+	t.that(find.call("Tips").title == "Tips: off" and not game.lessons.active(), "whoever has medals gets no tips")
+	find.call("Tips").pressed.emit()
+	t.that(find.call("Tips").title == "Tips: on" and game.lessons.active(), "unless they want them again")
+	find.call("Tips").pressed.emit()
+	t.that(find.call("Tips").title == "Tips: off" and not game.lessons.active(), "and can send them away")
 	_press(game, "back")
 	t.that(find.call("Settings") != null and find.call("Shaking") == null, "back leads to the hauls")
 	t.that(not game.music.playing, "where it stays quiet")
@@ -398,6 +439,7 @@ func _run() -> void:
 	t.that(not game.ghostly, "and so is the wish to drive alone")
 	t.that(game.haul.eye.steady and not game.rumble.on, "and the wish for a steady picture")
 	game.free()
+	await _first_drive(t)
 	for name in DirAccess.get_files_at(RUNS):
 		DirAccess.remove_absolute(RUNS + name)
 	DirAccess.remove_absolute(RUNS)

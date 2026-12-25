@@ -36,6 +36,14 @@ static func paper(on: CanvasItem, size: Vector2) -> void:
 	on.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([top, CREAM, CREAM.darkened(0.05), CREAM]))
 
 
+## A dark plate under words that have to be read at a glance.
+static func plate(on: CanvasItem, box: Rect2) -> void:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.06, 0.06, 0.05, 0.62)
+	s.set_corner_radius_all(12)
+	on.draw_style_box(s, box)
+
+
 ## A key cap with its letter, standing on the line of a text. Returns its width.
 static func key(on: CanvasItem, at: Vector2, text: String, seen: float) -> float:
 	var w := key_width(text)
@@ -45,7 +53,7 @@ static func key(on: CanvasItem, at: Vector2, text: String, seen: float) -> float
 
 
 static func key_width(text: String) -> float:
-	return maxf(36.0, bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi"), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
+	return maxf(36.0, bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi").replace("↑", "").replace("↓", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
 
 
 ## Arrows are drawn, because the typeface has none.
@@ -55,6 +63,8 @@ static func _glyph(on: CanvasItem, text: String, at: Vector2, w: float, seen: fl
 	match text:
 		"→": _arrow(on, c, 0.0, ink)
 		"←": _arrow(on, c, PI, ink)
+		"↑": _arrow(on, c, -PI / 2.0, ink)
+		"↓": _arrow(on, c, PI / 2.0, ink)
 		"↑ ↓":
 			_arrow(on, c - Vector2(11, 0), -PI / 2.0, ink)
 			_arrow(on, c + Vector2(11, 0), PI / 2.0, ink)

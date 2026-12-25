@@ -49,6 +49,9 @@ const BLINK := 0.04
 const FELT := 1.0
 const CRASH := 3.8
 
+## The steps in which a flight is thought ahead, in seconds.
+const GLANCE := 0.05
+
 ## Inside of the bed, in the truck's own space.
 const BED := AABB(Vector3(-2.52, 1.22, -0.98), Vector3(3.2, 1.5, 1.96))
 ## How far the tailgate reaches out behind when it is down.
@@ -290,6 +293,23 @@ func tilt() -> float:
 
 func on_ground() -> bool:
 	return airborne == 0.0
+
+
+## Seconds until a truck in the air comes down.
+func falls() -> float:
+	var at := global_position
+	var going := linear_velocity
+	for i in 80:
+		at += going * GLANCE
+		going.y -= 9.8 * GLANCE
+		if at.y < road.height(at.x) + 0.1:
+			return (i + 1) * GLANCE
+	return 80 * GLANCE
+
+
+## Where along the road that will be.
+func landing() -> float:
+	return global_position.x + linear_velocity.x * falls()
 
 
 func hold(where: Vector3) -> void:

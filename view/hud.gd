@@ -9,6 +9,14 @@ const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat
 	"hill": ["Big hills ahead", "Off the gas in the air: it lifts the nose"],
 	"log": ["Logs on board, tailgate down", "Take hills with a run-up: they creep out at the back"], "milk": ["Milk on board, and no lid", "Gentle on the pedals, slow over short waves"]}
 
+## What the keys in the tips are called, on the keyboard and on a gamepad.
+const KEYS := {"drive": [["→"], ["RT"]], "brake": [["←"], ["LT"]], "lean_back": [["↑"], ["Stick", "↓"]], "lean_front": [["↓"], ["Stick", "↑"]]}
+## The size of the letters in a tip, and the space between words and keys.
+const TOLD := 30
+const SPACE := 11.0
+## Half the length of the lines that show how the truck and the road lie, in metres.
+const LINE := 3.1
+
 const AHEAD := Color(0.55, 0.86, 0.36)
 ## A log that has crept this far out, in metres, is about to tip over the edge.
 const OUT := 1.0
@@ -19,6 +27,8 @@ var haul: Haul
 ## The best run of this haul, whether or not it drives along.
 var best: Track
 var hints := 0.0
+## The tips for a new driver.
+var lessons: Lessons
 ## Whether the last thing touched was a gamepad.
 var pad := false
 
@@ -83,9 +93,10 @@ func _draw() -> void:
 		_tally(Vector2(44, 40))
 	_clock(Vector2(size.x - 44, 40))
 	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
-	_warn(Vector2(size.x * 0.5, 74))
+	if not _warn(Vector2(size.x * 0.5, 74)) and lessons:
+		_teach(Vector2(size.x * 0.5, 74))
 	if _flown > 0.0:
-		_flight(Vector2(size.x * 0.5, 172))
+		_flight(Vector2(size.x * 0.5, 212 if lessons and lessons.title else 172))
 	# Someone who is stuck needs to be told about starting again.
 	var help := maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0))
 	if help > 0.01:
@@ -291,15 +302,17 @@ func _clock(at: Vector2) -> void:
 	Ink.write(self, Ink.semi, Vector2(at.x - w, at.y + 100), line, 25, ink, 2.2)
 
 
-## Says what the last sign beside the road was about, until it is behind the truck.
-func _warn(at: Vector2) -> void:
+## Says what the last sign beside the road was about, until it is behind the truck. Returns whether there is
+## anything to say.
+func _warn(at: Vector2) -> bool:
 	var x := haul.truck.global_position.x
-	if haul.time < 5.0 and _advice != "":
+	# A new driver is told about hills when they come.
+	if haul.time < 5.0 and _advice != "" and not (_advice == "hill" and lessons and lessons.active()):
 		var seen := clampf(5.0 - haul.time, 0.0, 1.0)
 		for line: Array in [[Ink.bold, ADVICE[_advice][0], 40, 0.0, Ink.CREAM], [Ink.semi, ADVICE[_advice][1], 27, 34.0, Ink.YELLOW]]:
 			var long: float = line[0].get_string_size(line[1], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2]).x
 			Ink.write(self, line[0], Vector2(at.x - long * 0.5, at.y + line[3]), line[1], line[2], Color(line[4], seen), seen)
-		return
+		return true
 	for danger in _road.dangers:
 		if x < danger.sign - 5.0 or x > danger.at:
 			continue
@@ -321,7 +334,91 @@ func _warn(at: Vector2) -> void:
 		Ink.write(self, Ink.bold, Vector2(x0 + 56.0, at.y), text, 40, Ink.CREAM, 1.0)
 		var w := Ink.semi.get_string_size(advice, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
 		Ink.write(self, Ink.semi, Vector2(at.x - w * 0.5, at.y + 34), advice, 27, ink, 1.0)
+		return true
+	return false
+
+
+## What a new driver should do now, on a dark plate to be read at a glance, and marks for it in the landscape.
+func _teach(at: Vector2) -> void:
+	if not is_nan(lessons.spot):
+		_mark(lessons.spot)
+	# From behind nobody sees how the truck lies.
+	if lessons.turning and haul.eye.mode == Eye.SIDE:
+		_level()
+	if lessons.title == "":
 		return
+	var parts := _parts(lessons.advice)
+	var wide := Ink.bold.get_string_size(lessons.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+	var plate := maxf(wide, _wide(parts)) + 56.0
+	Ink.plate(self, Rect2(at.x - plate * 0.5, at.y - 50, plate, 114 if parts else 66))
+	Ink.write(self, Ink.bold, Vector2(at.x - wide * 0.5, at.y), lessons.title, 46, AHEAD if lessons.good else Ink.CREAM)
+	_tell(Vector2(at.x - _wide(parts) * 0.5, at.y + 44), parts)
+
+
+## A line of text, taken apart into words and keys.
+func _parts(text: String) -> Array:
+	var parts := []
+	for i in text.split("{").size():
+		var piece := text.split("{")[i]
+		if i > 0:
+			for cap: String in KEYS[piece.get_slice("}", 0)][int(pad)]:
+				parts.append([true, cap])
+			piece = piece.get_slice("}", 1)
+		if piece.strip_edges():
+			parts.append([false, piece.strip_edges()])
+	return parts
+
+
+func _wide(parts: Array) -> float:
+	var wide := -SPACE
+	for p: Array in parts:
+		wide += SPACE + (Ink.key_width(p[1]) if p[0] else Ink.semi.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TOLD).x)
+	return wide
+
+
+func _tell(at: Vector2, parts: Array) -> void:
+	for p: Array in parts:
+		at.x += SPACE + (Ink.key(self, at - Vector2(0, 1), p[1], 1.0) if p[0] else Ink.write(self, Ink.semi, at, p[1], TOLD, Ink.YELLOW))
+
+
+## Where a place in the landscape is on the screen.
+func _seen_at(place: Vector3) -> Vector2:
+	var eye := haul.eye
+	var to := eye.global_transform.affine_inverse() * place
+	var flat := eye.get_camera_projection() * Vector4(to.x, to.y, to.z, 1.0)
+	if flat.w <= 0.0:
+		return Vector2(-1e4, -1e4)
+	return Vector2(flat.x / flat.w * 0.5 + 0.5, 0.5 - flat.y / flat.w * 0.5) * size
+
+
+## A post at the place where the foot should come off the gas.
+func _mark(x: float) -> void:
+	var foot := _seen_at(Vector3(x, _road.height(x), 1.2))
+	var top := _seen_at(Vector3(x, _road.height(x) + 2.6, 1.2))
+	draw_line(foot, top, Color(0, 0, 0, 0.35), 9.0, true)
+	draw_line(foot, top, Ink.CREAM, 5.0, true)
+	draw_circle(foot, 8.0, Ink.CREAM, true, -1, true)
+	var cap: String = KEYS.drive[int(pad)][0]
+	draw_set_transform(top, 0.0, Vector2.ONE * 1.7)
+	Ink.key(self, Vector2(-Ink.key_width(cap) * 0.5, 0), cap, 1.0)
+	draw_arc(Vector2(0, -8), 25.0, 0.0, TAU, 40, Color(0, 0, 0, 0.3), 7.0, true)
+	draw_arc(Vector2(0, -8), 25.0, 0.0, TAU, 40, Ink.RED, 4.5, true)
+	draw_line(Vector2(-17, 9), Vector2(17, -25), Ink.RED, 3.5, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Two lines through the truck: how it lies, and how the road lies where it comes down.
+func _level() -> void:
+	var truck := haul.truck.get_global_transform_interpolated()
+	var middle := truck * Vector3(0.0, 0.9, 1.3)
+	var turn := truck.basis.get_euler().z
+	var want := turn + deg_to_rad(lessons.off)
+	for line: Array in [[want, Ink.CREAM, 5.0], [turn, AHEAD if lessons.good else Ink.YELLOW, 7.0]]:
+		var way := Vector3(cos(line[0]), sin(line[0]), 0.0) * LINE
+		var from := _seen_at(middle - way)
+		var to := _seen_at(middle + way)
+		draw_line(from, to, Color(0, 0, 0, 0.35), line[2] + 5.0, true)
+		draw_line(from, to, line[1], line[2], true)
 
 
 ## How far the truck flies, counted while it is in the air.

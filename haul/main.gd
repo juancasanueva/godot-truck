@@ -34,6 +34,7 @@ var music := AudioStreamPlayer.new()
 var saved := ConfigFile.new()
 var book := Logbook.new(saved)
 var badges := Badges.new(saved, book)
+var lessons := Lessons.new(saved)
 ## Badges that no delivery note has told about yet.
 var _fresh := []
 ## Where medals and settings are kept; tests use a file of their own.
@@ -90,6 +91,11 @@ func _ready() -> void:
 	band.on = musical
 	add_child(rumble)
 	rumble.on = shaking
+	lessons.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(lessons)
+	lessons.begin(Hauls.ALL.any(func(h: Dictionary) -> bool: return _medal(h) > 0) or book.sum("delivered") > 0)
+	lessons.learnt.connect(func(_key: String) -> void: saved.save(file))
+	hud.lessons = lessons
 	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
 	prize.landed.connect(func() -> void: noise.hit("clank1", 0.6, 1.25))
 	farewell.pinned.connect(func() -> void: noise.hit("clank1", 0.22, 1.35))
@@ -131,6 +137,7 @@ func _load(index: int, words := "Loading…") -> void:
 	for i in 3:
 		await get_tree().process_frame
 	if haul:
+		lessons.follow(null)
 		haul.queue_free()
 		noise.haul = null
 		band.haul = null
@@ -232,6 +239,7 @@ func _settings(chosen := 0) -> void:
 		_sign("Sound: " + _word(not AudioServer.is_bus_mute(0)), "", "", 400, _change_sound),
 		_sign("Music: " + _word(musical), "", "", 400, _change_music),
 		_sign("Shaking: " + _word(shaking), "", "", 400, _change_shaking),
+		_sign("Tips: " + _word(lessons.active()), "", "", 400, _change_tips),
 		_sign("Back", "", "", 290, _menu),
 	]
 	post.fill("Settings", signs)
@@ -356,6 +364,13 @@ func _change_shaking() -> void:
 	_retitle("Shaking", _word(shaking))
 
 
+## Tips for a new driver, from the beginning or never again.
+func _change_tips() -> void:
+	lessons.want(not lessons.active())
+	saved.save(file)
+	_retitle("Tips", _word(lessons.active()))
+
+
 func _change_quality() -> void:
 	quality = (quality + 1) % 3
 	_store("quality", quality)
@@ -410,7 +425,8 @@ func _line_up(again: bool) -> void:
 	haul.race(best if ghostly else null)
 	hud.watch(haul)
 	hud.best = best
-	hud.hints = 1.0
+	# One thing at a time.
+	hud.hints = 0.0 if lessons.active() else 1.0
 	hud.show()
 
 
@@ -420,6 +436,7 @@ func _rewire() -> void:
 	# The way home has a tune of its own.
 	if state != HOME:
 		band.follow(haul)
+	lessons.follow(haul if state != HOME else null)
 	rumble.follow(haul)
 
 

@@ -4,6 +4,8 @@ extends Node3D
 
 signal dropped(item: int, body: RigidBody3D)
 signal broke(item: int, body: RigidBody3D)
+## A hard landing has thrown the load up.
+signal tossed
 ## Another ten litres of milk are gone.
 signal poured(unit: int)
 
@@ -239,6 +241,7 @@ func _crash(_force: float) -> void:
 	if not counting or truck.hit < CRASH:
 		return
 	_loose = LOOSE
+	tossed.emit()
 	var toss := minf((truck.hit - SAFE) * TOSS, TOSS_MOST)
 	if milk:
 		milk.crash(toss)
