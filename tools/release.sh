@@ -24,7 +24,9 @@
 # long (about 12 minutes of import and a 1.3 GB download).
 #
 # Output:
-#   build/v<VERSION>/ with the packages and SHA256SUMS.txt. The version comes
+#   build/v<VERSION>/ with the packages and SHA256SUMS.txt, or
+#   build/v<VERSION>-unsigned/ with --unsigned. It replaces an earlier build of
+#   the same version, but only once every step has passed. The version comes
 #   from config/version in project.godot.
 
 set -euo pipefail
@@ -35,7 +37,8 @@ BUILD="$ROOT/build"
 SRC="$BUILD/src"
 OUT="$BUILD/export"
 # Files the game reads as they are. Godot only packs them because the export
-# presets name them, and a build without them starts but is broken.
+# presets name them, and a build without them starts but is broken. Keep this
+# list the same as include_filter in export_presets.cfg.
 RAW=(LICENSE view/fonts/OFL.txt scenery/mountains/massif.bin)
 
 fail() {
@@ -61,8 +64,10 @@ fetch_templates() {
 		grep " $name\$" SHA512-SUMS.txt >wanted.txt
 		# A download that was cut off goes on where it stopped.
 		shasum -a 512 -c wanted.txt 2>/dev/null || {
-			curl -fL --progress-bar -C - -o "$name" "$url/$name"
-			shasum -a 512 -c wanted.txt
+			# 22 is an answer like "nothing left to send", which leaves the checksum to decide.
+			curl -fL --progress-bar -C - -o "$name" "$url/$name" || [ $? -eq 22 ] || exit 1
+			# A damaged file has to go, or the next run would only resume it.
+			shasum -a 512 -c wanted.txt || { rm -f "$name"; false; }
 		}
 	) || fail "the export templates could not be downloaded or are damaged; see $BUILD/download"
 	# version.txt goes last: it marks the folder as complete.
@@ -84,6 +89,7 @@ export_build() {
 # --- inputs ---------------------------------------------------------------
 
 SIGNED=1
+[ $# -le 1 ] || fail "too many arguments; see --help"
 case "${1:-}" in
 "") ;;
 --unsigned) SIGNED="" ;;
@@ -97,6 +103,7 @@ if [ -n "$SIGNED" ]; then
 	for name in ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID; do
 		[ -n "${!name:-}" ] || fail "$name is not set; use --unsigned to build without the Mac package"
 	done
+	[ -f "$ASC_KEY_PATH" ] || fail "ASC_KEY_PATH does not point to a file"
 fi
 [ -z "$(git -C "$ROOT" status --porcelain)" ] || echo "note: changes that are not committed are left out" >&2
 
@@ -106,7 +113,11 @@ VERSION="$(git -C "$ROOT" show HEAD:project.godot | sed -n 's/^config\/version="
 # 4.8.stable.official.6b1d9928d -> 4.8.stable, and 4.8-stable for downloads.
 ENGINE="$("$GODOT" --version | sed 's/\.official.*//')"
 RELEASE="${ENGINE%.*}-${ENGINE##*.}"
-PACKAGES="$BUILD/v$VERSION"
+RESULT="$BUILD/v$VERSION"
+# A trial build never takes the place of a signed one.
+[ -n "$SIGNED" ] || RESULT="$RESULT-unsigned"
+# The packages are made here, and replace those in RESULT at the very end.
+PACKAGES="$OUT/packages"
 
 # --- a clean checkout -----------------------------------------------------
 
@@ -127,7 +138,7 @@ godot --path "$SRC" --import >"$BUILD/import.log" 2>&1 || fail "the import faile
 
 # --- export ---------------------------------------------------------------
 
-rm -rf "$OUT" "$PACKAGES"
+rm -rf "$OUT"
 mkdir -p "$OUT/extra" "$PACKAGES"
 LINUX="$OUT/linux/Runaway-Rind"
 WINDOWS="$OUT/windows/Runaway-Rind"
@@ -148,7 +159,9 @@ func _init() -> void:
 	quit()
 GD
 (cd "$SRC" && shasum -a 256 "${RAW[@]}" | sed 's/^/packed /') >"$OUT/wanted.txt"
-(cd "$OUT" && godot --main-pack "$PACK" -s "$OUT/look.gd" -- "${RAW[@]}" 2>&1 | grep '^packed ') >"$OUT/packed.txt" || true
+(cd "$OUT" && godot --main-pack "$PACK" -s "$OUT/look.gd" -- "${RAW[@]}") >"$OUT/look.log" 2>&1 ||
+	fail "the pack could not be opened; see $OUT/look.log"
+grep '^packed ' "$OUT/look.log" >"$OUT/packed.txt" || fail "the pack could not be read; see $OUT/look.log"
 diff "$OUT/wanted.txt" "$OUT/packed.txt" || fail "files are missing in the pack; see include_filter in export_presets.cfg"
 
 # --- package --------------------------------------------------------------
@@ -160,11 +173,13 @@ for name in LICENSE COPYRIGHT; do
 	curl -fsSL -o "$OUT/extra/Godot-$name.txt" "https://raw.githubusercontent.com/godotengine/godot/$RELEASE/$name.txt"
 done
 # The controls are the part of the README from its table to the first tips.
+for mark in '^| | Keyboard' '^On your first drives'; do
+	grep -q "$mark" "$SRC/README.md" || fail "README.md has no line with '$mark', which marks the controls"
+done
 {
 	printf '# Runaway Rind\n\n'
 	awk '/^\| \| Keyboard/ { on = 1 } /^On your first drives/ { on = 0 } on' "$SRC/README.md"
 } >"$OUT/extra/Controls.md"
-grep -q 'Keyboard' "$OUT/extra/Controls.md" || fail "the controls were not found in README.md"
 
 for dir in "$LINUX" "$WINDOWS" ${SIGNED:+"$MACOS"}; do
 	cp "$OUT/extra/"* "$dir/"
@@ -177,4 +192,6 @@ if [ -n "$SIGNED" ]; then
 fi
 
 (cd "$PACKAGES" && shasum -a 256 Runaway-Rind-* >SHA256SUMS.txt && cat SHA256SUMS.txt)
-echo "==> done: $PACKAGES"
+rm -rf "$RESULT"
+mv "$PACKAGES" "$RESULT"
+echo "==> done: $RESULT"

@@ -127,8 +127,8 @@ esac
 
 ZIP_NAME="$PRODUCT-v$VERSION-macos-$ARCH.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-macos.XXXXXX")"
-# KEEP_WORK=1 keeps $WORK on exit, when it holds the only copy of a
-# notarized zip that could not be moved to $OUT_DIR.
+# KEEP_WORK=1 keeps $WORK on exit, when it holds the only copy of an app that
+# Apple has accepted or may still accept.
 KEEP_WORK=""
 trap '[ -n "$KEEP_WORK" ] || rm -rf "$WORK"' EXIT
 
@@ -181,6 +181,7 @@ submission="$(printf '%s' "$response" | plutil -extract id raw -o - - 2>/dev/nul
 
 if [ "$status" != "Accepted" ]; then
 	if [ -n "$submission" ]; then
+		case "$status" in Invalid | Rejected) ;; *) KEEP_WORK=1 ;; esac
 		# Literal variable names on purpose: never print the key path or ids.
 		# shellcheck disable=SC2016
 		creds='--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"'
@@ -188,7 +189,14 @@ if [ "$status" != "Accepted" ]; then
 			echo "submission id: $submission"
 			echo "check status with: xcrun notarytool info $submission $creds"
 			echo "read the log with: xcrun notarytool log $submission $creds"
-			echo "The signed app is not kept: rerun this script for a new release zip."
+			if [ "$status" = "Invalid" ] || [ "$status" = "Rejected" ]; then
+				echo "The signed app is not kept: rerun this script for a new release zip."
+			else
+				# Still in progress, or the connection was lost: Apple may accept it yet.
+				echo "The signed app is kept at $APP"
+				echo "Once Apple accepts it: xcrun stapler staple \"$APP\", then zip $STAGE with"
+				echo "ditto -c -k --norsrc --noextattr --noacl"
+			fi
 		} >&2
 		xcrun notarytool log "$submission" \
 			--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" >&2 || true
@@ -199,7 +207,15 @@ fi
 # --- staple and package ---------------------------------------------------
 
 echo "==> staple"
-xcrun stapler staple "$APP"
+# The ticket can take a moment to reach Apple's servers.
+for attempt in 1 2 3 4; do
+	xcrun stapler staple "$APP" && break
+	if [ "$attempt" = 4 ]; then
+		KEEP_WORK=1
+		fail "the ticket could not be stapled; the notarized app is kept at $APP"
+	fi
+	sleep $((attempt * 10))
+done
 
 echo "==> package"
 ditto -c -k --norsrc --noextattr --noacl "$STAGE" "$ZIP"

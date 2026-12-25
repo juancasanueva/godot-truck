@@ -192,7 +192,8 @@ ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISS
 This runs on a Mac and builds the committed state of the game for Linux, Windows and macOS. The Mac app is signed
 with a Developer ID and notarized by Apple, which needs an App Store Connect API key. The packages and their
 checksums end up in `build/v<version>/`. The first run downloads the export templates and imports everything, which
-takes a while; later ones reuse both. `tools/release.sh --unsigned` leaves the Mac package out and needs no key.
+takes a while; later ones reuse both. `tools/release.sh --unsigned` leaves the Mac package out, needs no
+key, and writes to `build/v<version>-unsigned/`.
 
 Before it, raise `config/version` in `project.godot`, and commit. After it, tag that commit and upload the packages:
 
