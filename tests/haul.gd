@@ -64,6 +64,7 @@ func _run() -> void:
 	_t.that(_said.size() == 1 and _said[0][0] == false, "lying on the roof loses")
 	await _kick(haul)
 	await _flight(haul)
+	await _account(haul)
 	await _ghost(haul)
 	haul.queue_free()
 	await _nose()
@@ -101,12 +102,36 @@ func _flight(haul: Haul) -> void:
 		for i in 150:
 			await physics_frame
 		if high < 1.0:
-			_t.that(haul.farthest == 0.0, "a hop is not a flight")
+			_t.that(haul.farthest == 0.0 and haul.flights == 0 and haul.aloft == 0.0, "a hop is not a flight")
 		else:
 			_t.that(haul.flight.x > 0.5 and haul.flight.x < 0.85, "a flight is timed, %.2f s" % haul.flight.x)
 			_t.that(absf(haul.farthest - haul.flight.x * 8.0) < 0.6, "and measured, %.1f m" % haul.farthest)
+			_t.that(haul.flights == 1 and absf(haul.aloft - haul.flight.x) < 0.02, "and counted, %d of %.2f s" % [haul.flights, haul.aloft])
 	_again(haul)
-	_t.that(haul.farthest == 0.0 and haul.flight == Vector2.ZERO, "a reset forgets it")
+	_t.that(haul.farthest == 0.0 and haul.flight == Vector2.ZERO and haul.flights == 0 and haul.aloft == 0.0, "a reset forgets it")
+
+
+## What a run adds to the logbook.
+func _account(haul: Haul) -> void:
+	_again(haul)
+	var kind: String = haul.cargo.items[0].get_meta("kind")
+	var same := haul.cargo.items.filter(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == kind).size()
+	haul.steer(1.0, 0.0)
+	for i in 240:
+		await physics_frame
+	for i in haul.cargo.items.size():
+		if haul.cargo.items[i].get_meta("kind") == kind:
+			haul.cargo.manifest.drop(i)
+	var run := haul.account()
+	_t.that(run.name == haul.info.name and not run.over and not run.delivered, "it names the haul, and that it is not over")
+	_t.that(run.lost == {kind: same}, "what fell off is told by its kind, %s" % run.lost)
+	_t.that(absf(run.metres - (haul.truck.global_position.x - Haul.START_X)) < 0.6 and run.metres > 3.0, "the way is that of the truck, %.1f m" % run.metres)
+	_t.that(run.seconds == haul.time, "and the time that of the note")
+	haul.truck.global_position.x = haul.goal_x + 0.5
+	await physics_frame
+	await physics_frame
+	run = haul.account()
+	_t.that(run.over and run.delivered, "past the gate it is delivered")
 
 
 ## The tailgate, the logs and the milk as they are seen.
@@ -161,6 +186,7 @@ func _slop(haul: Haul) -> void:
 	puddles = haul._puddles.get_children()
 	_t.that(puddles.size() > 0, "milk that runs over makes %d puddles" % puddles.size())
 	_t.that(heard.size() > 0, "and much at once is felt as a loss")
+	_t.that(haul.account().lost == {"milk": haul.cargo.manifest.lost() * 10}, "the logbook gets it in litres, %s" % haul.account().lost)
 	_t.that(haul.cargo.manifest.aboard() * 10 >= haul.cargo.milk.litres - 0.01 and haul.cargo.manifest.aboard() * 10 < haul.cargo.milk.litres + 10.0, "the count follows the litres")
 	haul.show_neighbours(30)
 	_t.that(not puddles[0].visible, "a film from before shows the road dry")

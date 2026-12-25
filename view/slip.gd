@@ -27,9 +27,9 @@ func show_note(haul: Haul, delivered: bool, why: String, best: bool) -> void:
 	heading = haul.info.name
 	number = "Delivery note %d" % (haul.index + 1)
 	rows = []
-	for line: Array in [["Cheese wheels", "cheese"], ["Milk churns", "churn"], ["Crates of eggs", "crate"], ["Goats", "goat"], ["Logs", "log"]]:
-		if all[line[1]] > 0:
-			rows.append([line[0], "%d of %d" % [left[line[1]], all[line[1]]]])
+	for kind: String in Cargo.NAMES:
+		if all[kind] > 0:
+			rows.append([Cargo.NAMES[kind], "%d of %d" % [left[kind], all[kind]]])
 	if haul.cargo.milk:
 		rows.append(["Milk", m.tell(m.aboard(), m.total)])
 	rows.append(["On the road", Ink.clock(haul.time)])

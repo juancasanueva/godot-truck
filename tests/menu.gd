@@ -171,6 +171,52 @@ func _about(t: Check, game: Node) -> void:
 	t.that(_find(game, "About") != null and not game.board.visible, "and once more to the hauls")
 
 
+## Every run is written down once, however it ends, and the page tells about all of them.
+func _logbook(t: Check, game: Node) -> void:
+	game.saved.erase_section(Logbook.CHAPTER)
+	await _deliver(game, 2, 60)
+	game._line_up(true)
+	_t_row(t, game, "Hauls", "1 delivered, 0 lost, 0 given up", "a delivery is written down once")
+	await _lose(game, 1, false)
+	_t_row(t, game, "Hauls", "1 delivered, 1 lost, 0 given up", "so is a lost load")
+	game._line_up(true)
+	game._line_up(true)
+	_t_row(t, game, "Hauls", "1 delivered, 1 lost, 0 given up", "waiting at the start is no haul")
+	game.state = game.RUN
+	game.haul.start()
+	for i in 30:
+		await physics_frame
+	_press(game, "back")
+	t.that(game.state == game.PAUSED, "a pause")
+	game._menu()
+	_t_row(t, game, "Hauls", "1 delivered, 1 lost, 1 given up", "and leaving is giving up")
+	var kept := ConfigFile.new()
+	kept.load(FILE)
+	t.that(kept.get_value(Logbook.CHAPTER, "driven", 0) == 3, "all of it is saved at once")
+	t.that(_find(game, "Logbook") != null and not game.board.visible, "a sign leads to it")
+	_find(game, "Logbook").pressed.emit()
+	t.that(game.post.heading == "Logbook" and game.board.visible and not game.board.reading, "a sheet of paper tells about it")
+	var said: String = game.board.words()
+	for r: Array in game.book.rows() + game.book.lost():
+		t.that(r[1] != "" and said.contains("%s: %s" % r), "it says %s: %s" % r)
+	t.that(said.contains(game.book.since()) and game.book.since() != "", "and since when")
+	t.that(game.board.position.x > game.post.position.x + 416.0 and game.get_viewport().get_visible_rect().encloses(game.board.get_rect()), "beside the signs and on the screen")
+	t.that(root.gui_get_focus_owner() == _find(game, "Back"), "with a way back")
+	_press(game, "back")
+	t.that(_find(game, "Logbook") != null and not game.board.visible, "that leads to the hauls")
+	_find(game, "About").pressed.emit()
+	t.that(game.board.words().contains("Juan Casanueva") and not game.board.words().contains("given up"), "the next sheet is a clean one")
+	game._menu()
+
+
+func _t_row(t: Check, game: Node, label: String, text: String, what: String) -> void:
+	for r: Array in game.book.rows():
+		if r[0] == label:
+			t.that(r[1] == text, "%s: %s" % [what, r[1]])
+			return
+	t.that(false, "%s: no line for it" % what)
+
+
 ## The page of settings, and that what is chosen there lasts.
 func _settings(t: Check, game: Node) -> void:
 	game._menu()
@@ -235,9 +281,15 @@ func _run() -> void:
 	await _film(t, game)
 	await _settings(t, game)
 	await _about(t, game)
+	await _logbook(t, game)
 	await game._go(0)
+	game.state = game.RUN
+	game.haul.start()
+	for i in 30:
+		await physics_frame
 	game.free()
 	game = await _open()
+	_t_row(t, game, "Hauls", "1 delivered, 1 lost, 2 given up", "a haul that ends with the window is written down too")
 	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")
 	t.that(not game.ghostly, "and so is the wish to drive alone")
 	t.that(game.haul.eye.steady and not game.rumble.on, "and the wish for a steady picture")

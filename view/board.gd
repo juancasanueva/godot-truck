@@ -1,11 +1,12 @@
 class_name Board
 extends Control
-## A sheet of paper beside the signs: what the game is, who made what, and the licenses.
+## A sheet of paper beside the signs: what the game is, who made what, the licenses, or the logbook.
 
 const PAGE := "https://github.com/juancasanueva/godot-truck"
 const LICENSE := "res://LICENSE"
 const FONT_LICENSE := "res://view/fonts/OFL.txt"
 const ABOUT := Vector2(640, 660)
+const LOG := Vector2(640, 700)
 const READER := Vector2(820, 740)
 const INK := Color(0.13, 0.14, 0.20)
 const EDGE := 54.0
@@ -13,10 +14,19 @@ const EDGE := 54.0
 const COLUMN := 214.0
 ## How fast held keys move the text.
 const PACE := 900.0
+## Numbers side by side below the rows.
+const ACROSS := 3
 
 ## Whether it shows the licenses.
 var reading := false
+## The small line on top, the name of the page, and what it is about.
+var _top := ""
+var _title := ""
+var _lead := ""
 var _rows: Array = []
+## Numbers with their names, and what they have in common.
+var _counts: Array = []
+var _counted := ""
 var _text := RichTextLabel.new()
 
 
@@ -43,6 +53,10 @@ func tell() -> void:
 	reading = false
 	size = ABOUT
 	_text.hide()
+	_top = "Version " + str(ProjectSettings.get_setting("application/config/version", ""))
+	_title = "Runaway Rind"
+	_lead = "A tired dairy truck, a load that nobody tied down, and %d hauls over the Alps." % Hauls.ALL.size()
+	_counts = []
 	_rows = [
 		["Made by", "Juan Casanueva"],
 		["Made with", "Godot Engine %d.%d and Blender 5.3" % [Engine.get_version_info().major, Engine.get_version_info().minor]],
@@ -50,6 +64,20 @@ func tell() -> void:
 		["Lettering", "Barlow Condensed, by The Barlow Project Authors"],
 		["All the rest", "Truck, driver, loads, animals, village, mountains, music and sounds were made for this game"],
 	]
+	show()
+	queue_redraw()
+
+
+func open(book: Logbook) -> void:
+	reading = false
+	size = LOG
+	_text.hide()
+	_top = "Kept since " + book.since() if book.since() else "Still empty"
+	_title = "Logbook"
+	_lead = "What all your hauls together came to."
+	_rows = book.rows()
+	_counts = book.lost()
+	_counted = "Lost on the way"
 	show()
 	queue_redraw()
 
@@ -102,22 +130,14 @@ func _part(title: String, text: String) -> void:
 func words() -> String:
 	if reading:
 		return _text.get_parsed_text()
-	var all := PackedStringArray([_version(), _what()])
-	for r: Array in _rows:
+	var all := PackedStringArray([_top, _title, _lead])
+	for r: Array in _rows + _counts:
 		all.append("%s: %s" % r)
 	return "\n".join(all)
 
 
 func scroll() -> float:
 	return _text.get_v_scroll_bar().value
-
-
-static func _version() -> String:
-	return "Version " + str(ProjectSettings.get_setting("application/config/version", ""))
-
-
-static func _what() -> String:
-	return "A tired dairy truck, a load that nobody tied down, and %d hauls over the Alps." % Hauls.ALL.size()
 
 
 func _process(dt: float) -> void:
@@ -142,15 +162,29 @@ func _draw() -> void:
 		var wide := Ink.key(self, Vector2(EDGE, size.y - 24), "↑ ↓", 1.0)
 		Ink.write(self, Ink.medium, Vector2(EDGE + wide + 14, size.y - 24), "Read on", 25, INK)
 		return
-	Ink.write(self, Ink.semi, Vector2(EDGE, 58), _version(), 25, Color(INK, 0.72))
-	Ink.write(self, Ink.bold, Vector2(EDGE - 2, 114), "Runaway Rind", 62, INK)
-	var y := 134.0 + _block(Vector2(EDGE, 134), _what(), size.x - EDGE - 190.0, 27)
+	Ink.write(self, Ink.semi, Vector2(EDGE, 58), _top, 25, Color(INK, 0.72))
+	Ink.write(self, Ink.bold, Vector2(EDGE - 2, 114), _title, 62, INK)
+	var y := 134.0 + _block(Vector2(EDGE, 134), _lead, size.x - EDGE - 190.0, 27)
 	y += 22.0
 	for r: Array in _rows:
 		draw_line(Vector2(EDGE, y), Vector2(size.x - 44, y), Color(INK, 0.25), 1.0)
 		Ink.write(self, Ink.semi, Vector2(EDGE, y + 35), r[0], 25, Color(INK, 0.72))
 		y += 9.0 + _block(Vector2(COLUMN, y + 9.0), r[1], size.x - COLUMN - 44.0, 25) + 11.0
+	if _counts:
+		_tally(y)
 	_seal(Vector2(size.x - 104, 100))
+
+
+## Large numbers with small names below them, in columns.
+func _tally(y: float) -> void:
+	draw_line(Vector2(EDGE, y), Vector2(size.x - 44, y), Color(INK, 0.25), 1.0)
+	Ink.write(self, Ink.semi, Vector2(EDGE, y + 35), _counted, 25, Color(INK, 0.72))
+	var wide := (size.x - EDGE - 44.0) / ACROSS
+	for i in _counts.size():
+		var at := Vector2(EDGE + wide * (i % ACROSS), y + 95.0 + 88.0 * (i / ACROSS))
+		var none: bool = _counts[i][1] == "0"
+		Ink.write(self, Ink.bold, at, _counts[i][1], 50, Color(INK, 0.35) if none else Ink.RED.darkened(0.12))
+		Ink.write(self, Ink.medium, at + Vector2(0, 26), _counts[i][0], 23, INK)
 
 
 ## Text that wraps, from its upper left corner. Returns how tall it became.

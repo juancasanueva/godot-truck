@@ -17,6 +17,8 @@ const KINDS := {
 	"goat": {"size": Goat.SIZE},
 	"log": {"size": Vector3(5.0, 0.31, 0.31), "mass": 70.0, "friction": 0.54, "lies": true},
 }
+## What they are called on paper.
+const NAMES := {"cheese": "Cheese wheels", "churn": "Milk churns", "crate": "Crates of eggs", "goat": "Goats", "log": "Logs"}
 const GRACE := 0.55
 ## Bark bites into the planks and slows a sliding log, by this much of its speed every second. No two are
 ## equally rough, so that they go one after the other.

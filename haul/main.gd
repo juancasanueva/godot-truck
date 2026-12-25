@@ -27,6 +27,7 @@ var curtain := ColorRect.new()
 var waiting := Label.new()
 var music := AudioStreamPlayer.new()
 var saved := ConfigFile.new()
+var book := Logbook.new(saved)
 ## Where medals and settings are kept; tests use a file of their own.
 var file := SAVE
 var quality := 1
@@ -165,6 +166,7 @@ func _menu() -> void:
 	slip.hide()
 	after.hide()
 	board.hide()
+	_book()
 	haul.reset()
 	_rewire()
 	haul.eye.mode = Eye.SHOW
@@ -188,6 +190,7 @@ func _hang(chosen: int) -> void:
 		signs.append(s)
 	for i in signs.size():
 		signs[i].turned.connect(_turn.bind(i))
+	signs.append(_sign("Logbook", "", "", 290, _logbook))
 	signs.append(_sign("Settings", "", "", 290, _settings))
 	signs.append(_sign("About", "", "", 290, _about))
 	signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
@@ -216,6 +219,29 @@ func _settings(chosen := 0) -> void:
 	post.fill("Settings", signs)
 	post.show()
 	signs[chosen].grab_focus()
+
+
+## What all hauls together came to, on a sheet of paper beside the signs.
+func _logbook() -> void:
+	var signs: Array[Sign] = [_sign("Back", "", "", 290, _menu)]
+	post.fill("Logbook", signs)
+	board.open(book)
+	_fit()
+	signs[0].grab_focus()
+
+
+## Writes this run into the logbook, once: when it ends, or when the driver gives it up.
+func _book() -> void:
+	if haul == null or haul.time == 0.0 or haul.booked:
+		return
+	haul.booked = true
+	book.add(haul.account())
+	saved.save(file)
+
+
+## Closing the window in the middle of a haul is giving it up too.
+func _exit_tree() -> void:
+	_book()
 
 
 ## What the game is and who made what, on a sheet of paper beside the signs.
@@ -315,6 +341,7 @@ func _line_up(again: bool) -> void:
 	post.hide()
 	if again:
 		haul.eye.mode = view
+	_book()
 	haul.reset()
 	_rewire()
 	haul.eye.mode = view
@@ -353,6 +380,7 @@ func _on_ended(delivered: bool, why: String) -> void:
 	if medal > int(saved.get_value(info.name, "medal", 0)):
 		saved.set_value(info.name, "medal", medal)
 	saved.save(file)
+	_book()
 	noise.hit("delivered" if medal > 0 else "lost", 0.75)
 	await get_tree().create_timer(1.1 if delivered else 1.6).timeout
 	if state != DONE:
@@ -445,7 +473,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			haul.replay.stop()
 		elif state == MENU and post.heading == "Licenses":
 			_about(1)
-		elif state == DONE or (state == MENU and post.heading in ["Settings", "About"]):
+		elif state == DONE or (state == MENU and post.heading in ["Logbook", "Settings", "About"]):
 			_menu()
 	elif event.is_action_pressed("ui_accept") and state == REPLAY:
 		haul.replay.stop()

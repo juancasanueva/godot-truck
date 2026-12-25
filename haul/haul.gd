@@ -48,6 +48,11 @@ const HOP := 0.4
 ## The latest flight as (seconds, metres), and the longest one of this run in metres.
 var flight := Vector2.ZERO
 var farthest := 0.0
+## How many flights there were in this run, and how long they took together.
+var flights := 0
+var aloft := 0.0
+## Whether this run is in the logbook.
+var booked := false
 
 var _dust: Dust
 var spray: Spray
@@ -58,6 +63,7 @@ var _breath := 0.0
 var _tipped := 0.0
 var _furthest := 0.0
 var _lift_off := 0.0
+var _flying := false
 var _crash := -1.0
 var _since := 0.0
 ## When milk ran over, as far as it is not yet counted as a loss.
@@ -111,6 +117,10 @@ func reset() -> void:
 	stuck = 0.0
 	flight = Vector2.ZERO
 	farthest = 0.0
+	flights = 0
+	aloft = 0.0
+	booked = false
+	_flying = false
 	_tipped = 0.0
 	track = Track.new()
 	reel = Reel.new()
@@ -262,6 +272,19 @@ func worth() -> bool:
 	return not seen.is_empty() and (not delivered or seen.items.size() >= many)
 
 
+## What this run adds to the logbook, as far as it has come.
+func account() -> Dictionary:
+	var lost := {}
+	if cargo.milk:
+		lost.milk = cargo.manifest.lost() * cargo.manifest.unit
+	for i in cargo.items.size():
+		if cargo.manifest.fell(i):
+			var kind: String = cargo.items[i].get_meta("kind")
+			lost[kind] = lost.get(kind, 0) + 1
+	return {"name": info.name, "over": over, "delivered": delivered, "metres": _furthest - START_X, "seconds": time,
+		"aloft": aloft, "flights": flights, "farthest": farthest, "lost": lost}
+
+
 func start() -> void:
 	running = true
 	truck.parked = false
@@ -307,7 +330,12 @@ func _physics_process(dt: float) -> void:
 	track.note(time, [x, truck.global_position.y, truck.global_rotation.z] + truck.wheels.map(func(w: Dictionary) -> float: return w.drop))
 	if truck.on_ground():
 		_lift_off = x
+		_flying = false
 	elif truck.airborne > HOP:
+		# The start of it only counts once it is known to be no hop.
+		aloft += dt if _flying else truck.airborne
+		flights += int(not _flying)
+		_flying = true
 		flight = Vector2(truck.airborne, x - _lift_off)
 		farthest = maxf(farthest, flight.y)
 	_tipped = _tipped + dt if truck.global_basis.y.y < 0.25 and truck.linear_velocity.length() < 1.5 else 0.0
