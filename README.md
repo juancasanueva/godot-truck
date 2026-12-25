@@ -151,7 +151,7 @@ sign that shows it again.
 | `view/` | Signs, delivery note, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
-| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |
+| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, cost measurements, and the release scripts |
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `hill`, `whoops`, `hollow`, `kicker`, `gap`,
@@ -181,6 +181,29 @@ python3 tests/fetch.py   # the asset download script, offline
 | `badges` | As it takes; picks its own hauls | Every badge that takes skill on a single haul |
 
 Leave out the number to drive all of them, which takes a while.
+
+## Release
+
+```
+ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
+  tools/release.sh
+```
+
+This runs on a Mac and builds the committed state of the game for Linux, Windows and macOS. The Mac app is signed
+with a Developer ID and notarized by Apple, which needs an App Store Connect API key. The packages and their
+checksums end up in `build/v<version>/`. The first run downloads the export templates and imports everything, which
+takes a while; later ones reuse both. `tools/release.sh --unsigned` leaves the Mac package out and needs no key.
+
+Before it, raise `config/version` in `project.godot`, and commit. After it, tag that commit and upload the packages:
+
+```
+git tag -a v1.0.1 -m "Runaway Rind v1.0.1" && git push origin v1.0.1
+gh release create v1.0.1 --verify-tag --title "Runaway Rind v1.0.1" --notes-file notes.md build/v1.0.1/*
+```
+
+Files the game reads as they are, like the licenses and the heights of the mountains, are only in a build when
+`include_filter` in `export_presets.cfg` names them. A new one goes there, for all three platforms, and in `RAW` of
+`tools/release.sh`, which checks it.
 
 ## Rebuild the assets
 
