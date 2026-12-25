@@ -192,3 +192,9 @@ under the SIL Open Font License (`view/fonts/OFL.txt`).
 
 The truck, driver, cargo, animals, village and its people, bridges, signs, gantry, trees, mountains, music
 and all sounds were made for this game.
+
+## License
+
+The game is free to use, change and share under the [MIT License](LICENSE): the code, and everything listed
+above as made for it. Keep the copyright notice with your copy. What is from Poly Haven stays CC0, and
+Barlow Condensed stays under the SIL Open Font License.

@@ -3,6 +3,7 @@ extends Control
 ## A sheet of paper beside the signs: what the game is, who made what, and the licenses.
 
 const PAGE := "https://github.com/juancasanueva/godot-truck"
+const LICENSE := "res://LICENSE"
 const FONT_LICENSE := "res://view/fonts/OFL.txt"
 const ABOUT := Vector2(640, 660)
 const READER := Vector2(820, 740)
@@ -64,13 +65,11 @@ func read_licenses() -> void:
 	queue_redraw()
 
 
-## Every license that has to come along with the game: the engine's, those of its parts, and the typeface's.
+## The game's own license, and every other that has to come along with it: the engine's, those of its parts, and the typeface's.
 func _write_licenses() -> void:
+	_part(ProjectSettings.get_setting("application/config/name"), _read(LICENSE))
 	_part("Godot Engine", Engine.get_license_text())
-	var letters := FileAccess.get_file_as_string(FONT_LICENSE)
-	if letters == "":
-		push_error("The license of the typeface is missing: " + FONT_LICENSE)
-	_part("Barlow Condensed", letters)
+	_part("Barlow Condensed", _read(FONT_LICENSE))
 	var parts := PackedStringArray()
 	for p: Dictionary in Engine.get_copyright_info():
 		var owners := {}
@@ -82,6 +81,14 @@ func _write_licenses() -> void:
 	var texts: Dictionary = Engine.get_license_info()
 	for name: String in texts:
 		_part("The license " + name, texts[name])
+
+
+## Text files are only in a build when its export filter names them.
+func _read(path: String) -> String:
+	var text := FileAccess.get_file_as_string(path)
+	if text == "":
+		push_error("A license is missing: " + path)
+	return text
 
 
 func _part(title: String, text: String) -> void:

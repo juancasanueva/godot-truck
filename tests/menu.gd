@@ -152,8 +152,9 @@ func _about(t: Check, game: Node) -> void:
 	_find(game, "Licenses").pressed.emit()
 	t.that(game.post.heading == "Licenses" and game.board.reading, "the licenses have a page of their own")
 	said = game.board.words()
-	for part: String in [Engine.get_license_text(), FileAccess.get_file_as_string("res://view/fonts/OFL.txt"), Engine.get_license_info()["Zlib"]]:
+	for part: String in [FileAccess.get_file_as_string("res://LICENSE"), Engine.get_license_text(), FileAccess.get_file_as_string("res://view/fonts/OFL.txt"), Engine.get_license_info()["Zlib"]]:
 		t.that(part.length() > 500 and said.contains(part.strip_edges()), "with the whole of the one that begins " + part.strip_edges().left(40))
+	t.that(said.begins_with(ProjectSettings.get_setting("application/config/name")) and said.contains("Copyright (c) 2026 Juan Casanueva"), "the license of the game itself comes first")
 	t.that(Engine.get_copyright_info().all(func(p: Dictionary) -> bool: return said.contains(p.name)), "and every part of the engine")
 	for i in 30:
 		await process_frame
