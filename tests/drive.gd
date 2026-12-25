@@ -5,6 +5,7 @@ extends SceneTree
 ## "reckless" never lets go of the gas and does nothing else, which must not earn any medal.
 ## "flying" takes every hill at one speed, fast enough to leave the ground, and has to earn gold that way.
 ## "clumsy" is faster still and corrects the truck too late in the air, which has to cost gold.
+## "badges" wins every badge that takes skill on a single haul.
 
 const LIMIT := 260.0
 ## How fast an open vat goes at most, in m/s.
@@ -17,6 +18,8 @@ const HOPS := {"timber": 2, "milk": 1}
 const STARTS := [0.0, 0.17, 0.41]
 
 var reckless := false
+## For the long jump: how fast to run up to the last big drop, in m/s.
+var sprint := 0.0
 var haste := 1.0
 ## One speed for the whole haul, if it is not 0.
 var steady := 0.0
@@ -41,6 +44,10 @@ func _run() -> void:
 		wanted.erase("hasty")
 	var flying := "flying" in wanted
 	wanted.erase("flying")
+	if "badges" in wanted:
+		await _badges(t)
+		t.finish(self)
+		return
 	clumsy = "clumsy" in wanted
 	wanted.erase("clumsy")
 	if clumsy:
@@ -61,6 +68,24 @@ func _run() -> void:
 			else:
 				await _drive(t, Hauls.ALL[i])
 	t.finish(self)
+
+
+## The badges that take one haul, each on a haul and in a manner that wins it: haste, steady speed, run-up.
+func _badges(t: Check) -> void:
+	for try: Array in [["calm", "Late Milking", [[1.0, 0.0, 0.0], [0.8, 0.0, 0.0]]], ["milk", "Morning Milk", [[0.8, 0.0, 0.0], [0.7, 0.0, 0.0]]],
+			["eggs", "Corduroy Road", [[1.0, 0.0, 0.0], [0.9, 0.0, 0.0]]], ["wind", "Broken Span", [[1.0, 0.0, 0.0], [0.9, 0.0, 0.0]]],
+			["jump", "First Snow", [[1.4, 12.0, 14.0], [1.4, 12.0, 13.5], [1.4, 12.0, 13.0]]]]:
+		var badge: String = try[0]
+		var won := false
+		for manner: Array in try[2]:
+			haste = manner[0]
+			steady = manner[1]
+			sprint = manner[2]
+			var run := await _drive(t, Hauls.ALL[Hauls.index_of(try[1])])
+			won = Badges._earns(badge, run)
+			if won:
+				break
+		t.that(won, "%s wins the badge %s" % [try[1], badge])
 
 
 ## A few runs with bad manners. What arrives on average must not be worth the medal.
@@ -130,6 +155,10 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 	var fell := []
 	var flights := 0
 	var aloft := 0.0
+	var fright := 0.0
+	var farthest := 0.0
+	var lift_off := 0.0
+	var last_drop := _last_drop(haul)
 	cargo.dropped.connect(func(i: int, _b: RigidBody3D) -> void: fell.append("%d@%.0f" % [i, truck.global_position.x]))
 	cargo.poured.connect(func(_unit: int) -> void:
 		var at := "%.0f" % snappedf(truck.global_position.x, 10.0)
@@ -142,6 +171,8 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 		var x := truck.global_position.x
 		var pace := _pace(road, x, truck.speed)
 		gusts.tick(cargo)
+		if sprint > 0.0 and x > last_drop - 40.0 and x < last_drop + 20.0:
+			pace = sprint
 		pace = minf(pace, _lull(gusts, x, truck.speed))
 		if haul.get("load", "") == "timber" and not reckless:
 			pace = _charge(road, x, pace)
@@ -160,6 +191,12 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 		if aloft > 0.0 and truck.on_ground():
 			flights += int(aloft > Haul.HOP)
 		aloft = truck.airborne
+		if aloft == 0.0:
+			lift_off = truck.global_position.x
+		elif aloft > Haul.HOP:
+			farthest = maxf(farthest, truck.global_position.x - lift_off)
+		for goat in cargo.herd:
+			fright = maxf(fright, goat.fear)
 		stuck = stuck + 1.0 / 120.0 if absf(truck.speed) < 0.4 else 0.0
 	if stuck >= 12.0:
 		_touching(truck)
@@ -175,9 +212,31 @@ func _drive(t: Check, haul: Dictionary) -> Dictionary:
 		t.that(cargo.manifest.aboard() >= cargo.manifest.total * 0.7, haul.name + ": a careful driver earns silver")
 	var medal := cargo.manifest.medal(clock, haul.par)
 	var share := cargo.manifest.aboard() / float(cargo.manifest.total) if there else 0.0
+	var lost := {}
+	var carried := {}
+	for i in cargo.items.size():
+		var kind: String = cargo.items[i].get_meta("kind")
+		carried[kind] = true
+		if cargo.manifest.fell(i):
+			lost[kind] = true
+	if cargo.milk:
+		carried.milk = true
+	var run := {"medal": medal, "flights": flights, "share": share, "delivered": there, "aboard": cargo.manifest.aboard(), "total": cargo.manifest.total,
+		"farthest": farthest, "fright": fright, "windy": not gusts.spans.is_empty(), "carried": carried, "lost": lost}
 	world.queue_free()
 	await process_frame
-	return {"medal": medal, "flights": flights, "share": share}
+	return run
+
+
+## Where the last kicker of a road throws the truck off.
+func _last_drop(haul: Dictionary) -> float:
+	var x := 0.0
+	var at := -INF
+	for s: Dictionary in haul.sections:
+		if s.kind == "kicker":
+			at = x + s.len * 0.3
+		x += s.len
+	return at
 
 
 ## Stops before a windy bridge until there is time to cross it in a lull. Mere haste makes a driver ignore the wind.

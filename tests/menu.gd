@@ -201,12 +201,69 @@ func _logbook(t: Check, game: Node) -> void:
 		t.that(r[1] != "" and said.contains("%s: %s" % r), "it says %s: %s" % r)
 	t.that(said.contains(game.book.since()) and game.book.since() != "", "and since when")
 	t.that(game.board.position.x > game.post.position.x + 416.0 and game.get_viewport().get_visible_rect().encloses(game.board.get_rect()), "beside the signs and on the screen")
-	t.that(root.gui_get_focus_owner() == _find(game, "Back"), "with a way back")
+	t.that(_find(game, "Back") != null and _find(game, "Badges") != null, "with a way back, and one to the badges")
 	_press(game, "back")
 	t.that(_find(game, "Logbook") != null and not game.board.visible, "that leads to the hauls")
 	_find(game, "About").pressed.emit()
 	t.that(game.board.words().contains("Juan Casanueva") and not game.board.words().contains("given up"), "the next sheet is a clean one")
 	game._menu()
+
+
+## Badges are won at the end of a haul, told about once, and have a page of their own.
+func _badges(t: Check, game: Node) -> void:
+	await game._go(0)
+	game.saved.erase_section(Badges.CHAPTER)
+	await _deliver(game, 0, 60)
+	t.that(game.prize.visible and game.prize.keys == ["full"], "a full load comes with a card, %s" % [game.prize.keys])
+	t.that(game.prize.position.x > game.after.position.x + 416.0 and game.prize.get_rect().end.x < game.slip.position.x and game.get_viewport().get_visible_rect().encloses(game.prize.get_rect()), "between the signs and the note")
+	await _lose(game, 13, true)
+	t.that(game.state == game.REPLAY and not game.prize.visible, "no card gets in front of the film")
+	_press(game, "ui_accept")
+	await process_frame
+	t.that(game.prize.visible and game.prize.keys == ["one"], "the next note only tells what is new, %s" % [game.prize.keys])
+	_offers(game, "Watch it again")[0].pressed.emit()
+	t.that(not game.prize.visible, "the card is out of the way of the film")
+	_press(game, "ui_accept")
+	for i in 3:
+		await process_frame
+	t.that(game.prize.visible and game.slip.visible, "and back with the note")
+	await _deliver(game, 2, 60)
+	t.that(not game.prize.visible, "most notes come without a card")
+	# Won while nobody was looking at a note.
+	game._line_up(true)
+	game.state = game.RUN
+	game.haul.start()
+	game.saved.set_value(Logbook.CHAPTER, "lost_goat", 100.0)
+	for i in 30:
+		await physics_frame
+	game._line_up(true)
+	await _deliver(game, 2, 60)
+	t.that(game.prize.visible and game.prize.keys == ["goats"], "a badge from a haul that was given up waits for the next note, %s" % [game.prize.keys])
+	game.prize.give(Badges.ALL.map(func(b: Dictionary) -> String: return b.key))
+	game._fit()
+	t.that(game.get_viewport().get_visible_rect().encloses(game.prize.get_rect()), "however many there are, they fit on the screen")
+	game._menu()
+	t.that(not game.prize.visible, "the menu has no cards")
+	for h in Hauls.ALL:
+		if h.look == "winter":
+			game.saved.set_value(h.name, "medal", 1)
+	_find(game, "Logbook").pressed.emit()
+	t.that(game.badges.has("winter"), "old medals win a badge as soon as one looks")
+	t.that(_find(game, "Badges").side == "4 of 12", "the sign tells how many there are, " + _find(game, "Badges").side)
+	_find(game, "Badges").pressed.emit()
+	t.that(game.post.heading == "Badges" and game.board.visible, "they have a page of their own")
+	for b: Dictionary in Badges.ALL:
+		t.that(game.board.words().contains(b.name) and game.board.words().contains(b.what), "%s is on it" % b.name)
+	t.that(game.board.position.x > game.post.position.x + 416.0 and game.get_viewport().get_visible_rect().encloses(game.board.get_rect()), "beside the signs and on the screen")
+	_press(game, "back")
+	t.that(game.post.heading == "Logbook" and root.gui_get_focus_owner() == _find(game, "Badges"), "back leads to the logbook")
+	_press(game, "back")
+	_find(game, "About").pressed.emit()
+	t.that(game.board.words().contains("Juan Casanueva") and not game.board.words().contains("Calm herd") and game.board._badges == null, "and the next sheet is a clean one")
+	game._menu()
+	var kept := ConfigFile.new()
+	kept.load(FILE)
+	t.that(["full", "one", "goats", "winter"].all(func(k: String) -> bool: return kept.has_section_key(Badges.CHAPTER, k)), "all of them are saved")
 
 
 func _t_row(t: Check, game: Node, label: String, text: String, what: String) -> void:
@@ -282,6 +339,7 @@ func _run() -> void:
 	await _settings(t, game)
 	await _about(t, game)
 	await _logbook(t, game)
+	await _badges(t, game)
 	await game._go(0)
 	game.state = game.RUN
 	game.haul.start()
@@ -289,7 +347,7 @@ func _run() -> void:
 		await physics_frame
 	game.free()
 	game = await _open()
-	_t_row(t, game, "Hauls", "1 delivered, 1 lost, 2 given up", "a haul that ends with the window is written down too")
+	_t_row(t, game, "Hauls", "5 delivered, 1 lost, 3 given up", "a haul that ends with the window is written down too")
 	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")
 	t.that(not game.ghostly, "and so is the wish to drive alone")
 	t.that(game.haul.eye.steady and not game.rumble.on, "and the wish for a steady picture")

@@ -21,6 +21,7 @@ var post := Post.new()
 var slip := Slip.new()
 var after := Post.new()
 var board := Board.new()
+var prize := Prize.new()
 var film := Film.new()
 var rumble := Rumble.new()
 var curtain := ColorRect.new()
@@ -28,6 +29,9 @@ var waiting := Label.new()
 var music := AudioStreamPlayer.new()
 var saved := ConfigFile.new()
 var book := Logbook.new(saved)
+var badges := Badges.new(saved, book)
+## Badges that no delivery note has told about yet.
+var _fresh := []
 ## Where medals and settings are kept; tests use a file of their own.
 var file := SAVE
 var quality := 1
@@ -57,7 +61,7 @@ func _ready() -> void:
 	Keys.bind()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	for c: Control in [hud, film, post, board, slip, after, curtain]:
+	for c: Control in [hud, film, post, board, slip, prize, after, curtain]:
 		layer.add_child(c)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,10 +86,12 @@ func _ready() -> void:
 	add_child(rumble)
 	rumble.on = shaking
 	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
+	prize.landed.connect(func() -> void: noise.hit("clank1", 0.6, 1.25))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	hud.hide()
 	slip.hide()
+	prize.hide()
 	after.hide()
 	post.hide()
 	board.hide()
@@ -106,6 +112,7 @@ func _fit() -> void:
 	post.position = Vector2(86, 74)
 	slip.position = Vector2(size.x - Slip.PAPER.x - 110, (size.y - Slip.PAPER.y) * 0.5 - 30)
 	after.position = Vector2(86, 74)
+	prize.position = Vector2(slip.position.x - Prize.CARD.x - 44, size.y - prize.size.y - 60)
 	board.position = Vector2(size.x - board.size.x - 80, (size.y - board.size.y) * 0.5)
 
 
@@ -164,6 +171,7 @@ func _menu() -> void:
 	get_tree().paused = false
 	hud.hide()
 	slip.hide()
+	prize.hide()
 	after.hide()
 	board.hide()
 	_book()
@@ -223,9 +231,23 @@ func _settings(chosen := 0) -> void:
 
 ## What all hauls together came to, on a sheet of paper beside the signs.
 func _logbook() -> void:
-	var signs: Array[Sign] = [_sign("Back", "", "", 290, _menu)]
+	# Medals from before there were any badges may be worth one.
+	if badges.award():
+		saved.save(file)
+	var signs: Array[Sign] = [
+		_sign("Badges", "", "%d of %d" % [badges.count(), Badges.ALL.size()], 290, _pins),
+		_sign("Back", "", "", 290, _menu),
+	]
 	post.fill("Logbook", signs)
 	board.open(book)
+	_fit()
+	signs[0].grab_focus()
+
+
+func _pins() -> void:
+	var signs: Array[Sign] = [_sign("Back", "", "", 290, _logbook)]
+	post.fill("Badges", signs)
+	board.pin_up(badges)
 	_fit()
 	signs[0].grab_focus()
 
@@ -235,7 +257,9 @@ func _book() -> void:
 	if haul == null or haul.time == 0.0 or haul.booked:
 		return
 	haul.booked = true
-	book.add(haul.account())
+	var run := haul.account()
+	book.add(run)
+	_fresh.append_array(badges.award(run))
 	saved.save(file)
 
 
@@ -337,6 +361,7 @@ func _line_up(again: bool) -> void:
 	state = READY
 	music.stop()
 	slip.hide()
+	prize.hide()
 	after.hide()
 	post.hide()
 	if again:
@@ -392,6 +417,9 @@ func _on_ended(delivered: bool, why: String) -> void:
 	hud.hide()
 	haul.eye.mode = Eye.END
 	slip.show_note(haul, delivered, why, record)
+	prize.give(_fresh)
+	_fresh = []
+	_fit()
 	var signs: Array[Sign] = []
 	if delivered and medal > 0 and haul.index + 1 < Hauls.ALL.size():
 		var next := haul.index + 1
@@ -427,10 +455,12 @@ func _show_again() -> void:
 func _watch() -> void:
 	var from := get_viewport().gui_get_focus_owner()
 	slip.hide()
+	prize.hide()
 	after.hide()
 	await _show_again()
 	if state == DONE:
 		slip.show()
+		prize.visible = not prize.keys.is_empty()
 		after.show()
 		if from:
 			from.grab_focus()
@@ -473,6 +503,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			haul.replay.stop()
 		elif state == MENU and post.heading == "Licenses":
 			_about(1)
+		elif state == MENU and post.heading == "Badges":
+			_logbook()
 		elif state == DONE or (state == MENU and post.heading in ["Logbook", "Settings", "About"]):
 			_menu()
 	elif event.is_action_pressed("ui_accept") and state == REPLAY:

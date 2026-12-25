@@ -127,6 +127,8 @@ func _account(haul: Haul) -> void:
 	_t.that(run.lost == {kind: same}, "what fell off is told by its kind, %s" % run.lost)
 	_t.that(absf(run.metres - (haul.truck.global_position.x - Haul.START_X)) < 0.6 and run.metres > 3.0, "the way is that of the truck, %.1f m" % run.metres)
 	_t.that(run.seconds == haul.time, "and the time that of the note")
+	_t.that(run.aboard == 14 - same and run.total == 14 and run.carried[kind] == same and run.carried.size() == 2, "it knows what was loaded, %s" % run.carried)
+	_t.that(not run.windy and run.fright == 0.0, "and that there was neither wind nor a goat")
 	haul.truck.global_position.x = haul.goal_x + 0.5
 	await physics_frame
 	await physics_frame
@@ -186,6 +188,7 @@ func _slop(haul: Haul) -> void:
 	puddles = haul._puddles.get_children()
 	_t.that(puddles.size() > 0, "milk that runs over makes %d puddles" % puddles.size())
 	_t.that(heard.size() > 0, "and much at once is felt as a loss")
+	_t.that(haul.account().carried == {"milk": 900}, "all of the milk, %s" % haul.account().carried)
 	_t.that(haul.account().lost == {"milk": haul.cargo.manifest.lost() * 10}, "the logbook gets it in litres, %s" % haul.account().lost)
 	_t.that(haul.cargo.manifest.aboard() * 10 >= haul.cargo.milk.litres - 0.01 and haul.cargo.manifest.aboard() * 10 < haul.cargo.milk.litres + 10.0, "the count follows the litres")
 	haul.show_neighbours(30)

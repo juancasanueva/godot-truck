@@ -1,12 +1,13 @@
 class_name Board
 extends Control
-## A sheet of paper beside the signs: what the game is, who made what, the licenses, or the logbook.
+## A sheet of paper beside the signs: what the game is, who made what, the licenses, the logbook, or the badges.
 
 const PAGE := "https://github.com/juancasanueva/godot-truck"
 const LICENSE := "res://LICENSE"
 const FONT_LICENSE := "res://view/fonts/OFL.txt"
 const ABOUT := Vector2(640, 660)
 const LOG := Vector2(640, 700)
+const PINS := Vector2(820, 812)
 const READER := Vector2(820, 740)
 const INK := Color(0.13, 0.14, 0.20)
 const EDGE := 54.0
@@ -16,6 +17,9 @@ const COLUMN := 214.0
 const PACE := 900.0
 ## Numbers side by side below the rows.
 const ACROSS := 3
+## Badges side by side, and how tall each row is.
+const IN_ROW := 4
+const ROW := 202.0
 
 ## Whether it shows the licenses.
 var reading := false
@@ -27,6 +31,8 @@ var _rows: Array = []
 ## Numbers with their names, and what they have in common.
 var _counts: Array = []
 var _counted := ""
+## Set while the page shows badges.
+var _badges: Badges
 var _text := RichTextLabel.new()
 
 
@@ -52,6 +58,7 @@ func _init() -> void:
 func tell() -> void:
 	reading = false
 	size = ABOUT
+	_badges = null
 	_text.hide()
 	_top = "Version " + str(ProjectSettings.get_setting("application/config/version", ""))
 	_title = "Runaway Rind"
@@ -71,6 +78,7 @@ func tell() -> void:
 func open(book: Logbook) -> void:
 	reading = false
 	size = LOG
+	_badges = null
 	_text.hide()
 	_top = "Kept since " + book.since() if book.since() else "Still empty"
 	_title = "Logbook"
@@ -78,6 +86,20 @@ func open(book: Logbook) -> void:
 	_rows = book.rows()
 	_counts = book.lost()
 	_counted = "Lost on the way"
+	show()
+	queue_redraw()
+
+
+func pin_up(badges: Badges) -> void:
+	reading = false
+	size = PINS
+	_badges = badges
+	_text.hide()
+	_top = "%d of %d won" % [badges.count(), Badges.ALL.size()]
+	_title = "Badges"
+	_lead = "Things worth trying at least once."
+	_rows = Badges.ALL.map(func(b: Dictionary) -> Array: return [b.name, "%s. %s" % [b.what, badges.note(b.key)]])
+	_counts = []
 	show()
 	queue_redraw()
 
@@ -165,6 +187,10 @@ func _draw() -> void:
 	Ink.write(self, Ink.semi, Vector2(EDGE, 58), _top, 25, Color(INK, 0.72))
 	Ink.write(self, Ink.bold, Vector2(EDGE - 2, 114), _title, 62, INK)
 	var y := 134.0 + _block(Vector2(EDGE, 134), _lead, size.x - EDGE - 190.0, 27)
+	_seal(Vector2(size.x - 104, 100))
+	if _badges:
+		_pins(y + 16.0)
+		return
 	y += 22.0
 	for r: Array in _rows:
 		draw_line(Vector2(EDGE, y), Vector2(size.x - 44, y), Color(INK, 0.25), 1.0)
@@ -172,7 +198,20 @@ func _draw() -> void:
 		y += 9.0 + _block(Vector2(COLUMN, y + 9.0), r[1], size.x - COLUMN - 44.0, 25) + 11.0
 	if _counts:
 		_tally(y)
-	_seal(Vector2(size.x - 104, 100))
+
+
+## Every badge with its name, what it is for, and how far it is or when it was won.
+func _pins(y: float) -> void:
+	var wide := (size.x - EDGE - 44.0) / IN_ROW
+	for i in Badges.ALL.size():
+		var b := Badges.ALL[i]
+		var won := _badges.has(b.key)
+		var at := Vector2(EDGE + wide * (i % IN_ROW), y + ROW * (i / IN_ROW))
+		Pin.draw(self, at + Vector2(wide * 0.5, 44), 42.0, b.key, won)
+		draw_string(Ink.bold, at + Vector2(0, 114), b.name, HORIZONTAL_ALIGNMENT_CENTER, wide, 25, Color(INK, 1.0 if won else 0.72))
+		draw_multiline_string(Ink.medium, at + Vector2(6, 136), b.what, HORIZONTAL_ALIGNMENT_CENTER, wide - 12.0, 19, 2, Color(INK, 0.85))
+		var lines := roundi(Ink.medium.get_multiline_string_size(b.what, HORIZONTAL_ALIGNMENT_CENTER, wide - 12.0, 19).y / Ink.medium.get_height(19))
+		draw_string(Ink.semi, at + Vector2(0, 137 + lines * 22), _badges.note(b.key), HORIZONTAL_ALIGNMENT_CENTER, wide, 19, Ink.RED.darkened(0.12) if won else Color(INK, 0.6))
 
 
 ## Large numbers with small names below them, in columns.

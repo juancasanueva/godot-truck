@@ -115,6 +115,7 @@ func _again() -> void:
 	root.add_child(haul)
 	haul.build(Hauls.index_of("Broken Span"), 0)
 	_t.that(haul.gusts.socks.size() == haul.world.road.winds.size(), "a windsock stands at every windy bridge")
+	_t.that(haul.account().windy, "and the run knows that there is one")
 	await physics_frame
 	_t.that(haul.gusts.clock == 0, "the wind waits for the start")
 	haul.start()

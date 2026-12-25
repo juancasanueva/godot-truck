@@ -13,12 +13,13 @@ func _init(file: ConfigFile) -> void:
 	_file = file
 
 
-func _sum(what: String) -> float:
+## Everything of one kind so far.
+func sum(what: String) -> float:
 	return _file.get_value(CHAPTER, what, 0.0)
 
 
 func _add(what: String, more: float) -> void:
-	_file.set_value(CHAPTER, what, _sum(what) + more)
+	_file.set_value(CHAPTER, what, sum(what) + more)
 
 
 ## Writes down one run, as told by Haul.account.
@@ -30,7 +31,7 @@ func add(run: Dictionary) -> void:
 		_add("delivered" if run.delivered else "lost", 1)
 	for what: String in ["metres", "seconds", "aloft", "flights"]:
 		_add(what, run[what])
-	if run.farthest > _sum("farthest"):
+	if run.farthest > sum("farthest"):
 		_file.set_value(CHAPTER, "farthest", run.farthest)
 		_file.set_value(CHAPTER, "farthest_on", run.name)
 	for kind: String in run.lost:
@@ -39,7 +40,12 @@ func add(run: Dictionary) -> void:
 
 ## The day of the first line, or nothing.
 func since() -> String:
-	var day := str(_file.get_value(CHAPTER, "since", "")).split("-")
+	return date(str(_file.get_value(CHAPTER, "since", "")))
+
+
+## A day as it is kept, 2026-03-07, in words.
+static func date(kept: String) -> String:
+	var day := kept.split("-")
 	if day.size() != 3:
 		return ""
 	return "%d %s %d" % [int(day[2]), MONTHS[clampi(int(day[1]), 1, 12) - 1], int(day[0])]
@@ -47,15 +53,15 @@ func since() -> String:
 
 ## The lines of the page, each a label and what it says.
 func rows() -> Array:
-	var driven := int(_sum("driven"))
-	var ends := [int(_sum("delivered")), int(_sum("lost"))]
-	var flights := int(_sum("flights"))
+	var driven := int(sum("driven"))
+	var ends := [int(sum("delivered")), int(sum("lost"))]
+	var flights := int(sum("flights"))
 	return [
 		["Hauls", "%s delivered, %s lost, %s given up" % [many(ends[0]), many(ends[1]), many(driven - ends[0] - ends[1])] if driven else NONE],
 		["Medals", _medals()],
-		["On the road", "%s in %s" % [way(_sum("metres")), span(_sum("seconds"))] if driven else NONE],
-		["In the air", "%s, in %s flight%s" % [span(_sum("aloft")), many(flights), "" if flights == 1 else "s"] if flights else NONE],
-		["Longest flight", "%.0f m, on %s" % [_sum("farthest"), _file.get_value(CHAPTER, "farthest_on", "")] if flights else NONE],
+		["On the road", "%s in %s" % [way(sum("metres")), span(sum("seconds"))] if driven else NONE],
+		["In the air", "%s, in %s flight%s" % [span(sum("aloft")), many(flights), "" if flights == 1 else "s"] if flights else NONE],
+		["Longest flight", "%.0f m, on %s" % [sum("farthest"), _file.get_value(CHAPTER, "farthest_on", "")] if flights else NONE],
 	]
 
 
@@ -63,8 +69,8 @@ func rows() -> Array:
 func lost() -> Array:
 	var all := []
 	for kind: String in Cargo.NAMES:
-		all.append([Cargo.NAMES[kind], many(int(_sum("lost_" + kind)))])
-	all.append(["Litres of milk", many(int(_sum("lost_milk")))])
+		all.append([Cargo.NAMES[kind], many(int(sum("lost_" + kind)))])
+	all.append(["Litres of milk", many(int(sum("lost_milk")))])
 	return all
 
 

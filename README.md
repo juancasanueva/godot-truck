@@ -119,7 +119,11 @@ lost, and waits when you do.
 | Shaking | The shaking picture, and the vibration of the gamepad |
 
 **Logbook** in the menu adds up all your hauls: how many you delivered, lost or gave up, how far you drove
-and flew, and everything that was lost on the way, down to the litre.
+and flew, and everything that was lost on the way, down to the litre. Behind it are twelve **badges** for
+things worth trying, from a herd that never got frightened to a hundred goats that did. The delivery note
+tells when you win one.
+
+![The page of badges, three of them won, and a delivery note with two new ones](docs/badges.jpg)
 
 **About** in the menu tells who made what, and holds the licenses of everything in the game.
 
@@ -130,9 +134,9 @@ and flew, and everything that was lost on the way, down to the litre.
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, the water and dust off the wheels, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
-| `haul/` | The twenty-one deliveries, their rules, the recording and replay of runs, the logbook, the cameras, the gamepad's vibration, and the game flow |
+| `haul/` | The twenty-one deliveries, their rules, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
-| `view/` | Signs, delivery note, the logbook and About pages and the display while driving |
+| `view/` | Signs, delivery note, the logbook, badges and About pages and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
 | `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |
@@ -147,7 +151,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul logbook world menu; do
+for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul logbook badges world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
@@ -162,6 +166,7 @@ python3 tests/fetch.py   # the asset download script, offline
 | `flying` | Fast, and lands its jumps well | Gold |
 | `clumsy` | Faster still, and corrects too late in the air | No gold |
 | `reckless` | Never lets go of the gas | No medal at all |
+| `badges` | As it takes; picks its own hauls | Every badge that takes skill on a single haul |
 
 Leave out the number to drive all of them, which takes a while.
 

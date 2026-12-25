@@ -51,6 +51,8 @@ var farthest := 0.0
 ## How many flights there were in this run, and how long they took together.
 var flights := 0
 var aloft := 0.0
+## The most that any goat was frightened.
+var fright := 0.0
 ## Whether this run is in the logbook.
 var booked := false
 
@@ -119,6 +121,7 @@ func reset() -> void:
 	farthest = 0.0
 	flights = 0
 	aloft = 0.0
+	fright = 0.0
 	booked = false
 	_flying = false
 	_tipped = 0.0
@@ -274,15 +277,21 @@ func worth() -> bool:
 
 ## What this run adds to the logbook, as far as it has come.
 func account() -> Dictionary:
+	var m := cargo.manifest
 	var lost := {}
+	var carried := {}
 	if cargo.milk:
-		lost.milk = cargo.manifest.lost() * cargo.manifest.unit
+		carried.milk = m.total * m.unit
+		if m.lost() > 0:
+			lost.milk = m.lost() * m.unit
 	for i in cargo.items.size():
-		if cargo.manifest.fell(i):
-			var kind: String = cargo.items[i].get_meta("kind")
+		var kind: String = cargo.items[i].get_meta("kind")
+		carried[kind] = carried.get(kind, 0) + 1
+		if m.fell(i):
 			lost[kind] = lost.get(kind, 0) + 1
 	return {"name": info.name, "over": over, "delivered": delivered, "metres": _furthest - START_X, "seconds": time,
-		"aloft": aloft, "flights": flights, "farthest": farthest, "lost": lost}
+		"aloft": aloft, "flights": flights, "farthest": farthest, "lost": lost,
+		"carried": carried, "aboard": m.aboard(), "total": m.total, "windy": not gusts.spans.is_empty(), "fright": fright}
 
 
 func start() -> void:
@@ -326,6 +335,8 @@ func _physics_process(dt: float) -> void:
 	if not running or over:
 		return
 	time += dt
+	for goat in cargo.herd:
+		fright = maxf(fright, goat.fear)
 	var x := truck.global_position.x
 	track.note(time, [x, truck.global_position.y, truck.global_rotation.z] + truck.wheels.map(func(w: Dictionary) -> float: return w.drop))
 	if truck.on_ground():

@@ -105,4 +105,10 @@ func _horn() -> void:
 	fear = haul.cargo.herd[0].fear
 	haul.honk()
 	_t.that(haul.cargo.herd[0].fear == fear and told.size() == 1, "nobody can lean on the horn")
+	var most: float = haul.cargo.herd.map(func(g: Goat) -> float: return g.fear).max()
+	for i in 120:
+		await physics_frame
+	_t.that(haul.cargo.herd.all(func(g: Goat) -> bool: return g.fear < most) and haul.account().fright >= most - 0.01, "goats calm down, but the fright is remembered, %.2f" % haul.account().fright)
+	haul.reset()
+	_t.that(haul.account().fright == 0.0, "until the next run")
 	haul.queue_free()
