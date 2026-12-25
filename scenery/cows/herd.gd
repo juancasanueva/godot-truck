@@ -1,91 +1,77 @@
 class_name Herd
 extends Node3D
-## The cows on the road of a haul, and what makes them go: a horn, a truck that waits, or a bump.
+## The cows of a haul: small herds on the meadow, and a few beside the road that watch the truck go by.
+## They are only there to be looked at, and nothing can run into them.
 
-signal mooed(cow: int, force: float)
+signal mooed(cow: int)
 
 ## How far a horn is heard.
 const HEAR := 34.0
-## A truck this close, and slower than this, is waiting.
-const NEAR := 8.5
-const SLOW := 1.2
-const PATIENCE := 2.2
-## From the middle of the truck to its nose, and half a cow.
-const NOSE := 2.5
-const HALF := 1.1
+## Out of sight from this many metres on.
+const FAR := 85.0
 
-var cows: Array[Cow] = []
-var clock := 0
-
-var _waited := 0.0
+## Those beside the road, and those out on the meadow.
+var watchers: Array[CowView] = []
+var grazers: Array[CowView] = []
+## Where nothing else should grow, as (x, z).
+var taken: Array[Rect2] = []
 
 
-func build(spots: Array, ground: RouteGround, dressed := true) -> void:
-	for at: float in spots:
-		var cow := Cow.new(cows.size(), at, ground, dressed)
-		add_child(cow)
-		cows.append(cow)
+func build(haul: Dictionary, ground: RouteGround) -> void:
+	for at: float in haul.get("cows", []):
+		var luck := RandomNumberGenerator.new()
+		luck.seed = 400 + watchers.size() * 31 + int(at)
+		# Most look at what comes along the road.
+		var turn := PI + luck.randf_range(-0.55, 0.55) if luck.randf() < 0.7 else luck.randf_range(-0.6, 0.6)
+		watchers.append(_stand(watchers.size(), Vector2(at, -luck.randf_range(4.0, 4.8)), turn, ground))
+	if haul.look == "pasture":
+		_graze(haul.seed, ground)
 
 
-## All of them back on the road.
-func reset() -> void:
-	clock = 0
-	_waited = 0.0
-	for cow in cows:
-		cow.went = INF
-		cow.place(0.0)
-		cow.reset_physics_interpolation()
+## Small herds on the meadow behind the road.
+func _graze(seed_: int, ground: RouteGround) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = seed_ + 3
+	var x := 22.0
+	while x < ground.road.length - 70.0:
+		var middle := Vector2(x + luck.randf_range(0.0, 20.0), -luck.randf_range(11.0, 17.0))
+		for i in luck.randi_range(2, 4):
+			var at := middle + Vector2(luck.randfn(0.0, 4.0), clampf(luck.randfn(0.0, 2.4), -6.0, 3.5))
+			var turn := luck.randf() * TAU
+			var eats := luck.randf() < 0.75
+			# Neither in the ravine under a bridge nor in the village.
+			if ground.road.height(at.x) - ground.road.bed(at.x) > 0.1 or at.x > ground.road.length - 62.0:
+				continue
+			var cow := _stand(grazers.size() + 5, at, turn, ground)
+			cow.grazing = 1.0 if eats else 0.0
+			grazers.append(cow)
+		x += luck.randf_range(75.0, 120.0)
+
+
+## A cow with her feet on the ground, at (x, z).
+func _stand(number: int, at: Vector2, turn: float, ground: RouteGround) -> CowView:
+	var cow := CowView.new(number)
+	var nose := Vector3(cos(turn), 0.0, -sin(turn)) * 0.6
+	var ahead := ground.height(at.x + nose.x, at.y + nose.z)
+	var behind := ground.height(at.x - nose.x, at.y - nose.z)
+	cow.transform = Transform3D((Basis(Vector3.UP, turn) * Basis(Vector3.BACK, atan2(ahead - behind, 1.2))).scaled_local(cow.scale), Vector3(at.x, (ahead + behind) * 0.5, at.y))
+	cow.far(FAR)
+	add_child(cow)
+	taken.append(Rect2(at.x - 1.6, at.y - 1.6, 3.2, 3.2))
+	return cow
 
 
 func look_at_truck(truck: Truck) -> void:
-	for cow in cows:
-		if cow.view:
-			cow.view.truck = truck
+	for cow in watchers:
+		cow.truck = truck
 
 
-## One tick of the run.
-func tick(truck: Truck, dt: float) -> void:
-	clock += 1
-	var waiting := false
-	for i in cows.size():
-		var cow := cows[i]
-		if cow.gone():
-			cow.place(clock)
-			continue
-		var gap := cow.spot.x - truck.global_position.x - NOSE - HALF
-		if gap < 0.12 and gap > -6.0:
-			_go(i, 0, 1.0)
-		elif gap > -1.0 and gap < NEAR and absf(truck.speed) < SLOW:
-			waiting = true
-			if _waited > PATIENCE:
-				_go(i, i * 20, 0.5)
-	_waited = _waited + dt if waiting else 0.0
-
-
-## The horn: those ahead and near enough set out, one after the other.
+## The horn: the nearest of those by the road has something to say about it.
 func honk(x: float) -> void:
-	var turn := 0
-	for i in cows.size():
-		if not cows[i].gone() and cows[i].spot.x > x - 3.0 and cows[i].spot.x < x + HEAR:
-			_go(i, turn * 24, 0.6)
-			turn += 1
-
-
-func _go(i: int, later: int, force: float) -> void:
-	cows[i].went = clock + later
-	mooed.emit(i, force)
-
-
-## Shows them as they were at a tick of the run.
-func show_at(at: float) -> void:
-	for cow in cows:
-		cow.place(at)
-
-
-## Metres from the nose of a truck at x to the next cow in its way, or INF.
-func ahead(x: float) -> float:
-	var least := INF
-	for cow in cows:
-		if cow.blocks() and cow.position.x > x:
-			least = minf(least, cow.position.x - x - NOSE - HALF)
-	return least
+	var nearest := -1
+	for i in watchers.size():
+		var off := absf(watchers[i].position.x - x)
+		if off < HEAR and (nearest < 0 or off < absf(watchers[nearest].position.x - x)):
+			nearest = i
+	if nearest >= 0:
+		mooed.emit(nearest)

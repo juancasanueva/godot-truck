@@ -1,21 +1,9 @@
-# Blender payload: the signs that warn of cows, mud and wind. Send kit.py and signs.py first.
+# Blender payload: the signs that warn of mud and wind. Send kit.py and signs.py first.
 
 
 def moved(points, z):
     return [(y, z_ + z) for y, z_ in points]
 
-
-sign('Cowsign')
-cow = [(.170, .036), (.060, .030), (-.060, .042), (-.112, .070), (-.132, .068), (-.150, .044), (-.186, .004), (-.180, -.012), (-.160, -.013), (-.138, .002), (-.116, -.014),
-       (-.108, -.046), (-.112, -.090), (-.108, -.142), (-.086, -.142), (-.086, -.092), (-.066, -.060), (.010, -.066), (.084, -.056), (.104, -.084), (.100, -.142),
-       (.122, -.142), (.130, -.094), (.152, -.050), (.166, -.004)]
-flat_shape('Cowsign', moved(cow, -.005))
-flat_shape('Cowsign', moved(stroke([(-.118, .066), (-.122, .092), (-.140, .108)], .012), -.005), .0036)
-flat_shape('Cowsign', moved(stroke([(-.100, .062), (-.078, .060), (-.062, .050)], .016), -.005), .0044)
-flat_shape('Cowsign', moved(stroke([(.166, .030), (.186, .004), (.184, -.064)], .011), -.005), .0036)
-flat_shape('Cowsign', moved(disc(.074, -.060, .020), -.005), .0044)
-for x in (-.064, .080):
-    flat_shape('Cowsign', moved([(x, -.060), (x + .022, -.060), (x + .018, -.142), (x - .002, -.142)], -.005), .0036)
 
 sign('Mudsign')
 little_truck('Mudsign', .012, -.080, .05, 1.35)

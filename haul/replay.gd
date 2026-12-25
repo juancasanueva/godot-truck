@@ -93,7 +93,7 @@ func stop() -> void:
 	for b: Array in _breaks:
 		haul.shell(b[1], true)
 	_now.put(0.0, haul.truck, haul.cargo)
-	haul.show_neighbours(haul.herd.clock)
+	haul.show_neighbours(haul.birds.clock)
 	haul.truck.parked = true
 	var bodies := _bodies()
 	for i in bodies.size():

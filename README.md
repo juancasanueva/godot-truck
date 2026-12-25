@@ -6,7 +6,7 @@ Drive carefully and everything arrives. For gold you have to take the hills fast
 well enough to have something left in the bed.
 
 Twenty-one hauls in seven regions, each region harder than the one before: from a summer pasture at
-noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that will not move,
+noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that watch you go by,
 and across bridges with the middle missing. A village waits at the end of each.
 
 An original game made with Godot 4.8 (Forward+) and Blender 5.3.
@@ -64,7 +64,7 @@ What is in the bed changes how to drive:
 |---|---|
 | Cheese and churns | Only what falls off is lost |
 | Eggs | A hard landing breaks them, even if they stay in the truck |
-| Goats | Bumps frighten them, and a frightened goat jumps out. The bar under each one shows its fear; drive smoothly and it calms down |
+| Goats | Bumps frighten them, and a frightened goat jumps out. The bar under each one shows its fear; drive smoothly and it calms down. They do not like the horn |
 | Logs | They stick out over the open tailgate, and creep back with every bump and on every climb. The bar under each one shows how far. Take hills with a run-up, and brake gently now and then to send them forward |
 | Milk | It has no lid. It leans when you brake, and short waves in the road rock it until it runs over. Let the truck roll over the hills instead of braking. The display shows it as it moves, and the litres that are left |
 
@@ -93,10 +93,9 @@ Red triangles beside the road warn of what comes next:
 | Broken bridge | Reach the speed on the blue plate before the edge |
 | Ice | Brake before it, not on it |
 | Mud | Keep your foot down: it holds the wheels back and gives them little grip |
-| Cows | Sound the horn, or wait in front of them until they walk off. Goats on board do not like the horn |
 | Windsock | Gusts cross the bridge. Wait while the windsock stands out, and cross in the lull |
 
-![Cows on the road at dusk, mud in the rain, a windsock at a bridge, and the village at night in the snow](docs/world.jpg)
+![Cows beside the road at dusk, mud in the rain, a windsock at a bridge, and the village at night in the snow](docs/world.jpg)
 
 The people of the village come out to see what you bring. They cheer a load that is worth a medal, and
 the church bell rings for it.
@@ -137,7 +136,7 @@ lost, and waits when you do.
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `hill`, `whoops`, `hollow`, `kicker`, `gap`,
 `steps`, `logs`, `jump`, `ice`, `mud`) with a landscape, an hour of the day and a load, so a new road
-is a few lines of data. A `gap` with `wind` gets gusts; `cows` lists where they stand, and `rain` and
+is a few lines of data. A `gap` with `wind` gets gusts; `cows` lists where some stand beside the road to look at, and `rain` and
 `snowfall` say how hard it falls. What is met on the road is the same in every try. A jump needs a downhill `run` of at least 20 m before it; a check makes sure.
 Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 

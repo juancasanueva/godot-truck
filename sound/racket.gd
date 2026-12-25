@@ -61,7 +61,7 @@ func follow(haul_: Haul) -> void:
 	haul.cargo.broke.connect(func(_item: int, _body: RigidBody3D) -> void: _sound("crack%d" % randi_range(0, 2), 0.75, randf_range(0.92, 1.1)))
 	if not haul.honked.is_connected(_on_horn):
 		haul.honked.connect(_on_horn)
-		haul.herd.mooed.connect(_on_moo)
+		haul.world.herd.mooed.connect(_on_moo)
 		haul.world.village.tolled.connect(func() -> void: _sound("toll", 0.62))
 		haul.world.village.clapped.connect(func() -> void: _sound("applause", 0.5))
 		haul.birds.flushed.connect(func(_x: float) -> void: _sound("flutter%d" % randi_range(0, 1), 0.5, randf_range(0.93, 1.07)))
@@ -117,15 +117,15 @@ func _on_horn() -> void:
 	_sound("horn", 0.75)
 
 
-func _on_moo(cow: int, force: float) -> void:
-	_sound("moo%d" % (cow % 3), 0.35 + 0.35 * force, randf_range(0.95, 1.05))
+func _on_moo(cow: int) -> void:
+	_sound("moo%d" % (cow % 3), 0.56, randf_range(0.95, 1.05))
 
 
-## A bell for every few steps of a cow near by.
+## A bell now and then from a cow near by.
 func _cows(dt: float) -> void:
-	for cow in haul.herd.cows:
+	for cow in haul.world.herd.watchers:
 		var near := smoothstep(32.0, 8.0, absf(cow.position.x - haul.truck.global_position.x))
-		if near > 0.0 and randf() < dt * near * (0.18 + 2.2 * minf(cow.view.pace, 1.0)):
+		if near > 0.0 and randf() < dt * near * 0.18:
 			_sound("clank%d" % randi_range(0, 2), near * randf_range(0.10, 0.24), randf_range(0.96, 1.04))
 
 

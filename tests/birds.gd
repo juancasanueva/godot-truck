@@ -1,5 +1,5 @@
 extends SceneTree
-## Birds by the road that take off as the truck comes near, and cows on the pastures.
+## Birds by the road that take off as the truck comes near.
 
 var _t := Check.new()
 
@@ -53,6 +53,7 @@ func _flush() -> void:
 	_t.that(first.since > 0.4, "they are on the wing for %.2f s" % first.since)
 	haul.birds.show_at(first.went - 10.0)
 	_t.that(first.since < 0.0, "in the film they sit first")
+	_t.that(absi(haul.reel.ticks() - haul.birds.clock) <= 2, "film and birds have the same clock, %d and %d" % [haul.reel.ticks(), haul.birds.clock])
 	haul.birds.show_at(haul.birds.clock)
 	_t.that(first.since > 0.4, "and fly after that")
 	haul.reset()
@@ -61,7 +62,3 @@ func _flush() -> void:
 	haul.truck.global_position.x = second.x - 24.0
 	haul.honk()
 	_t.that(second.went < INF, "the horn scares them from further away")
-	_t.that(haul.world.grazers.size() >= 5, "cows graze on the pasture, %d" % haul.world.grazers.size())
-	for cow: Node3D in haul.world.grazers:
-		if cow.position.z > -6.0:
-			_t.that(false, "a cow grazes on the road, at %s" % cow.position)

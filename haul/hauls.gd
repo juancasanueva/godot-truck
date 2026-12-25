@@ -32,7 +32,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Milk Round", "place": "Milk and eggs, farm to farm",
-		"seed": 31, "rough": 0.18, "par": 62.0, "look": "pasture", "hour": "dusk", "load": "farm", "cows": [66.0, 366.0, 369.2],
+		"seed": 31, "rough": 0.18, "par": 56.0, "look": "pasture", "hour": "dusk", "load": "farm", "cows": [66.0, 366.0, 369.2],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -2.6},
@@ -61,7 +61,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Late Milking", "place": "The goats go home by headlight",
-		"seed": 37, "rough": 0.2, "par": 71.0, "look": "pasture", "hour": "night", "load": "goats", "cows": [424.0, 427.4],
+		"seed": 37, "rough": 0.2, "par": 65.0, "look": "pasture", "hour": "night", "load": "goats", "cows": [160.0, 163.4],
 		"sections": [
 			{"kind": "run", "len": 26.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -3.0},
@@ -81,8 +81,8 @@ const ALL: Array[Dictionary] = [
 			{"kind": "steps", "len": 20.0, "n": 5, "rise": 2.4},
 			{"kind": "hill", "len": 22.0, "amp": 2.8},
 			{"kind": "hill", "len": 20.0, "amp": 2.2, "rise": -0.6},
-			{"kind": "run", "len": 28.0, "rise": -0.4},
-			{"kind": "run", "len": 20.0, "rise": -1.6},
+			{"kind": "hill", "len": 26.0, "amp": 3.2, "rise": -0.4},
+			{"kind": "run", "len": 24.0, "rise": -2.8},
 			{"kind": "hill", "len": 24.0, "amp": 3.4},
 			{"kind": "kicker", "len": 36.0, "amp": 2.4, "drop": 5.2},
 			{"kind": "run", "len": 20.0, "rise": -0.6},
@@ -311,7 +311,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Broken Span", "place": "Four bridges, none of them whole",
-		"seed": 71, "rough": 0.26, "par": 94.0, "look": "scree", "hour": "dawn", "cows": [100.0, 723.0],
+		"seed": 71, "rough": 0.26, "par": 89.0, "look": "scree", "hour": "dawn", "cows": [100.0, 694.0],
 		"sections": [
 			{"kind": "run", "len": 30.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": -3.0},
@@ -379,7 +379,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Morning Milk", "place": "Nine hundred litres, and nobody thought of a lid",
-		"seed": 191, "rough": 0.12, "par": 61.0, "look": "pasture", "hour": "dawn", "load": "milk", "cows": [46.0],
+		"seed": 191, "rough": 0.12, "par": 55.0, "look": "pasture", "hour": "dawn", "load": "milk", "cows": [46.0],
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 30.0, "rise": -2.6},
@@ -616,7 +616,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "Over the Top", "place": "Every pass between here and the fair",
-		"seed": 131, "rough": 0.28, "par": 106.0, "look": "scree", "hour": "night", "load": "ark", "cows": [856.0, 859.3],
+		"seed": 131, "rough": 0.28, "par": 104.0, "look": "scree", "hour": "night", "load": "ark", "cows": [825.0, 828.3],
 		"sections": [
 			{"kind": "run", "len": 28.0, "rise": 0.0},
 			{"kind": "run", "len": 24.0, "rise": 6.0},
@@ -708,8 +708,7 @@ static func index_of(name: String) -> int:
 static func mark(haul: Dictionary) -> int:
 	var load_: String = haul.get("load", "dairy")
 	var parts := [haul.sections, haul.seed, haul.rough, haul.get("grip", 1.0), haul.par, load_, Cargo.LOADS[load_]]
-	# Hauls without these keep the mark they had before there were any.
-	for key: String in ["cows", "rain"]:
-		if haul.has(key):
-			parts.append([key, haul[key]])
+	# Dry hauls keep the mark they had before there was any rain.
+	if haul.has("rain"):
+		parts.append(["rain", haul.rain])
 	return var_to_str(parts).hash()

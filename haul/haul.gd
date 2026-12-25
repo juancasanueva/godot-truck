@@ -52,7 +52,6 @@ var farthest := 0.0
 var _dust: Dust
 var spray: Spray
 var _puddles: Puddles
-var herd: Herd
 var birds: Birds
 var gusts: Gusts
 var _breath := 0.0
@@ -76,9 +75,6 @@ func build_from(info_: Dictionary, quality: int) -> void:
 	add_child(world)
 	world.build(info, quality)
 	goal_x = world.road.length - 24.0
-	herd = Herd.new()
-	add_child(herd)
-	herd.build(info.get("cows", []), world.ground)
 	birds = Birds.new()
 	add_child(birds)
 	birds.build(info, world.ground)
@@ -105,7 +101,6 @@ func reset() -> void:
 		cargo.queue_free()
 		_dust.queue_free()
 		_puddles.queue_free()
-	herd.reset()
 	birds.reset()
 	gusts.reset()
 	world.village.reset()
@@ -160,7 +155,7 @@ func reset() -> void:
 		spilled.emit(item))
 	cargo.poured.connect(_on_poured)
 	view.let_down(truck.open)
-	herd.look_at_truck(truck)
+	world.herd.look_at_truck(truck)
 	eye.truck = truck
 	eye.snap()
 
@@ -181,7 +176,7 @@ func _wet_road() -> void:
 	var ahead := cargo.milk.over.y > cargo.milk.over.x
 	var at := truck.global_transform * (Milk.SPOT + Vector3(1.0 if ahead else -1.0, 0.0, (_slops.size() % 3 - 1) * 0.3))
 	at.y = world.road.height(at.x)
-	_puddles.add(at, atan(world.road.slope(at.x)), herd.clock)
+	_puddles.add(at, atan(world.road.slope(at.x)), birds.clock)
 
 
 ## Sends the best run along, or nobody.
@@ -232,7 +227,6 @@ func filming() -> bool:
 
 ## Those who live by the road, and the milk on it, as they were at a tick of the run.
 func show_neighbours(at: float) -> void:
-	herd.show_at(at)
 	birds.show_at(at)
 	gusts.show_at(at)
 	_puddles.show_at(at)
@@ -281,7 +275,7 @@ func honk() -> void:
 	_breath = HORN
 	honked.emit()
 	if running:
-		herd.honk(truck.global_position.x)
+		world.herd.honk(truck.global_position.x)
 		birds.honk(truck.global_position.x)
 		for goat in cargo.herd:
 			goat.hear(0.10)
@@ -300,7 +294,6 @@ func _physics_process(dt: float) -> void:
 		ghost.follow(rival, time, running, truck, dt)
 	_breath = maxf(_breath - dt, 0.0)
 	if (running or over) and not replay.rolling:
-		herd.tick(truck, dt)
 		birds.tick(truck)
 		gusts.tick(cargo)
 	if filming():

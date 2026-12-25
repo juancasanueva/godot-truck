@@ -2,9 +2,7 @@ class_name CowView
 extends Node3D
 ## What a cow looks like, and what she does with her head and tail when nothing happens.
 
-## Set from outside: metres walked, how fast, and whether she eats, from 0 to 1.
-var stride := 0.0
-var pace := 0.0
+## Set from outside: whether she eats, from 0 to 1.
 var grazing := 0.0
 ## What she looks at, if it is near.
 var truck: Node3D
@@ -17,7 +15,6 @@ var _wait := 0.0
 var _swish := 0.0
 var _chew := 0.0
 var _bow := 0.0
-var _swing := 0.0
 var _clock := 0.0
 
 
@@ -57,9 +54,8 @@ func _process(dt: float) -> void:
 			aim = Vector2(clampf(atan2(-way.z, way.x), -1.1, 1.1), 0.05)
 	_look = _look.lerp(aim, 1.0 - exp(-dt * 2.2))
 	_bow = lerpf(_bow, grazing * (0.90 + 0.10 * sin(_clock * 0.7)), 1.0 - exp(-dt * 1.6))
-	_swing = lerpf(_swing, clampf(pace * 0.30, 0.0, 0.42), 1.0 - exp(-dt * 6.0))
 	_swish = maxf(_swish - dt * 0.55, 0.0)
 	_chew += dt * (7.0 if fmod(_clock, 9.0) < 6.5 else 0.6)
 	for part in _parts:
-		part.set_instance_shader_parameter("gait", Vector4(stride * 0.62, _swing, _bow, sin(_clock * 1.9)))
+		part.set_instance_shader_parameter("ease", Vector2(_bow, sin(_clock * 1.9)))
 		part.set_instance_shader_parameter("look", Vector4(-_look.x, _look.y, sin(_swish * 9.0) * _swish * 0.9 + 0.06 * sin(_clock * 1.3), _chew))

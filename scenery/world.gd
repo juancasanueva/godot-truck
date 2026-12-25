@@ -15,8 +15,7 @@ var snowfall: Snowfall
 var rain: Rain
 var pools: Pools
 var village: Village
-## Cows on the meadow, only to look at.
-var grazers: Array[CowView] = []
+var herd: Herd
 
 
 func build(haul: Dictionary, quality: int) -> void:
@@ -39,8 +38,10 @@ func build(haul: Dictionary, quality: int) -> void:
 	add_child(village)
 	village.build(ground, look, haul.seed, quality)
 	planting.taken.append_array(village.taken)
-	if haul.look == "pasture":
-		_graze(haul.seed)
+	herd = Herd.new()
+	add_child(herd)
+	herd.build(haul, ground)
+	planting.taken.append_array(herd.taken)
 	planting.far_material = Materials.shader("res://scenery/trees/far.gdshader", {
 		"color": load("res://scenery/trees/far_color.webp"), "bump": load("res://scenery/trees/far_normal.webp"), "tint": look.tree_tint, "snow": look.snowed})
 	_dress_trees()
@@ -57,29 +58,6 @@ func build(haul: Dictionary, quality: int) -> void:
 		rain = Rain.new()
 		add_child(rain)
 		rain.begin(look.rain, quality, ground)
-
-
-## Small herds on the meadow behind the road.
-func _graze(seed_: int) -> void:
-	var luck := RandomNumberGenerator.new()
-	luck.seed = seed_ + 3
-	var x := 22.0
-	while x < road.length - 70.0:
-		var middle := Vector2(x + luck.randf_range(0.0, 20.0), -luck.randf_range(11.0, 17.0))
-		for i in luck.randi_range(2, 4):
-			var at := middle + Vector2(luck.randfn(0.0, 4.0), clampf(luck.randfn(0.0, 2.4), -6.0, 3.5))
-			var cow := CowView.new(grazers.size() + 5)
-			var turn := luck.randf() * TAU
-			var nose := Vector3(cos(turn), 0.0, -sin(turn)) * 0.6
-			var ahead := ground.height(at.x + nose.x, at.y + nose.z)
-			var behind := ground.height(at.x - nose.x, at.y - nose.z)
-			cow.transform = Transform3D((Basis(Vector3.UP, turn) * Basis(Vector3.BACK, atan2(ahead - behind, 1.2))).scaled_local(cow.scale), Vector3(at.x, (ahead + behind) * 0.5, at.y))
-			cow.grazing = 1.0 if luck.randf() < 0.75 else 0.0
-			cow.far(85.0)
-			add_child(cow)
-			grazers.append(cow)
-			planting.taken.append(Rect2(at.x - 1.6, at.y - 1.6, 3.2, 3.2))
-		x += luck.randf_range(75.0, 120.0)
 
 
 func _light(quality: int) -> void:

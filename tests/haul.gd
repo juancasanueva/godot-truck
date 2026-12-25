@@ -164,7 +164,7 @@ func _slop(haul: Haul) -> void:
 	_t.that(haul.cargo.manifest.aboard() * 10 >= haul.cargo.milk.litres - 0.01 and haul.cargo.manifest.aboard() * 10 < haul.cargo.milk.litres + 10.0, "the count follows the litres")
 	haul.show_neighbours(30)
 	_t.that(not puddles[0].visible, "a film from before shows the road dry")
-	haul.show_neighbours(haul.herd.clock)
+	haul.show_neighbours(haul.birds.clock)
 	_t.that(puddles[0].visible, "and the end of it shows it wet")
 
 

@@ -52,7 +52,7 @@ func _init(truck_: Truck, herd_: Array[Goat]) -> void:
 	mass = WEIGHT
 	inertia = Vector3(4.0, 4.0, 4.0)
 	collision_layer = 4
-	collision_mask = 1 | 2 | 4 | 8
+	collision_mask = 1 | 2 | 4
 	continuous_cd = true
 	can_sleep = false
 	contact_monitor = true
@@ -127,7 +127,7 @@ func _physics_process(dt: float) -> void:
 				linear_velocity.z = _side * OUT
 			if _since > 0.25 and standing:
 				collision_layer = 4
-				collision_mask = 1 | 2 | 4 | 8
+				collision_mask = 1 | 2 | 4
 				if Truck.BED.grow(0.1).has_point(at):
 					# It fell back into the bed, and has to pluck up its courage again.
 					state = RIDING
