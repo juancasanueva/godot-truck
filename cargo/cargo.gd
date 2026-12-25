@@ -92,6 +92,8 @@ const LOADS := {
 	"timber": {"open": true, "log": [[-1.88, -0.80, 0], [-1.92, -0.48, 0], [-1.86, -0.16, 0], [-1.90, 0.16, 0], [-1.94, 0.48, 0], [-1.87, 0.80, 0],
 		[-1.91, -0.64, 1], [-1.86, -0.32, 1], [-1.95, 0.0, 1], [-1.88, 0.32, 1], [-1.90, 0.64, 1]]},
 	"milk": {"vat": true},
+	# On the way home nothing is left but one passenger, who would not get off.
+	"stowaway": {"goat": [[-0.9, 0.1, 0]]},
 }
 ## Milk is counted in tens of litres, and each of them pays this much.
 const SCOOP := 10

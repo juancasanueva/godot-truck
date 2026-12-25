@@ -1,7 +1,7 @@
 extends Node
 ## The game: menus, the haul being driven, and what happens at its end.
 
-enum {MENU, READY, RUN, DONE, PAUSED, REPLAY}
+enum {MENU, READY, RUN, DONE, PAUSED, REPLAY, HOME}
 
 const SAVE := "user://rind.cfg"
 ## Pictures are worked out at about this many million pixels, then sharpened up to the window.
@@ -11,6 +11,8 @@ const QUALITIES := ["Light", "Balanced", "Full"]
 const GRADES := [0, 1, 1, 1, 2, 2, 2]
 ## Older versions remembered the last haul by its place in a list of three.
 const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
+## Asks for the closing scene instead of one of the hauls.
+const HOMEWARD := -1
 
 var state := MENU
 var haul: Haul
@@ -23,6 +25,8 @@ var after := Post.new()
 var board := Board.new()
 var prize := Prize.new()
 var film := Film.new()
+var farewell := Farewell.new()
+var homeward: Homeward
 var rumble := Rumble.new()
 var curtain := ColorRect.new()
 var waiting := Label.new()
@@ -61,11 +65,12 @@ func _ready() -> void:
 	Keys.bind()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	for c: Control in [hud, film, post, board, slip, prize, after, curtain]:
+	for c: Control in [hud, farewell, film, post, board, slip, prize, after, curtain]:
 		layer.add_child(c)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	farewell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	curtain.color = Color(0.055, 0.065, 0.075)
@@ -87,6 +92,7 @@ func _ready() -> void:
 	rumble.on = shaking
 	slip.stamped.connect(func() -> void: noise.hit("wood0", 0.9, 0.8))
 	prize.landed.connect(func() -> void: noise.hit("clank1", 0.6, 1.25))
+	farewell.pinned.connect(func() -> void: noise.hit("clank1", 0.22, 1.35))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	hud.hide()
@@ -132,15 +138,19 @@ func _load(index: int, words := "Loading…") -> void:
 	haul = Haul.new()
 	haul.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(haul)
-	haul.build(index, quality)
-	haul.ended.connect(_on_ended)
+	if index == HOMEWARD:
+		haul.build_from(Hauls.HOME, quality)
+	else:
+		haul.build(index, quality)
+		haul.ended.connect(_on_ended)
 	haul.replay.heard.connect(noise.hit)
 	haul.eye.steady = not shaking
 	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
 	_rewire()
-	saved.set_value("game", "last", Hauls.ALL[index].name)
-	region = index / Hauls.PER_REGION
+	if index != HOMEWARD:
+		saved.set_value("game", "last", Hauls.ALL[index].name)
+		region = index / Hauls.PER_REGION
 	for i in 4:
 		await get_tree().process_frame
 	var fade := create_tween()
@@ -192,7 +202,7 @@ func _hang(chosen: int) -> void:
 	for i in range(region * Hauls.PER_REGION, (region + 1) * Hauls.PER_REGION):
 		var h: Dictionary = Hauls.ALL[i]
 		var s := _sign(h.name, h.place, "%d m" % int(RouteProfile.of(h).length), 500, _go.bind(i))
-		s.medal = saved.get_value(h.name, "medal", 0)
+		s.medal = _medal(h)
 		s.grade = GRADES[region]
 		top.dots.append(s.medal)
 		signs.append(s)
@@ -238,6 +248,8 @@ func _logbook() -> void:
 		_sign("Badges", "", "%d of %d" % [badges.count(), Badges.ALL.size()], 290, _pins),
 		_sign("Back", "", "", 290, _menu),
 	]
+	if _medal(Hauls.ALL[-1]) > 0:
+		signs.insert(1, _sign(Hauls.HOME.name, "", "", 290, _go_home))
 	post.fill("Logbook", signs)
 	board.open(book)
 	_fit()
@@ -250,6 +262,31 @@ func _pins() -> void:
 	board.pin_up(badges)
 	_fit()
 	signs[0].grab_focus()
+
+
+func _medal(info: Dictionary) -> int:
+	return saved.get_value(info.name, "medal", 0)
+
+
+## What follows the last haul: the truck rolls home, and everything passes by once more.
+func _go_home() -> void:
+	var back := haul.index
+	state = HOME
+	music.stop()
+	for c: Control in [hud, post, board, slip, prize, after]:
+		c.hide()
+	await _load(HOMEWARD, Hauls.HOME.name)
+	farewell.open(book, badges, Array(Hauls.ALL.map(_medal), TYPE_INT, "", null))
+	film.roll("", hud.pad)
+	homeward = Homeward.new(haul, farewell, musical)
+	add_child(homeward)
+	await homeward.done
+	homeward.queue_free()
+	homeward = null
+	await _load(back)
+	farewell.hide()
+	film.hide()
+	_menu()
 
 
 ## Writes this run into the logbook, once: when it ends, or when the driver gives it up.
@@ -380,7 +417,9 @@ func _line_up(again: bool) -> void:
 ## A reset makes a new truck and load, so the sounds have to listen to those.
 func _rewire() -> void:
 	noise.follow(haul)
-	band.follow(haul)
+	# The way home has a tune of its own.
+	if state != HOME:
+		band.follow(haul)
 	rumble.follow(haul)
 
 
@@ -421,7 +460,9 @@ func _on_ended(delivered: bool, why: String) -> void:
 	_fresh = []
 	_fit()
 	var signs: Array[Sign] = []
-	if delivered and medal > 0 and haul.index + 1 < Hauls.ALL.size():
+	if delivered and medal > 0 and haul.index + 1 == Hauls.ALL.size():
+		signs.append(_sign(Hauls.HOME.name, Hauls.HOME.place, "", 400, _go_home))
+	elif delivered and medal > 0:
 		var next := haul.index + 1
 		var name_: String = Hauls.ALL[next].name
 		if next % Hauls.PER_REGION == 0:
@@ -501,6 +542,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause()
 		elif state == REPLAY:
 			haul.replay.stop()
+		elif state == HOME:
+			homeward.stop()
 		elif state == MENU and post.heading == "Licenses":
 			_about(1)
 		elif state == MENU and post.heading == "Badges":
@@ -509,6 +552,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_menu()
 	elif event.is_action_pressed("ui_accept") and state == REPLAY:
 		haul.replay.stop()
+	elif event.is_action_pressed("ui_accept") and state == HOME:
+		homeward.stop()
 	elif event.is_action_pressed("again") and state in [READY, RUN, DONE, REPLAY]:
 		_line_up(true)
 	elif event.is_action_pressed("camera") and state in [READY, RUN]:

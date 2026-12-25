@@ -696,6 +696,29 @@ const ALL: Array[Dictionary] = [
 	},
 ]
 
+## The closing scene: an easy road at sunset, and nothing in the truck but one goat. It is no haul like the
+## others: nobody drives it, and nothing is won or written down.
+const HOME := {
+	"name": "The Way Home", "place": "Nothing left to deliver",
+	"seed": 163, "rough": 0.10, "par": 999.0, "look": "pasture", "hour": "dusk", "load": "stowaway",
+	"cows": [96.0, 99.3, 196.0, 288.0, 291.2, 294.0, 392.0],
+	"sections": [
+		{"kind": "run", "len": 30.0, "rise": 0.0},
+		{"kind": "run", "len": 44.0, "rise": -2.4},
+		{"kind": "hill", "len": 44.0, "amp": 1.8},
+		{"kind": "run", "len": 36.0, "rise": 1.6},
+		{"kind": "hollow", "len": 40.0, "amp": 1.4},
+		{"kind": "run", "len": 40.0, "rise": -2.6},
+		{"kind": "gap", "len": 24.0, "depth": 4.2},
+		{"kind": "hill", "len": 46.0, "amp": 2.2, "rise": 0.8},
+		{"kind": "run", "len": 44.0, "rise": -2.8},
+		{"kind": "hollow", "len": 38.0, "amp": 1.2},
+		{"kind": "hill", "len": 44.0, "amp": 1.8, "rise": -0.6},
+		{"kind": "run", "len": 40.0, "rise": -1.8},
+		{"kind": "run", "len": 60.0, "rise": 0.0},
+	],
+}
+
 
 static func index_of(name: String) -> int:
 	for i in ALL.size():

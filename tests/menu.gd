@@ -266,6 +266,51 @@ func _badges(t: Check, game: Node) -> void:
 	t.that(["full", "one", "goats", "winter"].all(func(k: String) -> bool: return kept.has_section_key(Badges.CHAPTER, k)), "all of them are saved")
 
 
+## After the last haul, and whenever one likes from then on, the truck rolls home.
+func _way_home(t: Check, game: Node) -> void:
+	var last := Hauls.ALL.size() - 1
+	game.saved.erase_section(Hauls.ALL[last].name)
+	game._menu()
+	_find(game, "Logbook").pressed.emit()
+	t.that(_find(game, "The Way Home") == null, "nobody goes home before the last haul")
+	await game._go(last)
+	await _lose(game, 0, false)
+	t.that(_offers(game, "The Way Home").is_empty(), "nor when it is lost")
+	await _deliver(game, 0, 60)
+	t.that(_offers(game, "Next haul").is_empty() and _offers(game, "The Way Home").size() == 1, "after the last haul there is one more sign")
+	t.that(root.gui_get_focus_owner() == _offers(game, "The Way Home")[0], "and it has the focus")
+	var driven: float = game.book.sum("driven")
+	game.musical = true
+	_offers(game, "The Way Home")[0].pressed.emit()
+	while game.homeward == null:
+		await process_frame
+	t.that(game.state == game.HOME and game.haul.info.name == "The Way Home", "it leads to the way home")
+	t.that(game.farewell.visible and game.film.visible and not game.slip.visible and not game.after.visible and not game.hud.visible, "with nothing in front of it")
+	t.that(game.homeward._player.playing and not game.music.playing, "and a tune of its own")
+	for action: String in ["drive", "brake", "lean_back", "lean_front", "camera", "again", "horn", "ghost"]:
+		_press(game, action)
+	for i in 240:
+		await process_frame
+	t.that(game.state == game.HOME and game.haul.running and game.haul.truck.speed > 0.5 and not game.band.playing(), "the truck drives by itself")
+	_press(game, "ui_accept")
+	while game.state == game.HOME:
+		await process_frame
+	t.that(game.state == game.MENU and game.homeward == null and not game.farewell.visible and not game.film.visible and game.post.visible, "one key ends it, and the hauls are back")
+	t.that(game.haul.index == last and game.saved.get_value("game", "last") == Hauls.ALL[last].name, "with the last one in front")
+	t.that(game.book.sum("driven") == driven and not game.saved.has_section("The Way Home"), "nothing of it is written down")
+	_find(game, "Logbook").pressed.emit()
+	t.that(_find(game, "The Way Home") != null, "from now on it can be seen from the logbook")
+	game.musical = false
+	_find(game, "The Way Home").pressed.emit()
+	while game.homeward == null:
+		await process_frame
+	t.that(not game.board.visible and not game.homeward._player.playing, "without music for those who want none")
+	_press(game, "back")
+	while game.state == game.HOME:
+		await process_frame
+	t.that(_find(game, "Logbook") != null, "and back leads out of it as well")
+
+
 func _t_row(t: Check, game: Node, label: String, text: String, what: String) -> void:
 	for r: Array in game.book.rows():
 		if r[0] == label:
@@ -340,6 +385,7 @@ func _run() -> void:
 	await _about(t, game)
 	await _logbook(t, game)
 	await _badges(t, game)
+	await _way_home(t, game)
 	await game._go(0)
 	game.state = game.RUN
 	game.haul.start()
@@ -347,7 +393,7 @@ func _run() -> void:
 		await physics_frame
 	game.free()
 	game = await _open()
-	_t_row(t, game, "Hauls", "5 delivered, 1 lost, 3 given up", "a haul that ends with the window is written down too")
+	_t_row(t, game, "Hauls", "6 delivered, 2 lost, 3 given up", "a haul that ends with the window is written down too")
 	t.that(game.best != null and game.best.aboard == 14, "the best run is still there the next day")
 	t.that(not game.ghostly, "and so is the wish to drive alone")
 	t.that(game.haul.eye.steady and not game.rumble.on, "and the wish for a steady picture")

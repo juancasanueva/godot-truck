@@ -64,15 +64,20 @@ func tell() -> void:
 	_title = "Runaway Rind"
 	_lead = "A tired dairy truck, a load that nobody tied down, and %d hauls over the Alps." % Hauls.ALL.size()
 	_counts = []
-	_rows = [
+	_rows = credits()
+	show()
+	queue_redraw()
+
+
+## Who made what, each a label and what it says.
+static func credits() -> Array:
+	return [
 		["Made by", "Juan Casanueva"],
 		["Made with", "Godot Engine %d.%d and Blender 5.3" % [Engine.get_version_info().major, Engine.get_version_info().minor]],
 		["Photographs", "Ground, bark, rocks, plants and skies are scans and photographs from Poly Haven, who give them to everyone (CC0)"],
 		["Lettering", "Barlow Condensed, by The Barlow Project Authors"],
 		["All the rest", "Truck, driver, loads, animals, village, mountains, music and sounds were made for this game"],
 	]
-	show()
-	queue_redraw()
 
 
 func open(book: Logbook) -> void:

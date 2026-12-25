@@ -284,7 +284,7 @@ func _loads() -> void:
 			_t.that(Milk.SPOT.x - Milk.RADIUS > Truck.BED.position.x and Milk.SPOT.x + Milk.RADIUS < Truck.BED.end.x and Milk.RADIUS < Truck.BED.end.z, "the vat fits in the bed")
 			continue
 		var open: bool = Cargo.LOADS[kind].get("open", false)
-		_t.that(pieces.size() >= 9, "%s is a full load" % kind)
+		_t.that(pieces.size() >= 9 or kind == Hauls.HOME.load, "%s is a full load" % kind)
 		var clear := true
 		for i in pieces.size():
 			var at: Vector3 = pieces[i][1]

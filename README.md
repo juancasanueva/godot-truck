@@ -125,6 +125,12 @@ tells when you win one.
 
 ![The page of badges, three of them won, and a delivery note with two new ones](docs/badges.jpg)
 
+After the last haul, "The Way Home" takes the truck back at sunset, with nothing aboard but a goat who would
+not get off, while everything you delivered, lost and won passes by once more. From then on the logbook has a
+sign that shows it again.
+
+![Four moments of the way home: pulling away into the sunset, what was lost, what was won, and the village waving the truck in](docs/home.jpg)
+
 **About** in the menu tells who made what, and holds the licenses of everything in the game.
 
 ## How it is put together
@@ -134,9 +140,9 @@ tells when you win one.
 | `route/` | The road as a function of distance, the land around it, its mesh and collision, bridges |
 | `truck/` | Four cast wheels, engine and gearbox, what you see of them, the driver, the water and dust off the wheels, and the ghost of the best run |
 | `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
-| `haul/` | The twenty-one deliveries, their rules, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
+| `haul/` | The twenty-one deliveries, their rules, the closing scene, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
-| `view/` | Signs, delivery note, the logbook, badges and About pages and the display while driving |
+| `view/` | Signs, delivery note, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
 | `tools/` | Sound synthesis, the scores of the music, automatic screenshots, and cost measurements |
@@ -151,7 +157,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul logbook badges world menu; do
+for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul logbook badges homeward world menu; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done

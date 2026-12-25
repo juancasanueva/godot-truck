@@ -1,13 +1,15 @@
-"""Plays the music of the road into sound/ride_*.ogg: one piece for the day, one for the night, one for snow.
+"""Plays the music of the road into sound/ride_*.ogg: one piece for the day, one for the night, one for snow, and
+the slow one for the way home into sound/home.ogg. Names on the command line pick some of them.
 
-Every piece comes in two parts of equal length, which the game mixes: `low` keeps the time, `high` has the tune.
+Every piece for the road comes in two parts of equal length, which the game mixes: `low` keeps the time, `high` has the tune.
 Tunes are written as note and length, `D5.2`, in the smallest step of the piece; `r` is a rest, `|` a bar line.
 All of them end up in the key of the alphorn, so that its calls fit."""
 import re
+import sys
 
 import numpy as np
 
-from sounds import RATE, band, hall, save, shape
+from sounds import RATE, alphorn, band, hall, save, shape
 
 rng = np.random.default_rng(1291)
 STEPS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -259,10 +261,80 @@ def snow():
     return low.room(1.2, .20, 4200), high.room(1.8, .28, 4600)
 
 
+HOME_BAR = 1.56
+HOME_INTRO = 2
+
+
+def home():
+    """The tune of the day once more, slowly, as if hummed on the way back: a guitar and a clarinet, then everybody,
+    then a music box. It slows down over its last two bars and rests on one chord."""
+    global rng
+    rng = np.random.default_rng(1848)
+    shift = -1
+    bars = list(chords(DAY_CHORDS))
+    order = ['G G'] + list(range(16)) + list(range(16, 32)) + list(range(8, 16))
+    song = list(chords(order[0])) + [bars[i] for i in order[1:]]
+    melody = {}
+    for first, steps, note in tune(DAY_TUNE):
+        melody.setdefault(int(first // 4), []).append((first % 4, steps, note))
+
+    def when(bar, step=0.):
+        """Seconds from the start. The last two bars take half as long again."""
+        beat = bar + step / 4
+        late = max(beat - (len(song) - 2), 0)
+        return HOME_BAR * (beat + .25 * late ** 2)
+
+    piece = Part(when(len(song)) + 9)
+    for n, chord in enumerate(song):
+        part = 0 if n < HOME_INTRO + 8 else 1 if n < HOME_INTRO + 16 else 2 if n < HOME_INTRO + 32 else 3
+        step = (when(n, 4) - when(n)) / 4
+        notes = [near(chord[0], 43), near(chord[2], 50), near(chord[1], 55), near(chord[0], 60)]
+        for k, i in enumerate((0, 1, 2, 3, 2, 1, 2, 1)):
+            piece.add(string(hertz(notes[i] + shift), step * 2, .66 + .16 * (k == 0) + rng.normal(0, .02), .24, 2.6, 1.7), when(n, k / 2), -.22, .40)
+        if part in (1, 2):
+            piece.add(bass(hertz(near(chord[0], 36) + shift), step * 2.4, .75), when(n), 0, .52)
+            piece.add(bass(hertz(near(chord[0] + 7, 31) + shift), step * 1.8, .6), when(n, 2), 0, .44)
+        if part == 2:
+            for beat in (1, 3):
+                piece.add(brush(.5), when(n, beat), .15, .07)
+        if part in (1, 2):
+            for note in chord:
+                a = reeds(hertz(near(note, 55) + shift), step * 3.9, .6, 1.6)
+                piece.add(a * np.hanning(len(a)) ** .4, when(n), .22, .10 if part == 1 else .13)
+    for n, place in enumerate(order[1:], HOME_INTRO):
+        step = (when(n, 4) - when(n)) / 4
+        for first, steps, note in melody[place]:
+            if note is None:
+                continue
+            held = steps * step * .94
+            at, hard = when(n, first), .78 + .12 * (first % 2 == 0) + rng.normal(0, .03)
+            if n < HOME_INTRO + 16 or n >= HOME_INTRO + 24 and n < HOME_INTRO + 32:
+                piece.add(clarinet(hertz(note + shift), held, hard), at, -.12, .40)
+            if HOME_INTRO + 16 <= n < HOME_INTRO + 32:
+                piece.add(reeds(hertz(note + shift - 12), held, hard, 4.5), at, .25, .40)
+            if n >= HOME_INTRO + 32:
+                piece.add(bells(hertz(note + shift + 12), held, hard), at, .25, .22)
+                piece.add(whistle(hertz(note + shift), held, hard * .8), at, -.15, .26)
+    last = when(len(song))
+    for k, note in enumerate((31, 43, 50, 55, 59, 62, 67, 71)):
+        piece.add(string(hertz(note + shift), 4., .8, .22, 4.6, 1.7), last + k * .055, -.3 + .08 * k, .42)
+    call = alphorn([(4, 1.5), (5, .5), (6, 3.5)], .62)
+    piece.add(call / np.abs(call).max(), last + .7, .1, .30)
+    sound = piece.room(2.2, .34, 3000)
+    return sound * np.clip((len(sound) - np.arange(len(sound))) / (1.5 * RATE), 0, 1)[:, None], when, len(song)
+
+
 if __name__ == '__main__':
+    wanted = sys.argv[1:] or ['day', 'night', 'snow', 'home']
     for name, piece in (('day', day), ('night', night), ('snow', snow)):
+        if name not in wanted:
+            continue
         low, high = piece()
         # Both parts get the same gain, so their balance is the one written here.
         loud = max(np.abs(low).max(), np.abs(high).max(), np.abs(low + high).max() * .8)
         for part, a in (('low', low), ('high', high)):
             save(f'ride_{name}_{part}', a, .85 * np.abs(a).max() / loud, 3)
+    if 'home' in wanted:
+        sound, when, bars = home()
+        save('home', sound, .85, 4)
+        print('sections at', *(f'{when(HOME_INTRO + n):.2f}' for n in (0, 8, 16, 24, 32, 40)))
