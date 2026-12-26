@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcvbs3fdlxbei"
 path.bptc="res://.godot/imported/Log_normal.webp-9b7cf8a3fd720410a50b68f99412a203.bptc.ctex"
+path.astc="res://.godot/imported/Log_normal.webp-9b7cf8a3fd720410a50b68f99412a203.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Log_normal.webp"
-dest_files=["res://.godot/imported/Log_normal.webp-9b7cf8a3fd720410a50b68f99412a203.bptc.ctex"]
+dest_files=["res://.godot/imported/Log_normal.webp-9b7cf8a3fd720410a50b68f99412a203.bptc.ctex", "res://.godot/imported/Log_normal.webp-9b7cf8a3fd720410a50b68f99412a203.astc.ctex"]
 
 [params]
 

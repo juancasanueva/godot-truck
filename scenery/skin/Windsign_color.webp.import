@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://f1iq7sv4d1bx"
 path.bptc="res://.godot/imported/Windsign_color.webp-b6135d5a67f2522e465bc94810d21e07.bptc.ctex"
+path.astc="res://.godot/imported/Windsign_color.webp-b6135d5a67f2522e465bc94810d21e07.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Windsign_color.webp"
-dest_files=["res://.godot/imported/Windsign_color.webp-b6135d5a67f2522e465bc94810d21e07.bptc.ctex"]
+dest_files=["res://.godot/imported/Windsign_color.webp-b6135d5a67f2522e465bc94810d21e07.bptc.ctex", "res://.godot/imported/Windsign_color.webp-b6135d5a67f2522e465bc94810d21e07.astc.ctex"]
 
 [params]
 

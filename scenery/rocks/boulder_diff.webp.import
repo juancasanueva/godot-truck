@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckt5ge243wql2"
 path.bptc="res://.godot/imported/boulder_diff.webp-2a5feca2e428160b04ff49ff7b8f1619.bptc.ctex"
+path.astc="res://.godot/imported/boulder_diff.webp-2a5feca2e428160b04ff49ff7b8f1619.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/boulder_diff.webp"
-dest_files=["res://.godot/imported/boulder_diff.webp-2a5feca2e428160b04ff49ff7b8f1619.bptc.ctex"]
+dest_files=["res://.godot/imported/boulder_diff.webp-2a5feca2e428160b04ff49ff7b8f1619.bptc.ctex", "res://.godot/imported/boulder_diff.webp-2a5feca2e428160b04ff49ff7b8f1619.astc.ctex"]
 
 [params]
 

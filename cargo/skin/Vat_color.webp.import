@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bucqkly5wi16i"
 path.bptc="res://.godot/imported/Vat_color.webp-bf28f36b7965014bb70c3cc8cab20302.bptc.ctex"
+path.astc="res://.godot/imported/Vat_color.webp-bf28f36b7965014bb70c3cc8cab20302.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Vat_color.webp"
-dest_files=["res://.godot/imported/Vat_color.webp-bf28f36b7965014bb70c3cc8cab20302.bptc.ctex"]
+dest_files=["res://.godot/imported/Vat_color.webp-bf28f36b7965014bb70c3cc8cab20302.bptc.ctex", "res://.godot/imported/Vat_color.webp-bf28f36b7965014bb70c3cc8cab20302.astc.ctex"]
 
 [params]
 

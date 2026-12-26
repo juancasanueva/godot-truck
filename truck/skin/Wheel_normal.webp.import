@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://tgta7afcs72u"
 path.bptc="res://.godot/imported/Wheel_normal.webp-2752724facf343f69915038375133a00.bptc.ctex"
+path.astc="res://.godot/imported/Wheel_normal.webp-2752724facf343f69915038375133a00.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Wheel_normal.webp"
-dest_files=["res://.godot/imported/Wheel_normal.webp-2752724facf343f69915038375133a00.bptc.ctex"]
+dest_files=["res://.godot/imported/Wheel_normal.webp-2752724facf343f69915038375133a00.bptc.ctex", "res://.godot/imported/Wheel_normal.webp-2752724facf343f69915038375133a00.astc.ctex"]
 
 [params]
 

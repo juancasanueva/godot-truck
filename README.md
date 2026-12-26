@@ -9,13 +9,14 @@ Twenty-one hauls in seven regions, each region harder than the one before: from 
 noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that watch you go by,
 and across bridges with the middle missing. A village waits at the end of each.
 
-An original game made with Godot 4.8 (Forward+) and Blender 5.3.
+An original game made with Godot 4.8 and Blender 5.3, for Linux, Windows, macOS, iPhone and iPad.
 
 ![Six of the twenty-one hauls: pasture at dusk, woods and pass at dawn, moonlight, snow, and a snowstorm at night](docs/hauls.jpg)
 
 ## Play
 
-After downloading the game, import its assets once. This takes a couple of minutes:
+After downloading the game, import its assets once. This takes a while, because every texture is made for
+desktops and for phones:
 
 ```
 godot --headless --path . --import
@@ -148,10 +149,10 @@ sign that shows it again.
 | `cargo/` | The load, what counts as lost, eggs that break, goats that jump, logs that creep and milk that rocks |
 | `haul/` | The twenty-one deliveries, their rules, the tips for new drivers, the closing scene, the recording and replay of runs, the logbook, the badges, the cameras, the gamepad's vibration, and the game flow |
 | `scenery/` | Light, sky, ground, mountains, plants, rain and its puddles, snow and wind, cows, birds, the village, and their shaders |
-| `view/` | Signs, delivery note, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
+| `view/` | Signs, delivery note, the controls on a touch screen, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
-| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, cost measurements, and the release scripts |
+| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, cost measurements, the app icon, the release scripts, and the one for iPhone and iPad |
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `hill`, `whoops`, `hollow`, `kicker`, `gap`,
@@ -163,7 +164,7 @@ Loads are lists of places in the bed, in `LOADS` of `cargo/cargo.gd`.
 ## Check
 
 ```
-for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul lessons logbook badges homeward world menu; do
+for t in route_profile manifest drivetrain springs cargo timber milk track reel replay driver impact music cows birds weather gusts village haul lessons logbook badges homeward world menu touch; do
   godot --headless --fixed-fps 120 -s tests/$t.gd
 done
 for haul in $(seq 0 20); do godot --headless --fixed-fps 120 -s tests/drive.gd -- $haul; done
@@ -203,8 +204,38 @@ gh release create v1.0.1 --verify-tag --title "Runaway Rind v1.0.1" --notes-file
 ```
 
 Files the game reads as they are, like the licenses and the heights of the mountains, are only in a build when
-`include_filter` in `export_presets.cfg` names them. A new one goes there, for all three platforms, and in `RAW` of
-`tools/release.sh`, which checks it.
+`include_filter` in `export_presets.cfg` names them. A new one goes there, for all four platforms, and in `RAW` of
+`tools/build.sh`, which checks it.
+
+## iPhone and iPad
+
+```
+tools/ios.sh
+```
+
+This makes an Xcode project of the committed state of the game, `build/ios/RunawayRind.xcodeproj`. It needs a Mac with
+Xcode, shares the imported assets and export templates with `tools/release.sh`, and needs no credentials. Every run
+replaces the project, so changes made in Xcode are lost.
+
+1. Open the project. Under **Signing & Capabilities** of the app, check the team and the bundle ID.
+2. Choose a connected iPhone or iPad with Developer Mode on, and **Product → Run**.
+
+The game is the same one, with these differences:
+
+| | iPhone and iPad |
+|---|---|
+| Right thumb | Gas and brake |
+| Left thumb | Lean the truck back and forward, horn |
+| Upper right | Pause, camera, start again, and the ghost once there is a best run |
+| Picture | Godot's Mobile renderer, scaled up by MetalFX. It has no volumetric mist and no screen-space shade, whatever the **Picture** sign says |
+| Shaking | A phone vibrates at hard landings and when something falls. An iPad has nothing to vibrate with |
+| Leaving the app | Pauses the haul |
+
+A keyboard or a gamepad works as well: the buttons on the screen go away when it is used, and come back at the next touch.
+
+To see all this on a desktop, start the game with `godot --path . --rendering-method mobile -- --touch`. A mouse can press the signs,
+but the pedals need a touch screen. `tools/play.gd` takes pictures of it in the shape of any device. The simulator does
+not work: Godot 4.8 has no Mobile renderer for it.
 
 ## Rebuild the assets
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckevf7argp0rg"
 path.bptc="res://.godot/imported/boulder_nor_gl.webp-b5e5be951d4a110ae370a985756c978e.bptc.ctex"
+path.astc="res://.godot/imported/boulder_nor_gl.webp-b5e5be951d4a110ae370a985756c978e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/boulder_nor_gl.webp"
-dest_files=["res://.godot/imported/boulder_nor_gl.webp-b5e5be951d4a110ae370a985756c978e.bptc.ctex"]
+dest_files=["res://.godot/imported/boulder_nor_gl.webp-b5e5be951d4a110ae370a985756c978e.bptc.ctex", "res://.godot/imported/boulder_nor_gl.webp-b5e5be951d4a110ae370a985756c978e.astc.ctex"]
 
 [params]
 

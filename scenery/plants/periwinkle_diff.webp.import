@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpncbelp25wog"
 path.bptc="res://.godot/imported/periwinkle_diff.webp-cbfb2797620e49e8269663818df7a335.bptc.ctex"
+path.astc="res://.godot/imported/periwinkle_diff.webp-cbfb2797620e49e8269663818df7a335.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/periwinkle_diff.webp"
-dest_files=["res://.godot/imported/periwinkle_diff.webp-cbfb2797620e49e8269663818df7a335.bptc.ctex"]
+dest_files=["res://.godot/imported/periwinkle_diff.webp-cbfb2797620e49e8269663818df7a335.bptc.ctex", "res://.godot/imported/periwinkle_diff.webp-cbfb2797620e49e8269663818df7a335.astc.ctex"]
 
 [params]
 

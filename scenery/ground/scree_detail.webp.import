@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnps6637qlrg4"
 path.bptc="res://.godot/imported/scree_detail.webp-306d9ba462d45e4b1eddf87ee4bcebd0.bptc.ctex"
+path.astc="res://.godot/imported/scree_detail.webp-306d9ba462d45e4b1eddf87ee4bcebd0.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/ground/scree_detail.webp"
-dest_files=["res://.godot/imported/scree_detail.webp-306d9ba462d45e4b1eddf87ee4bcebd0.bptc.ctex"]
+dest_files=["res://.godot/imported/scree_detail.webp-306d9ba462d45e4b1eddf87ee4bcebd0.bptc.ctex", "res://.godot/imported/scree_detail.webp-306d9ba462d45e4b1eddf87ee4bcebd0.astc.ctex"]
 
 [params]
 

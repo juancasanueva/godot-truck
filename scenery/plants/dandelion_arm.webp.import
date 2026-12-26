@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddqiqhor7g8fk"
 path.bptc="res://.godot/imported/dandelion_arm.webp-d9390ba10de25e2bccdce718de3bdd86.bptc.ctex"
+path.astc="res://.godot/imported/dandelion_arm.webp-d9390ba10de25e2bccdce718de3bdd86.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/dandelion_arm.webp"
-dest_files=["res://.godot/imported/dandelion_arm.webp-d9390ba10de25e2bccdce718de3bdd86.bptc.ctex"]
+dest_files=["res://.godot/imported/dandelion_arm.webp-d9390ba10de25e2bccdce718de3bdd86.bptc.ctex", "res://.godot/imported/dandelion_arm.webp-d9390ba10de25e2bccdce718de3bdd86.astc.ctex"]
 
 [params]
 

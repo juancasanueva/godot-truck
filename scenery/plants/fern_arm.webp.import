@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjy1rbqcuukgm"
 path.bptc="res://.godot/imported/fern_arm.webp-331bfde8428c5d4373638cf8142cc853.bptc.ctex"
+path.astc="res://.godot/imported/fern_arm.webp-331bfde8428c5d4373638cf8142cc853.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/fern_arm.webp"
-dest_files=["res://.godot/imported/fern_arm.webp-331bfde8428c5d4373638cf8142cc853.bptc.ctex"]
+dest_files=["res://.godot/imported/fern_arm.webp-331bfde8428c5d4373638cf8142cc853.bptc.ctex", "res://.godot/imported/fern_arm.webp-331bfde8428c5d4373638cf8142cc853.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1falieseocsf"
 path.bptc="res://.godot/imported/Pole_color.webp-e99a1a523d71368c91958683b188d212.bptc.ctex"
+path.astc="res://.godot/imported/Pole_color.webp-e99a1a523d71368c91958683b188d212.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Pole_color.webp"
-dest_files=["res://.godot/imported/Pole_color.webp-e99a1a523d71368c91958683b188d212.bptc.ctex"]
+dest_files=["res://.godot/imported/Pole_color.webp-e99a1a523d71368c91958683b188d212.bptc.ctex", "res://.godot/imported/Pole_color.webp-e99a1a523d71368c91958683b188d212.astc.ctex"]
 
 [params]
 

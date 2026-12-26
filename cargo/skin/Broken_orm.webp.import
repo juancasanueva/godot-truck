@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4bao481lchto"
 path.bptc="res://.godot/imported/Broken_orm.webp-a2363e14f10c661afeafdc6e0afc56d5.bptc.ctex"
+path.astc="res://.godot/imported/Broken_orm.webp-a2363e14f10c661afeafdc6e0afc56d5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Broken_orm.webp"
-dest_files=["res://.godot/imported/Broken_orm.webp-a2363e14f10c661afeafdc6e0afc56d5.bptc.ctex"]
+dest_files=["res://.godot/imported/Broken_orm.webp-a2363e14f10c661afeafdc6e0afc56d5.bptc.ctex", "res://.godot/imported/Broken_orm.webp-a2363e14f10c661afeafdc6e0afc56d5.astc.ctex"]
 
 [params]
 

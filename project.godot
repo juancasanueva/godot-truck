@@ -14,6 +14,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation.ios=4
 
 [physics]
 3d/physics_engine="Jolt Physics"
@@ -23,7 +24,10 @@ common/physics_interpolation=true
 
 [rendering]
 renderer/rendering_method="forward_plus"
+renderer/rendering_method.ios="mobile"
+textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/use_taa=true
+anti_aliasing/quality/use_taa.ios=false
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 textures/default_filters/anisotropic_filtering_level=3

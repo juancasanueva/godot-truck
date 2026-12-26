@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6j0krdj8tk7b"
 path.bptc="res://.godot/imported/stump_diff.webp-1656140f1763c970c2ccf505e1c73832.bptc.ctex"
+path.astc="res://.godot/imported/stump_diff.webp-1656140f1763c970c2ccf505e1c73832.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/stump_diff.webp"
-dest_files=["res://.godot/imported/stump_diff.webp-1656140f1763c970c2ccf505e1c73832.bptc.ctex"]
+dest_files=["res://.godot/imported/stump_diff.webp-1656140f1763c970c2ccf505e1c73832.bptc.ctex", "res://.godot/imported/stump_diff.webp-1656140f1763c970c2ccf505e1c73832.astc.ctex"]
 
 [params]
 

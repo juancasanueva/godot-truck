@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwap6ohjcvd6b"
 path.bptc="res://.godot/imported/Broken_normal.webp-382bb876042368ecfdf88eb5d577bd35.bptc.ctex"
+path.astc="res://.godot/imported/Broken_normal.webp-382bb876042368ecfdf88eb5d577bd35.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Broken_normal.webp"
-dest_files=["res://.godot/imported/Broken_normal.webp-382bb876042368ecfdf88eb5d577bd35.bptc.ctex"]
+dest_files=["res://.godot/imported/Broken_normal.webp-382bb876042368ecfdf88eb5d577bd35.bptc.ctex", "res://.godot/imported/Broken_normal.webp-382bb876042368ecfdf88eb5d577bd35.astc.ctex"]
 
 [params]
 

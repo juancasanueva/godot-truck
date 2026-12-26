@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl6prwqt11imc"
 path.bptc="res://.godot/imported/Fountain_color.webp-c50b36c9bc79e73c16a64c2e7d5949e6.bptc.ctex"
+path.astc="res://.godot/imported/Fountain_color.webp-c50b36c9bc79e73c16a64c2e7d5949e6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Fountain_color.webp"
-dest_files=["res://.godot/imported/Fountain_color.webp-c50b36c9bc79e73c16a64c2e7d5949e6.bptc.ctex"]
+dest_files=["res://.godot/imported/Fountain_color.webp-c50b36c9bc79e73c16a64c2e7d5949e6.bptc.ctex", "res://.godot/imported/Fountain_color.webp-c50b36c9bc79e73c16a64c2e7d5949e6.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu1sb1256hh0a"
 path.bptc="res://.godot/imported/Trestle_normal.webp-5502f675de347590e72dea6779a4c181.bptc.ctex"
+path.astc="res://.godot/imported/Trestle_normal.webp-5502f675de347590e72dea6779a4c181.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Trestle_normal.webp"
-dest_files=["res://.godot/imported/Trestle_normal.webp-5502f675de347590e72dea6779a4c181.bptc.ctex"]
+dest_files=["res://.godot/imported/Trestle_normal.webp-5502f675de347590e72dea6779a4c181.bptc.ctex", "res://.godot/imported/Trestle_normal.webp-5502f675de347590e72dea6779a4c181.astc.ctex"]
 
 [params]
 

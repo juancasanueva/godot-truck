@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clbgmj4u07rjj"
 path.bptc="res://.godot/imported/Cheese_normal.webp-80997e73fc5e4db2b5c3f88a146f5e63.bptc.ctex"
+path.astc="res://.godot/imported/Cheese_normal.webp-80997e73fc5e4db2b5c3f88a146f5e63.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Cheese_normal.webp"
-dest_files=["res://.godot/imported/Cheese_normal.webp-80997e73fc5e4db2b5c3f88a146f5e63.bptc.ctex"]
+dest_files=["res://.godot/imported/Cheese_normal.webp-80997e73fc5e4db2b5c3f88a146f5e63.bptc.ctex", "res://.godot/imported/Cheese_normal.webp-80997e73fc5e4db2b5c3f88a146f5e63.astc.ctex"]
 
 [params]
 

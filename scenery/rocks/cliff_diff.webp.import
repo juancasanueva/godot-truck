@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgely1bmxjoy6"
 path.bptc="res://.godot/imported/cliff_diff.webp-6887f6e316e37936ce46ae4c0b30b1d4.bptc.ctex"
+path.astc="res://.godot/imported/cliff_diff.webp-6887f6e316e37936ce46ae4c0b30b1d4.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/cliff_diff.webp"
-dest_files=["res://.godot/imported/cliff_diff.webp-6887f6e316e37936ce46ae4c0b30b1d4.bptc.ctex"]
+dest_files=["res://.godot/imported/cliff_diff.webp-6887f6e316e37936ce46ae4c0b30b1d4.bptc.ctex", "res://.godot/imported/cliff_diff.webp-6887f6e316e37936ce46ae4c0b30b1d4.astc.ctex"]
 
 [params]
 

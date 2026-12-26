@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbvorsh8l70jv"
 path.bptc="res://.godot/imported/boughs_color.webp-8f8dd712062df833624e262bf34d9433.bptc.ctex"
+path.astc="res://.godot/imported/boughs_color.webp-8f8dd712062df833624e262bf34d9433.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/boughs_color.webp"
-dest_files=["res://.godot/imported/boughs_color.webp-8f8dd712062df833624e262bf34d9433.bptc.ctex"]
+dest_files=["res://.godot/imported/boughs_color.webp-8f8dd712062df833624e262bf34d9433.bptc.ctex", "res://.godot/imported/boughs_color.webp-8f8dd712062df833624e262bf34d9433.astc.ctex"]
 
 [params]
 

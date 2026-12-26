@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcqrjomcyvma8"
 path.bptc="res://.godot/imported/far_normal.webp-190cdbe8dd2159a787b9e0564bd12e98.bptc.ctex"
+path.astc="res://.godot/imported/far_normal.webp-190cdbe8dd2159a787b9e0564bd12e98.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/far_normal.webp"
-dest_files=["res://.godot/imported/far_normal.webp-190cdbe8dd2159a787b9e0564bd12e98.bptc.ctex"]
+dest_files=["res://.godot/imported/far_normal.webp-190cdbe8dd2159a787b9e0564bd12e98.bptc.ctex", "res://.godot/imported/far_normal.webp-190cdbe8dd2159a787b9e0564bd12e98.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c52o4h53ommk"
 path.bptc="res://.godot/imported/snow.webp-1b50c5df3eabd8e0c595a4a6bc733113.bptc.ctex"
+path.astc="res://.godot/imported/snow.webp-1b50c5df3eabd8e0c595a4a6bc733113.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/snow.webp"
-dest_files=["res://.godot/imported/snow.webp-1b50c5df3eabd8e0c595a4a6bc733113.bptc.ctex"]
+dest_files=["res://.godot/imported/snow.webp-1b50c5df3eabd8e0c595a4a6bc733113.bptc.ctex", "res://.godot/imported/snow.webp-1b50c5df3eabd8e0c595a4a6bc733113.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdkl8afyc6pcr"
 path.bptc="res://.godot/imported/periwinkle_arm.webp-0c3a586e13114001a23696a0c790e2da.bptc.ctex"
+path.astc="res://.godot/imported/periwinkle_arm.webp-0c3a586e13114001a23696a0c790e2da.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/periwinkle_arm.webp"
-dest_files=["res://.godot/imported/periwinkle_arm.webp-0c3a586e13114001a23696a0c790e2da.bptc.ctex"]
+dest_files=["res://.godot/imported/periwinkle_arm.webp-0c3a586e13114001a23696a0c790e2da.bptc.ctex", "res://.godot/imported/periwinkle_arm.webp-0c3a586e13114001a23696a0c790e2da.astc.ctex"]
 
 [params]
 

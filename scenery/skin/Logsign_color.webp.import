@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bebodp2wum5v6"
 path.bptc="res://.godot/imported/Logsign_color.webp-68287609c98594c0abba175fc7164a24.bptc.ctex"
+path.astc="res://.godot/imported/Logsign_color.webp-68287609c98594c0abba175fc7164a24.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Logsign_color.webp"
-dest_files=["res://.godot/imported/Logsign_color.webp-68287609c98594c0abba175fc7164a24.bptc.ctex"]
+dest_files=["res://.godot/imported/Logsign_color.webp-68287609c98594c0abba175fc7164a24.bptc.ctex", "res://.godot/imported/Logsign_color.webp-68287609c98594c0abba175fc7164a24.astc.ctex"]
 
 [params]
 

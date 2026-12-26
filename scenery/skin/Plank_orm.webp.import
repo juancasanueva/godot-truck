@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d026ghc0hev5c"
 path.bptc="res://.godot/imported/Plank_orm.webp-3ca4dd7ea19069412afa2fe4e775e640.bptc.ctex"
+path.astc="res://.godot/imported/Plank_orm.webp-3ca4dd7ea19069412afa2fe4e775e640.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Plank_orm.webp"
-dest_files=["res://.godot/imported/Plank_orm.webp-3ca4dd7ea19069412afa2fe4e775e640.bptc.ctex"]
+dest_files=["res://.godot/imported/Plank_orm.webp-3ca4dd7ea19069412afa2fe4e775e640.bptc.ctex", "res://.godot/imported/Plank_orm.webp-3ca4dd7ea19069412afa2fe4e775e640.astc.ctex"]
 
 [params]
 

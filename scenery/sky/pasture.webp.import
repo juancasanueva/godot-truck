@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dq1wlgs7nhmr5"
 path.bptc="res://.godot/imported/pasture.webp-a73bb82ca45bce95613deedacb368128.bptc.ctex"
+path.astc="res://.godot/imported/pasture.webp-a73bb82ca45bce95613deedacb368128.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/pasture.webp"
-dest_files=["res://.godot/imported/pasture.webp-a73bb82ca45bce95613deedacb368128.bptc.ctex"]
+dest_files=["res://.godot/imported/pasture.webp-a73bb82ca45bce95613deedacb368128.bptc.ctex", "res://.godot/imported/pasture.webp-a73bb82ca45bce95613deedacb368128.astc.ctex"]
 
 [params]
 

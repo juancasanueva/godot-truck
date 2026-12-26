@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4347bco15djk"
 path.bptc="res://.godot/imported/Cheese_color.webp-f3587727c48542eca73e5e76440d779f.bptc.ctex"
+path.astc="res://.godot/imported/Cheese_color.webp-f3587727c48542eca73e5e76440d779f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Cheese_color.webp"
-dest_files=["res://.godot/imported/Cheese_color.webp-f3587727c48542eca73e5e76440d779f.bptc.ctex"]
+dest_files=["res://.godot/imported/Cheese_color.webp-f3587727c48542eca73e5e76440d779f.bptc.ctex", "res://.godot/imported/Cheese_color.webp-f3587727c48542eca73e5e76440d779f.astc.ctex"]
 
 [params]
 

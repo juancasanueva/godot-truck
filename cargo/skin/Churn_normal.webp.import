@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://6wog50gm3xi4"
 path.bptc="res://.godot/imported/Churn_normal.webp-cb4530dba8f73b5166a0c9a97ca10ace.bptc.ctex"
+path.astc="res://.godot/imported/Churn_normal.webp-cb4530dba8f73b5166a0c9a97ca10ace.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Churn_normal.webp"
-dest_files=["res://.godot/imported/Churn_normal.webp-cb4530dba8f73b5166a0c9a97ca10ace.bptc.ctex"]
+dest_files=["res://.godot/imported/Churn_normal.webp-cb4530dba8f73b5166a0c9a97ca10ace.bptc.ctex", "res://.godot/imported/Churn_normal.webp-cb4530dba8f73b5166a0c9a97ca10ace.astc.ctex"]
 
 [params]
 

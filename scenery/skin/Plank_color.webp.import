@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://gkrurnmonyvb"
 path.bptc="res://.godot/imported/Plank_color.webp-d3adb0e436c84a010846b4020d6e8704.bptc.ctex"
+path.astc="res://.godot/imported/Plank_color.webp-d3adb0e436c84a010846b4020d6e8704.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Plank_color.webp"
-dest_files=["res://.godot/imported/Plank_color.webp-d3adb0e436c84a010846b4020d6e8704.bptc.ctex"]
+dest_files=["res://.godot/imported/Plank_color.webp-d3adb0e436c84a010846b4020d6e8704.bptc.ctex", "res://.godot/imported/Plank_color.webp-d3adb0e436c84a010846b4020d6e8704.astc.ctex"]
 
 [params]
 

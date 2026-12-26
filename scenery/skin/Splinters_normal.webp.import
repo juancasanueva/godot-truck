@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck0j6t83pin8m"
 path.bptc="res://.godot/imported/Splinters_normal.webp-acd5d07666f85c68c08b7c695cb6f60f.bptc.ctex"
+path.astc="res://.godot/imported/Splinters_normal.webp-acd5d07666f85c68c08b7c695cb6f60f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Splinters_normal.webp"
-dest_files=["res://.godot/imported/Splinters_normal.webp-acd5d07666f85c68c08b7c695cb6f60f.bptc.ctex"]
+dest_files=["res://.godot/imported/Splinters_normal.webp-acd5d07666f85c68c08b7c695cb6f60f.bptc.ctex", "res://.godot/imported/Splinters_normal.webp-acd5d07666f85c68c08b7c695cb6f60f.astc.ctex"]
 
 [params]
 

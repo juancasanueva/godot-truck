@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtcc7glkh8xw"
 path.bptc="res://.godot/imported/Stall_normal.webp-bba790fd92e621b0ce9a2c4385395b21.bptc.ctex"
+path.astc="res://.godot/imported/Stall_normal.webp-bba790fd92e621b0ce9a2c4385395b21.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Stall_normal.webp"
-dest_files=["res://.godot/imported/Stall_normal.webp-bba790fd92e621b0ce9a2c4385395b21.bptc.ctex"]
+dest_files=["res://.godot/imported/Stall_normal.webp-bba790fd92e621b0ce9a2c4385395b21.bptc.ctex", "res://.godot/imported/Stall_normal.webp-bba790fd92e621b0ce9a2c4385395b21.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhnre7bgseyrr"
 path.bptc="res://.godot/imported/trail_detail.webp-71fd99537acefdf32cbabd005ad69d99.bptc.ctex"
+path.astc="res://.godot/imported/trail_detail.webp-71fd99537acefdf32cbabd005ad69d99.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/ground/trail_detail.webp"
-dest_files=["res://.godot/imported/trail_detail.webp-71fd99537acefdf32cbabd005ad69d99.bptc.ctex"]
+dest_files=["res://.godot/imported/trail_detail.webp-71fd99537acefdf32cbabd005ad69d99.bptc.ctex", "res://.godot/imported/trail_detail.webp-71fd99537acefdf32cbabd005ad69d99.astc.ctex"]
 
 [params]
 

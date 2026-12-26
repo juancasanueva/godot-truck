@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuso5ewxpctm7"
 path.bptc="res://.godot/imported/Mast_normal.webp-76dfdbaf032840d56475ea6cfdf5ffcb.bptc.ctex"
+path.astc="res://.godot/imported/Mast_normal.webp-76dfdbaf032840d56475ea6cfdf5ffcb.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Mast_normal.webp"
-dest_files=["res://.godot/imported/Mast_normal.webp-76dfdbaf032840d56475ea6cfdf5ffcb.bptc.ctex"]
+dest_files=["res://.godot/imported/Mast_normal.webp-76dfdbaf032840d56475ea6cfdf5ffcb.bptc.ctex", "res://.godot/imported/Mast_normal.webp-76dfdbaf032840d56475ea6cfdf5ffcb.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clfdlx4r5hdrl"
 path.bptc="res://.godot/imported/Church_orm.webp-aa562f0c492155673e47ffc2086d7a08.bptc.ctex"
+path.astc="res://.godot/imported/Church_orm.webp-aa562f0c492155673e47ffc2086d7a08.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Church_orm.webp"
-dest_files=["res://.godot/imported/Church_orm.webp-aa562f0c492155673e47ffc2086d7a08.bptc.ctex"]
+dest_files=["res://.godot/imported/Church_orm.webp-aa562f0c492155673e47ffc2086d7a08.bptc.ctex", "res://.godot/imported/Church_orm.webp-aa562f0c492155673e47ffc2086d7a08.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ms1fq72yltv8"
 path.bptc="res://.godot/imported/Wheel_color.webp-5b23a57462792497c0f70bf6fbdcc83c.bptc.ctex"
+path.astc="res://.godot/imported/Wheel_color.webp-5b23a57462792497c0f70bf6fbdcc83c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Wheel_color.webp"
-dest_files=["res://.godot/imported/Wheel_color.webp-5b23a57462792497c0f70bf6fbdcc83c.bptc.ctex"]
+dest_files=["res://.godot/imported/Wheel_color.webp-5b23a57462792497c0f70bf6fbdcc83c.bptc.ctex", "res://.godot/imported/Wheel_color.webp-5b23a57462792497c0f70bf6fbdcc83c.astc.ctex"]
 
 [params]
 

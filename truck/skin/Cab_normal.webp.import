@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3bu3a4vq0bbo"
 path.bptc="res://.godot/imported/Cab_normal.webp-ef56d62cb867c47256f8f87b48cf9085.bptc.ctex"
+path.astc="res://.godot/imported/Cab_normal.webp-ef56d62cb867c47256f8f87b48cf9085.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Cab_normal.webp"
-dest_files=["res://.godot/imported/Cab_normal.webp-ef56d62cb867c47256f8f87b48cf9085.bptc.ctex"]
+dest_files=["res://.godot/imported/Cab_normal.webp-ef56d62cb867c47256f8f87b48cf9085.bptc.ctex", "res://.godot/imported/Cab_normal.webp-ef56d62cb867c47256f8f87b48cf9085.astc.ctex"]
 
 [params]
 

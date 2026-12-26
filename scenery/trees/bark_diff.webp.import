@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwek82wu2u7u2"
 path.bptc="res://.godot/imported/bark_diff.webp-4b9dc1e804c4bb51e86d9ef8bdcfc53b.bptc.ctex"
+path.astc="res://.godot/imported/bark_diff.webp-4b9dc1e804c4bb51e86d9ef8bdcfc53b.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/bark_diff.webp"
-dest_files=["res://.godot/imported/bark_diff.webp-4b9dc1e804c4bb51e86d9ef8bdcfc53b.bptc.ctex"]
+dest_files=["res://.godot/imported/bark_diff.webp-4b9dc1e804c4bb51e86d9ef8bdcfc53b.bptc.ctex", "res://.godot/imported/bark_diff.webp-4b9dc1e804c4bb51e86d9ef8bdcfc53b.astc.ctex"]
 
 [params]
 

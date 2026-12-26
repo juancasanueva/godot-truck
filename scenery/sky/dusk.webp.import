@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cudjbatl2mulg"
 path.bptc="res://.godot/imported/dusk.webp-13a02b5b62acf78a85c1a2b27d16b92f.bptc.ctex"
+path.astc="res://.godot/imported/dusk.webp-13a02b5b62acf78a85c1a2b27d16b92f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/dusk.webp"
-dest_files=["res://.godot/imported/dusk.webp-13a02b5b62acf78a85c1a2b27d16b92f.bptc.ctex"]
+dest_files=["res://.godot/imported/dusk.webp-13a02b5b62acf78a85c1a2b27d16b92f.bptc.ctex", "res://.godot/imported/dusk.webp-13a02b5b62acf78a85c1a2b27d16b92f.astc.ctex"]
 
 [params]
 

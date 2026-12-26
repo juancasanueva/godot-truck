@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv2fpu0r33qmp"
 path.bptc="res://.godot/imported/far_color.webp-9c2e2da244b3d967815de5be9a5202a2.bptc.ctex"
+path.astc="res://.godot/imported/far_color.webp-9c2e2da244b3d967815de5be9a5202a2.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/far_color.webp"
-dest_files=["res://.godot/imported/far_color.webp-9c2e2da244b3d967815de5be9a5202a2.bptc.ctex"]
+dest_files=["res://.godot/imported/far_color.webp-9c2e2da244b3d967815de5be9a5202a2.bptc.ctex", "res://.godot/imported/far_color.webp-9c2e2da244b3d967815de5be9a5202a2.astc.ctex"]
 
 [params]
 

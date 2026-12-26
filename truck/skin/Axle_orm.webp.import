@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b140bw0el6c8m"
 path.bptc="res://.godot/imported/Axle_orm.webp-b32273bb2a60ef57445e2470a4326cdb.bptc.ctex"
+path.astc="res://.godot/imported/Axle_orm.webp-b32273bb2a60ef57445e2470a4326cdb.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Axle_orm.webp"
-dest_files=["res://.godot/imported/Axle_orm.webp-b32273bb2a60ef57445e2470a4326cdb.bptc.ctex"]
+dest_files=["res://.godot/imported/Axle_orm.webp-b32273bb2a60ef57445e2470a4326cdb.bptc.ctex", "res://.godot/imported/Axle_orm.webp-b32273bb2a60ef57445e2470a4326cdb.astc.ctex"]
 
 [params]
 

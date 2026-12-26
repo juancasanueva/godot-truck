@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://blgxwa8ob02ec"
 path.bptc="res://.godot/imported/fern_nor_gl.webp-b5f83b6ecaa09c899ac11c89ffc14ec9.bptc.ctex"
+path.astc="res://.godot/imported/fern_nor_gl.webp-b5f83b6ecaa09c899ac11c89ffc14ec9.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/fern_nor_gl.webp"
-dest_files=["res://.godot/imported/fern_nor_gl.webp-b5f83b6ecaa09c899ac11c89ffc14ec9.bptc.ctex"]
+dest_files=["res://.godot/imported/fern_nor_gl.webp-b5f83b6ecaa09c899ac11c89ffc14ec9.bptc.ctex", "res://.godot/imported/fern_nor_gl.webp-b5f83b6ecaa09c899ac11c89ffc14ec9.astc.ctex"]
 
 [params]
 

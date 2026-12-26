@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://pqfpys73r3bp"
 path.bptc="res://.godot/imported/Mudsign_color.webp-b384348430c64a2470e613b39daa9153.bptc.ctex"
+path.astc="res://.godot/imported/Mudsign_color.webp-b384348430c64a2470e613b39daa9153.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Mudsign_color.webp"
-dest_files=["res://.godot/imported/Mudsign_color.webp-b384348430c64a2470e613b39daa9153.bptc.ctex"]
+dest_files=["res://.godot/imported/Mudsign_color.webp-b384348430c64a2470e613b39daa9153.bptc.ctex", "res://.godot/imported/Mudsign_color.webp-b384348430c64a2470e613b39daa9153.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3nbysggw1jp6"
 path.bptc="res://.godot/imported/Stall_color.webp-79e0860d129fb3315004df640f700372.bptc.ctex"
+path.astc="res://.godot/imported/Stall_color.webp-79e0860d129fb3315004df640f700372.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Stall_color.webp"
-dest_files=["res://.godot/imported/Stall_color.webp-79e0860d129fb3315004df640f700372.bptc.ctex"]
+dest_files=["res://.godot/imported/Stall_color.webp-79e0860d129fb3315004df640f700372.bptc.ctex", "res://.godot/imported/Stall_color.webp-79e0860d129fb3315004df640f700372.astc.ctex"]
 
 [params]
 

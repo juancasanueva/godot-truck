@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2c6joxlbsu56"
 path.bptc="res://.godot/imported/Chalet_normal.webp-8eb16fbc49694cd72210f2c48ba060de.bptc.ctex"
+path.astc="res://.godot/imported/Chalet_normal.webp-8eb16fbc49694cd72210f2c48ba060de.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Chalet_normal.webp"
-dest_files=["res://.godot/imported/Chalet_normal.webp-8eb16fbc49694cd72210f2c48ba060de.bptc.ctex"]
+dest_files=["res://.godot/imported/Chalet_normal.webp-8eb16fbc49694cd72210f2c48ba060de.bptc.ctex", "res://.godot/imported/Chalet_normal.webp-8eb16fbc49694cd72210f2c48ba060de.astc.ctex"]
 
 [params]
 

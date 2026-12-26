@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctc6nb0e2fnwp"
 path.bptc="res://.godot/imported/Chains_normal.webp-7ef46adc0f04a804529bfe6107569161.bptc.ctex"
+path.astc="res://.godot/imported/Chains_normal.webp-7ef46adc0f04a804529bfe6107569161.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Chains_normal.webp"
-dest_files=["res://.godot/imported/Chains_normal.webp-7ef46adc0f04a804529bfe6107569161.bptc.ctex"]
+dest_files=["res://.godot/imported/Chains_normal.webp-7ef46adc0f04a804529bfe6107569161.bptc.ctex", "res://.godot/imported/Chains_normal.webp-7ef46adc0f04a804529bfe6107569161.astc.ctex"]
 
 [params]
 

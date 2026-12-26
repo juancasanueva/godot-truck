@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8wlh73o7qn2y"
 path.bptc="res://.godot/imported/Chalet_color.webp-64920a3e1845eb7bd923a08b81012998.bptc.ctex"
+path.astc="res://.godot/imported/Chalet_color.webp-64920a3e1845eb7bd923a08b81012998.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/Chalet_color.webp"
-dest_files=["res://.godot/imported/Chalet_color.webp-64920a3e1845eb7bd923a08b81012998.bptc.ctex"]
+dest_files=["res://.godot/imported/Chalet_color.webp-64920a3e1845eb7bd923a08b81012998.bptc.ctex", "res://.godot/imported/Chalet_color.webp-64920a3e1845eb7bd923a08b81012998.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://csl4646xjsjx0"
 path.bptc="res://.godot/imported/Bed_color.webp-bcbf54fb9233059258c785551a05250f.bptc.ctex"
+path.astc="res://.godot/imported/Bed_color.webp-bcbf54fb9233059258c785551a05250f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Bed_color.webp"
-dest_files=["res://.godot/imported/Bed_color.webp-bcbf54fb9233059258c785551a05250f.bptc.ctex"]
+dest_files=["res://.godot/imported/Bed_color.webp-bcbf54fb9233059258c785551a05250f.bptc.ctex", "res://.godot/imported/Bed_color.webp-bcbf54fb9233059258c785551a05250f.astc.ctex"]
 
 [params]
 

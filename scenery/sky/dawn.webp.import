@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://56te4lflgl77"
 path.bptc="res://.godot/imported/dawn.webp-a58a5835c8c18868c0ef9d85ef7aab51.bptc.ctex"
+path.astc="res://.godot/imported/dawn.webp-a58a5835c8c18868c0ef9d85ef7aab51.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/dawn.webp"
-dest_files=["res://.godot/imported/dawn.webp-a58a5835c8c18868c0ef9d85ef7aab51.bptc.ctex"]
+dest_files=["res://.godot/imported/dawn.webp-a58a5835c8c18868c0ef9d85ef7aab51.bptc.ctex", "res://.godot/imported/dawn.webp-a58a5835c8c18868c0ef9d85ef7aab51.astc.ctex"]
 
 [params]
 

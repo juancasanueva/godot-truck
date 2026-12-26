@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://7b6r2dfsnruy"
 path.bptc="res://.godot/imported/fern_diff.webp-7fba4b8ed058bf6f1dd2a7c053542c54.bptc.ctex"
+path.astc="res://.godot/imported/fern_diff.webp-7fba4b8ed058bf6f1dd2a7c053542c54.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/fern_diff.webp"
-dest_files=["res://.godot/imported/fern_diff.webp-7fba4b8ed058bf6f1dd2a7c053542c54.bptc.ctex"]
+dest_files=["res://.godot/imported/fern_diff.webp-7fba4b8ed058bf6f1dd2a7c053542c54.bptc.ctex", "res://.godot/imported/fern_diff.webp-7fba4b8ed058bf6f1dd2a7c053542c54.astc.ctex"]
 
 [params]
 

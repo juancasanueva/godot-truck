@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://v2i6suxdueef"
 path.bptc="res://.godot/imported/needles_color.webp-5648b6d56843d8c8d6bfaac5ef1c3f8e.bptc.ctex"
+path.astc="res://.godot/imported/needles_color.webp-5648b6d56843d8c8d6bfaac5ef1c3f8e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/ground/needles_color.webp"
-dest_files=["res://.godot/imported/needles_color.webp-5648b6d56843d8c8d6bfaac5ef1c3f8e.bptc.ctex"]
+dest_files=["res://.godot/imported/needles_color.webp-5648b6d56843d8c8d6bfaac5ef1c3f8e.bptc.ctex", "res://.godot/imported/needles_color.webp-5648b6d56843d8c8d6bfaac5ef1c3f8e.astc.ctex"]
 
 [params]
 

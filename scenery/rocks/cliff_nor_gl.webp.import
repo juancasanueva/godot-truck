@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cid8havyi0xx"
 path.bptc="res://.godot/imported/cliff_nor_gl.webp-9baa348b4429702561e67886baa5d21b.bptc.ctex"
+path.astc="res://.godot/imported/cliff_nor_gl.webp-9baa348b4429702561e67886baa5d21b.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/cliff_nor_gl.webp"
-dest_files=["res://.godot/imported/cliff_nor_gl.webp-9baa348b4429702561e67886baa5d21b.bptc.ctex"]
+dest_files=["res://.godot/imported/cliff_nor_gl.webp-9baa348b4429702561e67886baa5d21b.bptc.ctex", "res://.godot/imported/cliff_nor_gl.webp-9baa348b4429702561e67886baa5d21b.astc.ctex"]
 
 [params]
 

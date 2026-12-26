@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://boopl1kqk83cp"
 path.bptc="res://.godot/imported/Mast_color.webp-64c92a12db14c5d093b5376c786872f5.bptc.ctex"
+path.astc="res://.godot/imported/Mast_color.webp-64c92a12db14c5d093b5376c786872f5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Mast_color.webp"
-dest_files=["res://.godot/imported/Mast_color.webp-64c92a12db14c5d093b5376c786872f5.bptc.ctex"]
+dest_files=["res://.godot/imported/Mast_color.webp-64c92a12db14c5d093b5376c786872f5.bptc.ctex", "res://.godot/imported/Mast_color.webp-64c92a12db14c5d093b5376c786872f5.astc.ctex"]
 
 [params]
 

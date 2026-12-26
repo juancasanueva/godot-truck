@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx21n3eqvpfxe"
 path.bptc="res://.godot/imported/Speedplate_color.webp-e3cc172c3354dddfcdfeeb0873a818e0.bptc.ctex"
+path.astc="res://.godot/imported/Speedplate_color.webp-e3cc172c3354dddfcdfeeb0873a818e0.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Speedplate_color.webp"
-dest_files=["res://.godot/imported/Speedplate_color.webp-e3cc172c3354dddfcdfeeb0873a818e0.bptc.ctex"]
+dest_files=["res://.godot/imported/Speedplate_color.webp-e3cc172c3354dddfcdfeeb0873a818e0.bptc.ctex", "res://.godot/imported/Speedplate_color.webp-e3cc172c3354dddfcdfeeb0873a818e0.astc.ctex"]
 
 [params]
 

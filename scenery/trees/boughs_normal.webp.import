@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://behyur7m76e7b"
 path.bptc="res://.godot/imported/boughs_normal.webp-73d535766e864b61ddf8dc5c76db1458.bptc.ctex"
+path.astc="res://.godot/imported/boughs_normal.webp-73d535766e864b61ddf8dc5c76db1458.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/boughs_normal.webp"
-dest_files=["res://.godot/imported/boughs_normal.webp-73d535766e864b61ddf8dc5c76db1458.bptc.ctex"]
+dest_files=["res://.godot/imported/boughs_normal.webp-73d535766e864b61ddf8dc5c76db1458.bptc.ctex", "res://.godot/imported/boughs_normal.webp-73d535766e864b61ddf8dc5c76db1458.astc.ctex"]
 
 [params]
 

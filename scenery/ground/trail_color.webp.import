@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu3ie7txvk551"
 path.bptc="res://.godot/imported/trail_color.webp-fde30ba4ba9acc243f8bace40456ce77.bptc.ctex"
+path.astc="res://.godot/imported/trail_color.webp-fde30ba4ba9acc243f8bace40456ce77.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/ground/trail_color.webp"
-dest_files=["res://.godot/imported/trail_color.webp-fde30ba4ba9acc243f8bace40456ce77.bptc.ctex"]
+dest_files=["res://.godot/imported/trail_color.webp-fde30ba4ba9acc243f8bace40456ce77.bptc.ctex", "res://.godot/imported/trail_color.webp-fde30ba4ba9acc243f8bace40456ce77.astc.ctex"]
 
 [params]
 

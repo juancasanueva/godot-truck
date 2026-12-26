@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4w1umckb2eny"
 path.bptc="res://.godot/imported/Jumpsign_normal.webp-e4dd817651609d121df1dd69ba86bc1c.bptc.ctex"
+path.astc="res://.godot/imported/Jumpsign_normal.webp-e4dd817651609d121df1dd69ba86bc1c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Jumpsign_normal.webp"
-dest_files=["res://.godot/imported/Jumpsign_normal.webp-e4dd817651609d121df1dd69ba86bc1c.bptc.ctex"]
+dest_files=["res://.godot/imported/Jumpsign_normal.webp-e4dd817651609d121df1dd69ba86bc1c.bptc.ctex", "res://.godot/imported/Jumpsign_normal.webp-e4dd817651609d121df1dd69ba86bc1c.astc.ctex"]
 
 [params]
 

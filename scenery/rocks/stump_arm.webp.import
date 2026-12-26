@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b51is4wjwtwvl"
 path.bptc="res://.godot/imported/stump_arm.webp-d4ad718a118b30c169c475be75df2a33.bptc.ctex"
+path.astc="res://.godot/imported/stump_arm.webp-d4ad718a118b30c169c475be75df2a33.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/stump_arm.webp"
-dest_files=["res://.godot/imported/stump_arm.webp-d4ad718a118b30c169c475be75df2a33.bptc.ctex"]
+dest_files=["res://.godot/imported/stump_arm.webp-d4ad718a118b30c169c475be75df2a33.bptc.ctex", "res://.godot/imported/stump_arm.webp-d4ad718a118b30c169c475be75df2a33.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx08vlex52mwq"
 path.bptc="res://.godot/imported/scree.webp-dd51a48887ce15e3d8e50d062043e71c.bptc.ctex"
+path.astc="res://.godot/imported/scree.webp-dd51a48887ce15e3d8e50d062043e71c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/scree.webp"
-dest_files=["res://.godot/imported/scree.webp-dd51a48887ce15e3d8e50d062043e71c.bptc.ctex"]
+dest_files=["res://.godot/imported/scree.webp-dd51a48887ce15e3d8e50d062043e71c.bptc.ctex", "res://.godot/imported/scree.webp-dd51a48887ce15e3d8e50d062043e71c.astc.ctex"]
 
 [params]
 

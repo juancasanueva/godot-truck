@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://txlgly42a6sf"
 path.bptc="res://.godot/imported/cliff_arm.webp-f6ab4ad4f9320c9db3eee70f69f48b2e.bptc.ctex"
+path.astc="res://.godot/imported/cliff_arm.webp-f6ab4ad4f9320c9db3eee70f69f48b2e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/cliff_arm.webp"
-dest_files=["res://.godot/imported/cliff_arm.webp-f6ab4ad4f9320c9db3eee70f69f48b2e.bptc.ctex"]
+dest_files=["res://.godot/imported/cliff_arm.webp-f6ab4ad4f9320c9db3eee70f69f48b2e.bptc.ctex", "res://.godot/imported/cliff_arm.webp-f6ab4ad4f9320c9db3eee70f69f48b2e.astc.ctex"]
 
 [params]
 

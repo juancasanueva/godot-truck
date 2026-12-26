@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbstx5f02tsl6"
 path.bptc="res://.godot/imported/Sagsign_color.webp-41f6fc307ae5f22c70352734c83818da.bptc.ctex"
+path.astc="res://.godot/imported/Sagsign_color.webp-41f6fc307ae5f22c70352734c83818da.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Sagsign_color.webp"
-dest_files=["res://.godot/imported/Sagsign_color.webp-41f6fc307ae5f22c70352734c83818da.bptc.ctex"]
+dest_files=["res://.godot/imported/Sagsign_color.webp-41f6fc307ae5f22c70352734c83818da.bptc.ctex", "res://.godot/imported/Sagsign_color.webp-41f6fc307ae5f22c70352734c83818da.astc.ctex"]
 
 [params]
 

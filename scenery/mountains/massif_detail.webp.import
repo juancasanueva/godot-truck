@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://mn1fayes4h25"
 path.bptc="res://.godot/imported/massif_detail.webp-15e9ccf5f5ffc83a3298a37f36c810e7.bptc.ctex"
+path.astc="res://.godot/imported/massif_detail.webp-15e9ccf5f5ffc83a3298a37f36c810e7.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/mountains/massif_detail.webp"
-dest_files=["res://.godot/imported/massif_detail.webp-15e9ccf5f5ffc83a3298a37f36c810e7.bptc.ctex"]
+dest_files=["res://.godot/imported/massif_detail.webp-15e9ccf5f5ffc83a3298a37f36c810e7.bptc.ctex", "res://.godot/imported/massif_detail.webp-15e9ccf5f5ffc83a3298a37f36c810e7.astc.ctex"]
 
 [params]
 

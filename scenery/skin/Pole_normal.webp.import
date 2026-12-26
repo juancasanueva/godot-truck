@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://be0lctcurggfk"
 path.bptc="res://.godot/imported/Pole_normal.webp-158e5928762bda743e03688173fd7f60.bptc.ctex"
+path.astc="res://.godot/imported/Pole_normal.webp-158e5928762bda743e03688173fd7f60.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Pole_normal.webp"
-dest_files=["res://.godot/imported/Pole_normal.webp-158e5928762bda743e03688173fd7f60.bptc.ctex"]
+dest_files=["res://.godot/imported/Pole_normal.webp-158e5928762bda743e03688173fd7f60.bptc.ctex", "res://.godot/imported/Pole_normal.webp-158e5928762bda743e03688173fd7f60.astc.ctex"]
 
 [params]
 

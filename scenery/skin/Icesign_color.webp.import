@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cysrwosmyovtn"
 path.bptc="res://.godot/imported/Icesign_color.webp-8bf57965d5b6e959c76f8102bb420c63.bptc.ctex"
+path.astc="res://.godot/imported/Icesign_color.webp-8bf57965d5b6e959c76f8102bb420c63.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Icesign_color.webp"
-dest_files=["res://.godot/imported/Icesign_color.webp-8bf57965d5b6e959c76f8102bb420c63.bptc.ctex"]
+dest_files=["res://.godot/imported/Icesign_color.webp-8bf57965d5b6e959c76f8102bb420c63.bptc.ctex", "res://.godot/imported/Icesign_color.webp-8bf57965d5b6e959c76f8102bb420c63.astc.ctex"]
 
 [params]
 

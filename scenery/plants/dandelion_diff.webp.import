@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsujhkhiksbb7"
 path.bptc="res://.godot/imported/dandelion_diff.webp-5266f4b7221c26fcdfdaccb0add39c34.bptc.ctex"
+path.astc="res://.godot/imported/dandelion_diff.webp-5266f4b7221c26fcdfdaccb0add39c34.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/plants/dandelion_diff.webp"
-dest_files=["res://.godot/imported/dandelion_diff.webp-5266f4b7221c26fcdfdaccb0add39c34.bptc.ctex"]
+dest_files=["res://.godot/imported/dandelion_diff.webp-5266f4b7221c26fcdfdaccb0add39c34.bptc.ctex", "res://.godot/imported/dandelion_diff.webp-5266f4b7221c26fcdfdaccb0add39c34.astc.ctex"]
 
 [params]
 

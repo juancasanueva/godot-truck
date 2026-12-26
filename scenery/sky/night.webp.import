@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dft7wafvipf3p"
 path.bptc="res://.godot/imported/night.webp-00518875f815375802f20e059341f308.bptc.ctex"
+path.astc="res://.godot/imported/night.webp-00518875f815375802f20e059341f308.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/night.webp"
-dest_files=["res://.godot/imported/night.webp-00518875f815375802f20e059341f308.bptc.ctex"]
+dest_files=["res://.godot/imported/night.webp-00518875f815375802f20e059341f308.bptc.ctex", "res://.godot/imported/night.webp-00518875f815375802f20e059341f308.astc.ctex"]
 
 [params]
 

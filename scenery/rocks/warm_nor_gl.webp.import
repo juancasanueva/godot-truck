@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1xvvtb1lk680"
 path.bptc="res://.godot/imported/warm_nor_gl.webp-ef92062b83e62ab54cc19453d181925b.bptc.ctex"
+path.astc="res://.godot/imported/warm_nor_gl.webp-ef92062b83e62ab54cc19453d181925b.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/warm_nor_gl.webp"
-dest_files=["res://.godot/imported/warm_nor_gl.webp-ef92062b83e62ab54cc19453d181925b.bptc.ctex"]
+dest_files=["res://.godot/imported/warm_nor_gl.webp-ef92062b83e62ab54cc19453d181925b.bptc.ctex", "res://.godot/imported/warm_nor_gl.webp-ef92062b83e62ab54cc19453d181925b.astc.ctex"]
 
 [params]
 

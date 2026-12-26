@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://de7cwr4m852rq"
 path.bptc="res://.godot/imported/House_color.webp-3becaf347b8156cb8b172cd5251924b6.bptc.ctex"
+path.astc="res://.godot/imported/House_color.webp-3becaf347b8156cb8b172cd5251924b6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/village/skin/House_color.webp"
-dest_files=["res://.godot/imported/House_color.webp-3becaf347b8156cb8b172cd5251924b6.bptc.ctex"]
+dest_files=["res://.godot/imported/House_color.webp-3becaf347b8156cb8b172cd5251924b6.bptc.ctex", "res://.godot/imported/House_color.webp-3becaf347b8156cb8b172cd5251924b6.astc.ctex"]
 
 [params]
 

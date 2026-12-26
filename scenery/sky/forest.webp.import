@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ds5lax1b6614p"
 path.bptc="res://.godot/imported/forest.webp-a76e1b3e6fcce6f0f8413a3513d513d2.bptc.ctex"
+path.astc="res://.godot/imported/forest.webp-a76e1b3e6fcce6f0f8413a3513d513d2.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/sky/forest.webp"
-dest_files=["res://.godot/imported/forest.webp-a76e1b3e6fcce6f0f8413a3513d513d2.bptc.ctex"]
+dest_files=["res://.godot/imported/forest.webp-a76e1b3e6fcce6f0f8413a3513d513d2.bptc.ctex", "res://.godot/imported/forest.webp-a76e1b3e6fcce6f0f8413a3513d513d2.astc.ctex"]
 
 [params]
 

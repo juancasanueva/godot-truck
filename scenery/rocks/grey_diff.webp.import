@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://688yddhbim7d"
 path.bptc="res://.godot/imported/grey_diff.webp-6b23c077ae3bc004e1f26618258c41c9.bptc.ctex"
+path.astc="res://.godot/imported/grey_diff.webp-6b23c077ae3bc004e1f26618258c41c9.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/rocks/grey_diff.webp"
-dest_files=["res://.godot/imported/grey_diff.webp-6b23c077ae3bc004e1f26618258c41c9.bptc.ctex"]
+dest_files=["res://.godot/imported/grey_diff.webp-6b23c077ae3bc004e1f26618258c41c9.bptc.ctex", "res://.godot/imported/grey_diff.webp-6b23c077ae3bc004e1f26618258c41c9.astc.ctex"]
 
 [params]
 

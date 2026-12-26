@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bikur4u2tp4gg"
 path.bptc="res://.godot/imported/bark_arm.webp-93840335f24d87ab76ed121c8cee04e7.bptc.ctex"
+path.astc="res://.godot/imported/bark_arm.webp-93840335f24d87ab76ed121c8cee04e7.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/trees/bark_arm.webp"
-dest_files=["res://.godot/imported/bark_arm.webp-93840335f24d87ab76ed121c8cee04e7.bptc.ctex"]
+dest_files=["res://.godot/imported/bark_arm.webp-93840335f24d87ab76ed121c8cee04e7.bptc.ctex", "res://.godot/imported/bark_arm.webp-93840335f24d87ab76ed121c8cee04e7.astc.ctex"]
 
 [params]
 

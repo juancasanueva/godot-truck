@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgmuw0grv2v4h"
 path.bptc="res://.godot/imported/Head_color.webp-ec1a50feafd3bd60cede70ad79d4de2f.bptc.ctex"
+path.astc="res://.godot/imported/Head_color.webp-ec1a50feafd3bd60cede70ad79d4de2f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://truck/skin/Head_color.webp"
-dest_files=["res://.godot/imported/Head_color.webp-ec1a50feafd3bd60cede70ad79d4de2f.bptc.ctex"]
+dest_files=["res://.godot/imported/Head_color.webp-ec1a50feafd3bd60cede70ad79d4de2f.bptc.ctex", "res://.godot/imported/Head_color.webp-ec1a50feafd3bd60cede70ad79d4de2f.astc.ctex"]
 
 [params]
 

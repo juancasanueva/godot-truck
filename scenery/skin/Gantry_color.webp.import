@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm4rtq8xsewdh"
 path.bptc="res://.godot/imported/Gantry_color.webp-d3dc3ea160556b62da1ab0b78349d22e.bptc.ctex"
+path.astc="res://.godot/imported/Gantry_color.webp-d3dc3ea160556b62da1ab0b78349d22e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://scenery/skin/Gantry_color.webp"
-dest_files=["res://.godot/imported/Gantry_color.webp-d3dc3ea160556b62da1ab0b78349d22e.bptc.ctex"]
+dest_files=["res://.godot/imported/Gantry_color.webp-d3dc3ea160556b62da1ab0b78349d22e.bptc.ctex", "res://.godot/imported/Gantry_color.webp-d3dc3ea160556b62da1ab0b78349d22e.astc.ctex"]
 
 [params]
 

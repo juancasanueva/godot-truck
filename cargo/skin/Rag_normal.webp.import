@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://2d1ratkry2cs"
 path.bptc="res://.godot/imported/Rag_normal.webp-da6c8ac20964b597c8f85a94f87775c4.bptc.ctex"
+path.astc="res://.godot/imported/Rag_normal.webp-da6c8ac20964b597c8f85a94f87775c4.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Rag_normal.webp"
-dest_files=["res://.godot/imported/Rag_normal.webp-da6c8ac20964b597c8f85a94f87775c4.bptc.ctex"]
+dest_files=["res://.godot/imported/Rag_normal.webp-da6c8ac20964b597c8f85a94f87775c4.bptc.ctex", "res://.godot/imported/Rag_normal.webp-da6c8ac20964b597c8f85a94f87775c4.astc.ctex"]
 
 [params]
 

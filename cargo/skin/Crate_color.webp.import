@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl38gxjhgixtv"
 path.bptc="res://.godot/imported/Crate_color.webp-85bdcdef3b3d2613e6948cf51711753f.bptc.ctex"
+path.astc="res://.godot/imported/Crate_color.webp-85bdcdef3b3d2613e6948cf51711753f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://cargo/skin/Crate_color.webp"
-dest_files=["res://.godot/imported/Crate_color.webp-85bdcdef3b3d2613e6948cf51711753f.bptc.ctex"]
+dest_files=["res://.godot/imported/Crate_color.webp-85bdcdef3b3d2613e6948cf51711753f.bptc.ctex", "res://.godot/imported/Crate_color.webp-85bdcdef3b3d2613e6948cf51711753f.astc.ctex"]
 
 [params]
 
