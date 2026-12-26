@@ -227,7 +227,7 @@ The game is the same one, with these differences:
 | Right thumb | Gas and brake |
 | Left thumb | Lean the truck back and forward, horn |
 | Upper right | Pause, camera, start again, and the ghost once there is a best run |
-| Picture | Godot's Mobile renderer, scaled up by MetalFX. It has no volumetric mist and no screen-space shade, whatever the **Picture** sign says |
+| Picture | Godot's Mobile renderer, scaled up by MetalFX. Plain haze stands in for the mist, and there is no screen-space shade, whatever the **Picture** sign says |
 | Shaking | A phone vibrates at hard landings and when something falls. An iPad has nothing to vibrate with |
 | Leaving the app | Pauses the haul |
 

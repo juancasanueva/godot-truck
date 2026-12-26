@@ -4,6 +4,8 @@ extends Node3D
 
 ## As many stretches of ice, and of mud, as ground.gdshader has room for.
 const MOST_RUNS := 16
+## How much plain haze stands in for one part of mist where that cannot be drawn.
+const HAZE := 0.45
 
 var road: RouteProfile
 var ground: RouteGround
@@ -116,7 +118,11 @@ func _light(quality: int) -> void:
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = look.scatter
 	env.fog_aerial_perspective = 0.35
-	if quality > 0 and not simple():
+	if simple():
+		# There is no real mist there. More haze comes close, and keeps rainy nights from turning black. But it does
+		# not end where the mist does, so clear weather goes without, or the mountains would be gone.
+		env.fog_density += look.mist * HAZE * (1.0 if look.rain > 0.0 else smoothstep(0.0003, 0.0009, look.fog))
+	elif quality > 0:
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = look.mist
 		env.volumetric_fog_albedo = Color(0.92, 0.95, 1.0)
