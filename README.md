@@ -9,6 +9,8 @@ Twenty-one hauls in seven regions, each region harder than the one before: from 
 noon to a snowstorm at midnight, by headlight, over logs, ice and mud, past cows that watch you go by,
 and across bridges with the middle missing. A village waits at the end of each.
 
+**Web page:** [runaway-rind.juancasanueva.com](https://runaway-rind.juancasanueva.com)
+
 An original game made with Godot 4.8 and Blender 5.3, for Linux, Windows, macOS, iPhone and iPad.
 
 ![Six of the twenty-one hauls: pasture at dusk, woods and pass at dawn, moonlight, snow, and a snowstorm at night](docs/hauls.jpg)
