@@ -6,6 +6,8 @@ const PEDALS := ["drive", "brake", "lean_back", "lean_front"]
 
 var _t := Check.new()
 var _game: Node
+## A run that can be raced against.
+var _run_kept: Track
 
 
 func _initialize() -> void:
@@ -201,6 +203,7 @@ func _buttons() -> void:
 	for i in 14:
 		_game.haul.cargo.manifest.drop(i)
 		_game.haul.reel.lose(i, 0.0)
+	_run_kept = _game.haul.track
 	_game.haul._finish(false, "Everything is gone")
 	for i in 1200:
 		if _game.state == _game.REPLAY:
@@ -225,6 +228,8 @@ func _buttons() -> void:
 		await physics_frame
 	await _wait(2)
 	_t.that(_game.slip.visible and not _game.thumbs.visible, "and then comes the delivery note")
+	_large(_game.after, "after a haul")
+	_t.that(_game.after.get_global_rect().position.x + _game.after.wide() * _game.after.scale.x < _game.slip.position.x, "the signs after a haul leave the note free")
 	var here := root.size
 	for wide: Vector2i in [Vector2i(1334, 750), Vector2i(2622, 1206), Vector2i(2266, 1488)]:
 		root.size = wide
@@ -278,11 +283,16 @@ func _shapes() -> void:
 		root.size = shape[1]
 		Margins.pretend = Vector4(shape[2].x / px.x, shape[2].y / px.y, shape[2].z / px.x, shape[2].w / px.y)
 		_game._fit()
+		_game.best = _run_kept
 		await _wait(2)
 		var all := root.get_visible_rect()
 		var safe := Margins.of(root)
 		_t.near(safe.position.x, all.size.x * shape[2].x / px.x, 1.0, "%s keeps its left edge clear" % shape[0])
 		var spots: Dictionary = _game.thumbs.spots
+		_t.that(spots.has("ghost"), "%s: a best run brings the button for its ghost" % shape[0])
+		var ghostly: bool = _game.ghostly
+		_tap("ghost")
+		_t.that(_game.ghostly != ghostly, "%s: which turns it on and off" % shape[0])
 		for a: String in spots:
 			_t.that(safe.encloses(spots[a]), "%s: %s is within reach, %s in %s" % [shape[0], a, spots[a], safe])
 			for b: String in spots:
