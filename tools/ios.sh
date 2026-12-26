@@ -61,6 +61,9 @@ sed -i '' -E \
 plutil -lint -s "$PROJECT" "$PLIST" || fail "the project was damaged; see $XCODE"
 [ "$(grep -c 'LM_SKIP_METADATA_EXTRACTION = YES' "$PROJECT")" -eq 2 ] || fail "the project is not made as expected; see $PROJECT"
 
+# Automatic signing takes no other identity. Xcode changes it by itself for the App Store.
+! grep 'CODE_SIGN_IDENTITY = ' "$PROJECT" | grep -qv '"Apple Development"' || fail "Xcode will refuse the signing identity; see $PROJECT"
+
 rm -rf "$RESULT"
 mv "$XCODE" "$RESULT"
 echo "==> done: $RESULT/$NAME.xcodeproj"
