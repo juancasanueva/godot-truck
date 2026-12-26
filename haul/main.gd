@@ -12,7 +12,7 @@ const GRADES := [0, 1, 1, 1, 2, 2, 2]
 ## Older versions remembered the last haul by its place in a list of three.
 const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
 ## How tall signs without a second line are on a touch screen.
-const THUMB := 60.0
+const THUMB := 62.0
 ## Asks for the closing scene instead of one of the hauls.
 const HOMEWARD := -1
 
@@ -58,6 +58,8 @@ var musical := true
 ## Opens a page outside the game; tests put something else here.
 var browse: Callable = OS.shell_open
 var _busy := false
+## The part of the screen that is free of notches, as it was when everything was last put in its place.
+var _clear := Rect2()
 
 
 func _ready() -> void:
@@ -147,6 +149,18 @@ func _process(_dt: float) -> void:
 	thumbs.hints = hud.help()
 	thumbs.offer(mode, best != null)
 	rumble.hand = thumbs.used
+	film.hand = hud.hand()
+	board.by_hand = thumbs.used
+	if haul:
+		haul.eye.raised = _raised()
+	# iOS may tell only after the start where the notch is.
+	if Margins.of(get_viewport()) != _clear:
+		_fit()
+
+
+## On a phone the pedals lie where the road is, so all of it moves up.
+func _raised() -> float:
+	return 0.10 if thumbs and thumbs.used and Thumbs.phone(get_viewport().get_visible_rect().size) else 0.0
 
 
 func _fit() -> void:
@@ -161,6 +175,7 @@ func _fit() -> void:
 	v.fsr_sharpness = 0.2
 	var size := v.get_visible_rect().size
 	var safe := Margins.of(v)
+	_clear = safe
 	hud.safe = safe
 	film.safe = safe
 	farewell.left = maxf(Farewell.LEFT, safe.position.x + 40)
@@ -180,13 +195,25 @@ func _enlarge(size: Vector2, safe: Rect2) -> void:
 	var phone := Thumbs.phone(size)
 	post.position = Vector2(maxf(86, safe.position.x + 24), safe.position.y + (30 if phone else 60))
 	post.scale = Vector2.ONE * (1.45 if phone else 1.2)
-	# The cards with new badges come between the signs and the delivery note.
-	after.scale = Vector2.ONE * minf(post.scale.x, (prize.position.x - 30.0 - post.position.x) / 400.0)
+	_make_room()
 	var room := Vector2(safe.end.x - 24.0 - post.position.x - (post.wide() + 24.0) * post.scale.x, safe.size.y - 36.0)
 	var big := minf(1.25 if phone else 1.2, room.x / board.size.x)
 	# The licenses move inside their sheet, so all of it has to be on the screen.
 	board.scale = Vector2.ONE * (minf(big, room.y / board.size.y) if board.reading else big)
 	board.hang(safe.end.x - 24.0, safe.position.y + 18.0, safe.end.y - 18.0)
+
+
+## The signs after a haul are as large as the others, unless paper lies beside them: the delivery note,
+## and between the two the cards with new badges.
+func _make_room() -> void:
+	if thumbs == null:
+		return
+	var room := INF
+	if prize.visible:
+		room = prize.position.x
+	elif slip.visible:
+		room = slip.position.x
+	after.scale = Vector2.ONE * minf(post.scale.x, (room - 30.0 - post.position.x) / 400.0)
 
 
 ## Builds a haul behind the curtain, which names it only when the player picked it.
@@ -214,6 +241,7 @@ func _load(index: int, words := "Loading…") -> void:
 	haul.replay.heard.connect(noise.hit)
 	haul.eye.steady = not shaking
 	haul.eye.generous = thumbs != null
+	haul.eye.raised = _raised()
 	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
 	_rewire()
@@ -618,6 +646,7 @@ func _watch() -> void:
 	if state == DONE:
 		slip.show()
 		prize.visible = not prize.keys.is_empty()
+		_make_room()
 		after.show()
 		if from:
 			from.grab_focus()
@@ -643,6 +672,7 @@ func _pause() -> void:
 		_sign("All hauls", "", "", 290, _menu),
 	]
 	after.fill("Paused", signs)
+	_make_room()
 	after.show()
 	signs[0].grab_focus()
 

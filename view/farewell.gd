@@ -22,9 +22,9 @@ const STEP := 0.16
 ## A badge has been stuck on.
 signal pinned
 
-## Which page is up, for how many seconds, and how dark the picture is.
 ## Where the pages begin: further in when there is a notch.
 var left := LEFT
+## Which page is up, for how many seconds, and how dark the picture is.
 var page := -1
 var age := 0.0
 var dark := 1.0

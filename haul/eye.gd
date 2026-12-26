@@ -16,6 +16,8 @@ var mode := SIDE
 var steady := false
 ## Whether a screen that is less wide than most still shows as much of the road, and more sky and grass instead.
 var generous := false
+## How much further up the road is on the screen than usual, as a share of its height, while driving.
+var raised := 0.0
 ## For the film: where to stand and look, seen from the truck, and the field of view.
 var shot := [Vector3(-6.0, 2.1, 7.2), Vector3.ZERO, 46.0]
 
@@ -24,6 +26,7 @@ var _look := Vector3.ZERO
 ## The field of view on a screen of the usual shape.
 var _angle := 37.0
 var _from := [Vector3.ZERO, Vector3.ZERO, 37.0]
+var _up := 0.0
 var _last := SIDE
 var _mix := 1.0
 var _time := 0.0
@@ -51,7 +54,12 @@ func snap() -> void:
 	_at = at + goal[0]
 	_look = at + goal[1]
 	_angle = goal[2]
+	_up = _rise()
 	_aim()
+
+
+func _rise() -> float:
+	return raised if mode == SIDE else 0.0
 
 
 func _process(dt: float) -> void:
@@ -81,6 +89,7 @@ func _process(dt: float) -> void:
 		_at = _at.lerp(at + goal[0], 1.0 - exp(-dt * 7.0))
 		_look = _look.lerp(at + goal[1], 1.0 - exp(-dt * 9.0))
 		_angle = goal[2]
+	_up = lerpf(_up, _rise(), 1.0 - exp(-dt * 4.0))
 	_aim()
 
 
@@ -114,6 +123,8 @@ func _aim() -> void:
 	at += Vector3(sin(_time * 47.0) * 0.6, sin(_time * 61.0 + 1.0), 0.0) * tremble * 0.10
 	# The eye gives way more than the gaze, so the picture also nods.
 	look_at_from_position(at + Vector3.UP * _throw, _look + Vector3.UP * _throw * 0.45)
+	if _up > 0.0:
+		rotate_object_local(Vector3.RIGHT, -atan(2.0 * _up * tan(deg_to_rad(fov) * 0.5)))
 	rotate_object_local(Vector3.BACK, sin(_time * 39.0) * tremble * 0.016)
 
 

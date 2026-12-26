@@ -37,11 +37,12 @@ func _touch(finger: int, at: Vector2, down := true, canceled := false) -> void:
 	root.push_input(e, true)
 
 
-func _drag(finger: int, from: Vector2, to: Vector2) -> void:
+func _drag(finger: int, from: Vector2, to: Vector2, pace := 0.0) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = finger
 	e.position = to
 	e.relative = to - from
+	e.velocity = (to - from).normalized() * pace
 	root.push_input(e, true)
 
 
@@ -52,6 +53,13 @@ func _on(what: String) -> Vector2:
 func _tap(what: String) -> void:
 	_touch(7, _on(what))
 	_touch(7, _on(what), false)
+
+
+func _key(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	root.push_input(e, true)
 
 
 func _held() -> Array:
@@ -109,7 +117,33 @@ func _menus() -> void:
 		_drag(0, at - Vector2(0, i * 60), at - Vector2(0, i * 60 + 60))
 	_touch(0, at - Vector2(0, 300), false)
 	_t.that(_game.board.scroll() > 150.0, "a finger moves the licenses, by %.0f" % _game.board.scroll())
+	await _sliding(at)
+	_t.that(_game.board.by_hand, "the licenses ask for a finger")
+	_key(KEY_F5)
+	await _wait(2)
+	_t.that(not _game.board.by_hand, "or for keys, when those are used")
+	_touch(0, Vector2(800, 10))
+	_touch(0, Vector2(800, 10), false)
 	_game._menu()
+
+
+## The text goes where the finger takes it, and glides on only when it is let go.
+func _sliding(at: Vector2) -> void:
+	_game._licenses()
+	await _wait(3)
+	for rest: int in [0, 60]:
+		_touch(0, at)
+		for i in 10:
+			_drag(0, at - Vector2(0, i * 10), at - Vector2(0, i * 10 + 10), 900.0)
+			await process_frame
+		var there: float = _game.board.scroll()
+		await _wait(rest)
+		_t.that(absf(_game.board.scroll() - there) < 1.0 or rest == 0, "text stays under a finger that rests, %.0f" % (_game.board.scroll() - there))
+		there = _game.board.scroll()
+		_touch(0, at - Vector2(0, 100), false)
+		await _wait(60)
+		var far: float = _game.board.scroll() - there
+		_t.that(far < 1.0 if rest else far > 30.0, "and glides on after a flick only, %.0f after a rest of %d" % [far, rest])
 
 
 func _pedals() -> void:
@@ -175,6 +209,13 @@ func _buttons() -> void:
 	await _wait(3)
 	if _game.state == _game.REPLAY:
 		_t.that(_game.thumbs.visible and _game.thumbs.spots.keys() == ["ui_accept"], "a film only has a way out, %s" % [_game.thumbs.spots.keys()])
+		_key(KEY_F5)
+		await _wait(2)
+		_t.that(not _game.thumbs.visible and _game.film.hand == 0, "or names the key for it, when keys are used")
+		_touch(0, _on_any())
+		_touch(0, _on_any(), false)
+		await _wait(2)
+		_t.that(_game.thumbs.visible and _game.film.hand == 2, "but never both")
 		_tap("ui_accept")
 	else:
 		_t.that(false, "there was a film to skip")
@@ -184,6 +225,19 @@ func _buttons() -> void:
 		await physics_frame
 	await _wait(2)
 	_t.that(_game.slip.visible and not _game.thumbs.visible, "and then comes the delivery note")
+	var here := root.size
+	for wide: Vector2i in [Vector2i(1334, 750), Vector2i(2622, 1206), Vector2i(2266, 1488)]:
+		root.size = wide
+		for cards: Array in [[], [Badges.ALL[0].key, Badges.ALL[1].key]]:
+			_game.prize.give(cards)
+			_game._fit()
+			await process_frame
+			_large(_game.after, "%s with %d badges" % [wide, cards.size()])
+			var far: float = _game.after.get_global_rect().position.x + _game.after.wide() * _game.after.scale.x
+			_t.that(far < (_game.prize if cards else _game.slip).position.x, "%s: the signs end before the paper, with %d badges" % [wide, cards.size()])
+	_game.prize.give([])
+	root.size = here
+	_game._fit()
 	_game._go_home()
 	while _game.homeward == null:
 		await process_frame
@@ -202,16 +256,19 @@ func _words() -> void:
 	_touch(0, _on("drive"))
 	_touch(0, _on("drive"), false)
 	_t.that(_game.hud._parts("Now {drive} again") == [[false, "Now"], [true, "Gas"], [false, "again"]], "a tip names the pedal, %s" % [_game.hud._parts("Now {drive} again")])
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_F5
-	key.pressed = true
-	root.push_input(key, true)
+	_key(KEY_F5)
 	await _wait(2)
 	_t.that(not _game.thumbs.visible and _game.hud._parts("{drive}") == [[true, "→"]], "a keyboard on a tablet is asked for its keys")
 	_touch(0, _on_any())
 	_touch(0, _on_any(), false)
 	await _wait(2)
 	_t.that(_game.thumbs.visible and _game.hud._parts("{drive}") == [[true, "Gas"]], "until the glass is touched again")
+
+
+func _large(post: Post, where: String) -> void:
+	for s: Sign in post.get_children():
+		if not s.is_queued_for_deletion():
+			_t.that(s.get_global_rect().size.y >= 70.0, "%s: %s is large enough for a thumb, %.0f" % [where, s.title, s.get_global_rect().size.y])
 
 
 ## Everything stays clear of the notch, the corners and the line at the bottom.
@@ -231,7 +288,14 @@ func _shapes() -> void:
 			for b: String in spots:
 				_t.that(a == b or not (spots[a] as Rect2).intersects(spots[b]), "%s: %s and %s are apart" % [shape[0], a, b])
 			_t.that(not _game.hud.strip().grow(8.0).intersects(spots[a]), "%s: %s leaves the road free" % [shape[0], a])
+		_game.haul.eye.snap()
+		for ahead: float in [0.0, 6.0]:
+			var x: float = _game.haul.truck.global_position.x + ahead
+			var road: Vector2 = _game.haul.eye.unproject_position(Vector3(x, _game.haul.eye.ground.height(x, 0.0), 0.0))
+			_t.that(road.y < spots.brake.position.y, "%s: the road %.0f m ahead is above the pedals, %.0f and %.0f" % [shape[0], ahead, road.y, spots.brake.position.y])
 		_game._pause()
+		_large(_game.after, "%s, paused" % shape[0])
+		_t.that(safe.encloses(_game.after.get_children().back().get_global_rect()), "%s: the signs of a pause are clear of the edges" % shape[0])
 		for place: Callable in [_game._menu, _game._settings, _game._logbook, _game._pins, _game._about, _game._licenses]:
 			place.call()
 			await process_frame
@@ -248,7 +312,15 @@ func _shapes() -> void:
 		await _wait(2)
 	Margins.pretend = Vector4()
 	root.size = Vector2i(1600, 900)
-	_game._fit()
+	_game._menu()
+	await _wait(2)
+	var free: float = _game.post.position.x
+	# A phone may tell only later where its notch is.
+	Margins.pretend = Vector4(0.1, 0, 0.1, 0.05)
+	await _wait(2)
+	_t.that(_game.post.position.x > free and _game.post.position.x > 160.0, "a notch that is reported late still counts, %.0f and %.0f" % [free, _game.post.position.x])
+	Margins.pretend = Vector4()
+	await _game._go(0)
 
 
 ## Someone calls in the middle of a haul, and the app never comes back.

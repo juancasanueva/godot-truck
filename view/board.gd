@@ -23,8 +23,15 @@ const ROW := 202.0
 
 ## Whether it shows the licenses.
 var reading := false
-## Whether it is moved with a finger, and how low its lower end may hang on the screen.
+## Whether a finger can move it.
 var fingers := false
+## Whether the hint below the licenses names the finger, or the keys.
+var by_hand := false:
+	set(on):
+		if on != by_hand:
+			by_hand = on
+			queue_redraw()
+## How low its lower end may hang on the screen.
 var floor_ := INF
 ## The small line on top, the name of the page, and what it is about.
 var _top := ""
@@ -40,6 +47,8 @@ var _badges: Badges
 var _text := RichTextLabel.new()
 ## How fast the text still slides after a finger has pushed it.
 var _slide := 0.0
+## How fast the finger on it is moving it now.
+var _flick := 0.0
 
 
 func _init() -> void:
@@ -182,14 +191,20 @@ func drop() -> float:
 func _input(event: InputEvent) -> void:
 	if not fingers or not is_visible_in_tree():
 		return
-	if event is InputEventScreenTouch and event.pressed:
-		_slide = 0.0
+	if event is InputEventScreenTouch:
+		_slide = 0.0 if event.pressed else _flick
+		_flick = 0.0
 	elif event is InputEventScreenDrag and get_global_rect().has_point(event.position):
 		if reading:
 			_text.get_v_scroll_bar().value -= event.relative.y / scale.y
-			_slide = -event.velocity.y / scale.y
+			_flick = -event.velocity.y / scale.y
 		else:
-			position.y = clampf(position.y + event.relative.y, minf(_top_edge, floor_ - size.y * scale.y), _top_edge)
+			_pull(event.relative.y)
+
+
+## Moves a sheet that is longer than the screen.
+func _pull(far: float) -> void:
+	position.y = clampf(position.y + far, minf(_top_edge, floor_ - size.y * scale.y), _top_edge)
 
 
 ## Hangs the sheet up, between a ceiling and a floor.
@@ -201,11 +216,18 @@ func hang(right: float, ceiling: float, floor__: float) -> void:
 
 
 func _process(dt: float) -> void:
-	if not visible or not reading:
+	if not visible:
+		return
+	if not reading:
+		# The badges are the one sheet whose signs leave these keys free.
+		if fingers and _badges:
+			_pull(-Input.get_axis("ui_up", "ui_down") * PACE * dt)
 		return
 	var bar := _text.get_v_scroll_bar()
 	bar.value += (Input.get_axis("ui_up", "ui_down") * PACE + _slide) * dt
 	_slide = 0.0 if absf(_slide) < 20.0 else _slide * exp(-dt * 2.6)
+	# A finger that rests before it lifts does not flick.
+	_flick *= exp(-dt * 15.0)
 	for step: Array in [["ui_page_up", -0.9], ["ui_page_down", 0.9]]:
 		if Input.is_action_just_pressed(step[0]):
 			bar.value += bar.page * step[1]
@@ -215,7 +237,7 @@ func _draw() -> void:
 	Ink.paper(self, size)
 	if reading:
 		draw_line(Vector2(EDGE, size.y - 66), Vector2(size.x - 44, size.y - 66), Color(INK, 0.25), 1.0)
-		if fingers:
+		if by_hand:
 			Ink.write(self, Ink.medium, Vector2(EDGE, size.y - 24), "Slide to read on", 25, INK)
 			return
 		# A cream key on cream paper needs an edge.
