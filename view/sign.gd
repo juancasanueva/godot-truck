@@ -14,6 +14,8 @@ var paint := Ink.YELLOW
 var grade := 0
 ## For the sign that names a region: arrows at both ends, and a dot for the medal of each haul.
 var dots: Array[int] = []
+## Whether it hangs next to the sign before it instead of below.
+var beside := false
 
 var _out := 0.0
 var _back := false

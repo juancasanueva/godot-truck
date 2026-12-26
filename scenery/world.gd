@@ -60,6 +60,11 @@ func build(haul: Dictionary, quality: int) -> void:
 		rain.begin(look.rain, quality, ground)
 
 
+## Whether the picture is drawn the simple way, as on phones and tablets.
+static func simple() -> bool:
+	return RenderingServer.get_current_rendering_method() == "mobile"
+
+
 func _light(quality: int) -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_color = look.sun
@@ -93,12 +98,12 @@ func _light(quality: int) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = look.exposure
-	env.ssao_enabled = quality > 0
+	env.ssao_enabled = quality > 0 and not simple()
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 2.2
 	env.ssao_power = 1.4
 	env.ssao_light_affect = 0.12
-	env.ssil_enabled = quality > 1
+	env.ssil_enabled = quality > 1 and not simple()
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.03
@@ -111,7 +116,7 @@ func _light(quality: int) -> void:
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = look.scatter
 	env.fog_aerial_perspective = 0.35
-	if quality > 0:
+	if quality > 0 and not simple():
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = look.mist
 		env.volumetric_fog_albedo = Color(0.92, 0.95, 1.0)

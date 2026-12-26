@@ -23,6 +23,8 @@ const STEP := 0.16
 signal pinned
 
 ## Which page is up, for how many seconds, and how dark the picture is.
+## Where the pages begin: further in when there is a notch.
+var left := LEFT
 var page := -1
 var age := 0.0
 var dark := 1.0
@@ -123,7 +125,7 @@ func _draw() -> void:
 	if seen() > 0.0:
 		_shade()
 		var y := 186.0
-		_line(Ink.bold, Vector2(LEFT - 3, y), _title, 82 if page in [TITLE, THANKS] else 62)
+		_line(Ink.bold, Vector2(left - 3, y), _title, 82 if page in [TITLE, THANKS] else 62)
 		y += 24.0
 		match page:
 			LOST:
@@ -133,17 +135,17 @@ func _draw() -> void:
 			_:
 				for r: Array in _rows:
 					y += 20.0
-					_line(Ink.semi, Vector2(LEFT, y + 27), r[0], 25, 0.8)
-					y += maxf(_block(Vector2(LEFT + COLUMN, y), r[1], WIDE - COLUMN, 27), 30.0)
+					_line(Ink.semi, Vector2(left, y + 27), r[0], 25, 0.8)
+					y += maxf(_block(Vector2(left + COLUMN, y), r[1], WIDE - COLUMN, 27), 30.0)
 		if _lead and page != WON:
-			_block(Vector2(LEFT, y + 14.0), _lead, WIDE, 31)
+			_block(Vector2(left, y + 14.0), _lead, WIDE, 31)
 	if dark > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, dark))
 
 
 ## Evening on the left side, so that the letters stand out from the sky.
 func _shade() -> void:
-	var edge := WIDE + LEFT * 3.0
+	var edge := WIDE + left * 3.0
 	var tone := Color(0.03, 0.03, 0.05, 0.50 * seen())
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(edge * 0.55, 0), Vector2(edge * 0.55, size.y), Vector2(0, size.y)]),
 		PackedColorArray([tone, Color(tone, tone.a * 0.62), Color(tone, tone.a * 0.62), tone]))
@@ -175,7 +177,7 @@ func _block(at: Vector2, text: String, wide: float, tall: int) -> float:
 ## Large numbers with small names below them, in columns. Returns where they end.
 func _tally(y: float) -> float:
 	for i in _counts.size():
-		var at := Vector2(LEFT + WIDE / ACROSS * (i % ACROSS), y + 116.0 * (i / ACROSS))
+		var at := Vector2(left + WIDE / ACROSS * (i % ACROSS), y + 116.0 * (i / ACROSS))
 		_line(Ink.bold, at, _counts[i][1], 66, 0.55 if _counts[i][1] == "0" else 1.0)
 		_line(Ink.semi, at + Vector2(1, 32), _counts[i][0], 25, 0.85)
 	return y + 116.0 * ceilf(_counts.size() / float(ACROSS)) - 46.0
@@ -184,7 +186,7 @@ func _tally(y: float) -> float:
 ## A coin for every haul, one column to a region, and the pins below them.
 func _won(y: float) -> float:
 	for i in _medals.size():
-		var at := Vector2(LEFT + 20.0 + COIN.x * (i / Hauls.PER_REGION), y + 34.0 + COIN.y * (i % Hauls.PER_REGION))
+		var at := Vector2(left + 20.0 + COIN.x * (i / Hauls.PER_REGION), y + 34.0 + COIN.y * (i % Hauls.PER_REGION))
 		if _medals[i] == 0:
 			draw_arc(at, 14.0, 0.0, TAU, 40, Color(Ink.CREAM, 0.55 * seen()), 2.0, true)
 			continue
@@ -193,12 +195,12 @@ func _won(y: float) -> float:
 		draw_circle(at, 17.0, Color(metal.lightened(0.12), seen()), true, -1, true)
 		draw_circle(at, 11.5, Color(metal.darkened(0.25), seen()), false, 2.2, true)
 	y += 34.0 + COIN.y * Hauls.PER_REGION
-	_line(Ink.semi, Vector2(LEFT, y + 16.0), _lead, 31)
+	_line(Ink.semi, Vector2(left, y + 16.0), _lead, 31)
 	y += 54.0
 	for i in _pins.size():
 		var on := clampf((age - _stuck(i)) / 0.14 + 1.0, 0.0, 1.0)
 		if on > 0.0:
-			Pin.draw(self, Vector2(LEFT + 38.0 + PIN * (i % PINS_IN_ROW), y + 40.0 + PIN * (i / PINS_IN_ROW)), lerpf(54.0, 36.0, on), _pins[i], true)
+			Pin.draw(self, Vector2(left + 38.0 + PIN * (i % PINS_IN_ROW), y + 40.0 + PIN * (i / PINS_IN_ROW)), lerpf(54.0, 36.0, on), _pins[i], true)
 	y += PIN * ceilf(_pins.size() / float(PINS_IN_ROW))
-	_line(Ink.semi, Vector2(LEFT, y + 34.0), _so_many(), 31)
+	_line(Ink.semi, Vector2(left, y + 34.0), _so_many(), 31)
 	return y + 50.0

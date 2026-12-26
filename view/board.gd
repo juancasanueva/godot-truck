@@ -23,6 +23,9 @@ const ROW := 202.0
 
 ## Whether it shows the licenses.
 var reading := false
+## Whether it is moved with a finger, and how low its lower end may hang on the screen.
+var fingers := false
+var floor_ := INF
 ## The small line on top, the name of the page, and what it is about.
 var _top := ""
 var _title := ""
@@ -31,9 +34,12 @@ var _rows: Array = []
 ## Numbers with their names, and what they have in common.
 var _counts: Array = []
 var _counted := ""
+var _top_edge := 0.0
 ## Set while the page shows badges.
 var _badges: Badges
 var _text := RichTextLabel.new()
+## How fast the text still slides after a finger has pushed it.
+var _slide := 0.0
 
 
 func _init() -> void:
@@ -167,11 +173,39 @@ func scroll() -> float:
 	return _text.get_v_scroll_bar().value
 
 
+## How much of the sheet hangs below the screen.
+func drop() -> float:
+	return maxf(position.y + size.y * scale.y - floor_, 0.0)
+
+
+## A finger moves the text of the licenses, and any other sheet that is longer than the screen.
+func _input(event: InputEvent) -> void:
+	if not fingers or not is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		_slide = 0.0
+	elif event is InputEventScreenDrag and get_global_rect().has_point(event.position):
+		if reading:
+			_text.get_v_scroll_bar().value -= event.relative.y / scale.y
+			_slide = -event.velocity.y / scale.y
+		else:
+			position.y = clampf(position.y + event.relative.y, minf(_top_edge, floor_ - size.y * scale.y), _top_edge)
+
+
+## Hangs the sheet up, between a ceiling and a floor.
+func hang(right: float, ceiling: float, floor__: float) -> void:
+	floor_ = floor__
+	var tall := size.y * scale.y
+	_top_edge = maxf(ceiling, (ceiling + floor_ - tall) * 0.5)
+	position = Vector2(right - size.x * scale.x, _top_edge)
+
+
 func _process(dt: float) -> void:
 	if not visible or not reading:
 		return
 	var bar := _text.get_v_scroll_bar()
-	bar.value += Input.get_axis("ui_up", "ui_down") * PACE * dt
+	bar.value += (Input.get_axis("ui_up", "ui_down") * PACE + _slide) * dt
+	_slide = 0.0 if absf(_slide) < 20.0 else _slide * exp(-dt * 2.6)
 	for step: Array in [["ui_page_up", -0.9], ["ui_page_down", 0.9]]:
 		if Input.is_action_just_pressed(step[0]):
 			bar.value += bar.page * step[1]
@@ -181,6 +215,9 @@ func _draw() -> void:
 	Ink.paper(self, size)
 	if reading:
 		draw_line(Vector2(EDGE, size.y - 66), Vector2(size.x - 44, size.y - 66), Color(INK, 0.25), 1.0)
+		if fingers:
+			Ink.write(self, Ink.medium, Vector2(EDGE, size.y - 24), "Slide to read on", 25, INK)
+			return
 		# A cream key on cream paper needs an edge.
 		var edge := StyleBoxFlat.new()
 		edge.bg_color = Color(INK, 0.45)

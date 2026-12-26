@@ -5,7 +5,9 @@ extends Control
 const BAR := 74.0
 
 var caption := ""
-var pad := false
+## What the game is played with: 0 for a keyboard, 1 for a gamepad, 2 for a touch screen, which has a button for it.
+var hand := 0
+var safe := Rect2()
 
 var _on := false
 ## How far the bars are in, and how dark the cut between two pictures still is.
@@ -18,9 +20,9 @@ func _init() -> void:
 	hide()
 
 
-func roll(caption_: String, pad_: bool) -> void:
+func roll(caption_: String, hand_: int) -> void:
 	caption = caption_
-	pad = pad_
+	hand = hand_
 	_on = true
 	_dark = 1.0
 	show()
@@ -49,9 +51,11 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, size.x, bar), Color(0.02, 0.02, 0.02))
 	draw_rect(Rect2(0, size.y - bar, size.x, bar), Color(0.02, 0.02, 0.02))
 	var y := size.y - bar + 48.0
-	Ink.write(self, Ink.bold, Vector2(44, y), caption, 32, Color(Ink.CREAM, _in))
+	Ink.write(self, Ink.bold, Vector2(safe.position.x + 44, y), caption, 32, Color(Ink.CREAM, _in))
+	if hand == 2:
+		return
 	var word := "Skip"
-	var key := "A" if pad else "Enter"
-	var x := size.x - 44 - Ink.semi.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	var key := "A" if hand == 1 else "Enter"
+	var x := safe.end.x - 44 - Ink.semi.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
 	Ink.write(self, Ink.semi, Vector2(x, y - 1), word, 25, Color(Ink.CREAM, _in))
 	Ink.key(self, Vector2(x - 12 - Ink.key_width(key), y - 1), key, _in)

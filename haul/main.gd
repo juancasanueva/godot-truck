@@ -11,6 +11,8 @@ const QUALITIES := ["Light", "Balanced", "Full"]
 const GRADES := [0, 1, 1, 1, 2, 2, 2]
 ## Older versions remembered the last haul by its place in a list of three.
 const FIRST_THREE := ["Hayloft Run", "Sawmill Cut", "Scree Pass"]
+## How tall signs without a second line are on a touch screen.
+const THUMB := 60.0
 ## Asks for the closing scene instead of one of the hauls.
 const HOMEWARD := -1
 
@@ -26,6 +28,10 @@ var board := Board.new()
 var prize := Prize.new()
 var film := Film.new()
 var farewell := Farewell.new()
+## The controls on the glass; there are none on a desktop.
+var thumbs: Thumbs
+## Whether the game is played by touch.
+var fingers := Thumbs.at_hand()
 var homeward: Homeward
 var rumble := Rumble.new()
 var curtain := ColorRect.new()
@@ -68,6 +74,8 @@ func _ready() -> void:
 	add_child(layer)
 	for c: Control in [hud, farewell, film, post, board, slip, prize, after, curtain]:
 		layer.add_child(c)
+	if fingers:
+		_put_on_glass(layer)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -91,6 +99,7 @@ func _ready() -> void:
 	band.on = musical
 	add_child(rumble)
 	rumble.on = shaking
+	_recover()
 	lessons.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(lessons)
 	lessons.begin(Hauls.ALL.any(func(h: Dictionary) -> bool: return _medal(h) > 0) or book.sum("delivered") > 0)
@@ -112,20 +121,72 @@ func _ready() -> void:
 	_menu()
 
 
+func _put_on_glass(layer: CanvasLayer) -> void:
+	thumbs = Thumbs.new()
+	layer.add_child(thumbs)
+	layer.move_child(thumbs, curtain.get_index())
+	thumbs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	thumbs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.thumbs = thumbs
+	board.fingers = true
+	thumbs.asked.connect(func(action: String) -> void:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = true
+		_unhandled_input(e))
+
+
+func _process(_dt: float) -> void:
+	if thumbs == null:
+		return
+	var mode := Thumbs.NONE
+	if state in [READY, RUN] and not _busy:
+		mode = Thumbs.DRIVE
+	elif state in [REPLAY, HOME] and not _busy:
+		mode = Thumbs.FILM
+	thumbs.hints = hud.help()
+	thumbs.offer(mode, best != null)
+	rumble.hand = thumbs.used
+
+
 func _fit() -> void:
 	var v := get_viewport()
 	var window := Vector2(v.size)
 	var share := sqrt(PIXELS[quality] * 1e6 / maxf(window.x * window.y, 1.0))
 	v.scaling_3d_scale = clampf(share, 0.4, 1.0)
-	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < 0.97 else Viewport.SCALING_3D_MODE_BILINEAR
-	v.use_taa = true
+	var sharpen := Viewport.SCALING_3D_MODE_METALFX_SPATIAL if World.simple() else Viewport.SCALING_3D_MODE_FSR
+	v.scaling_3d_mode = sharpen if share < 0.97 else Viewport.SCALING_3D_MODE_BILINEAR
+	v.use_taa = not World.simple()
+	v.msaa_3d = Viewport.MSAA_2X if World.simple() else Viewport.MSAA_DISABLED
 	v.fsr_sharpness = 0.2
 	var size := v.get_visible_rect().size
+	var safe := Margins.of(v)
+	hud.safe = safe
+	film.safe = safe
+	farewell.left = maxf(Farewell.LEFT, safe.position.x + 40)
+	waiting.offset_left = maxf(90, safe.position.x + 40)
 	post.position = Vector2(86, 74)
-	slip.position = Vector2(size.x - Slip.PAPER.x - 110, (size.y - Slip.PAPER.y) * 0.5 - 30)
-	after.position = Vector2(86, 74)
+	slip.position = Vector2(size.x - Slip.PAPER.x - maxf(110, size.x - safe.end.x + 40), (size.y - Slip.PAPER.y) * 0.5 - 30)
 	prize.position = Vector2(slip.position.x - Prize.CARD.x - 44, size.y - prize.size.y - 60)
-	board.position = Vector2(size.x - board.size.x - 80, (size.y - board.size.y) * 0.5)
+	if thumbs:
+		_enlarge(size, safe)
+	else:
+		board.hang(size.x - 80, 0.0, size.y)
+	after.position = post.position
+
+
+## Signs and paper as large as thumbs and small screens need them, and clear of the edges.
+func _enlarge(size: Vector2, safe: Rect2) -> void:
+	var phone := Thumbs.phone(size)
+	post.position = Vector2(maxf(86, safe.position.x + 24), safe.position.y + (30 if phone else 60))
+	post.scale = Vector2.ONE * (1.45 if phone else 1.2)
+	# The cards with new badges come between the signs and the delivery note.
+	after.scale = Vector2.ONE * minf(post.scale.x, (prize.position.x - 30.0 - post.position.x) / 400.0)
+	var room := Vector2(safe.end.x - 24.0 - post.position.x - (post.wide() + 24.0) * post.scale.x, safe.size.y - 36.0)
+	var big := minf(1.25 if phone else 1.2, room.x / board.size.x)
+	# The licenses move inside their sheet, so all of it has to be on the screen.
+	board.scale = Vector2.ONE * (minf(big, room.y / board.size.y) if board.reading else big)
+	board.hang(safe.end.x - 24.0, safe.position.y + 18.0, safe.end.y - 18.0)
 
 
 ## Builds a haul behind the curtain, which names it only when the player picked it.
@@ -152,6 +213,7 @@ func _load(index: int, words := "Loading…") -> void:
 		haul.ended.connect(_on_ended)
 	haul.replay.heard.connect(noise.hit)
 	haul.eye.steady = not shaking
+	haul.eye.generous = thumbs != null
 	best = Track.read(_run_file(), Hauls.mark(haul.info))
 	hud.watch(haul)
 	_rewire()
@@ -180,6 +242,9 @@ func _sign(title: String, note: String, side: String, wide: float, act: Callable
 	s.focus_entered.connect(func() -> void: noise.hit("click", 0.25, 1.35))
 	if note == "":
 		s.paint = Color(0.93, 0.925, 0.90)
+		if thumbs:
+			s.custom_minimum_size.y = THUMB
+			s.size.y = THUMB
 	return s
 
 
@@ -215,10 +280,14 @@ func _hang(chosen: int) -> void:
 		signs.append(s)
 	for i in signs.size():
 		signs[i].turned.connect(_turn.bind(i))
-	signs.append(_sign("Logbook", "", "", 290, _logbook))
-	signs.append(_sign("Settings", "", "", 290, _settings))
-	signs.append(_sign("About", "", "", 290, _about))
-	signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
+	# Side by side there is room for large ones.
+	var wide := 290.0 if thumbs == null else (500.0 - Post.GAP * 2.0) / 3.0
+	for way: Array in [["Logbook", _logbook], ["Settings", _settings], ["About", _about]]:
+		signs.append(_sign(way[0], "", "", wide, way[1]))
+		signs[-1].beside = thumbs != null and way[0] != "Logbook"
+	# Apps on a phone are left, not quit.
+	if thumbs == null:
+		signs.append(_sign("Quit", "", "", 290, func() -> void: get_tree().quit()))
 	post.fill("Runaway Rind", signs)
 	post.show()
 	signs[chosen].grab_focus()
@@ -285,7 +354,7 @@ func _go_home() -> void:
 		c.hide()
 	await _load(HOMEWARD, Hauls.HOME.name)
 	farewell.open(book, badges, Array(Hauls.ALL.map(_medal), TYPE_INT, "", null))
-	film.roll("", hud.pad)
+	film.roll("", hud.hand())
 	homeward = Homeward.new(haul, farewell, musical)
 	add_child(homeward)
 	await homeward.done
@@ -302,10 +371,40 @@ func _book() -> void:
 	if haul == null or haul.time == 0.0 or haul.booked:
 		return
 	haul.booked = true
-	var run := haul.account()
+	_enter(haul.account())
+
+
+func _enter(run: Dictionary) -> void:
+	if saved.has_section_key("game", "open"):
+		saved.erase_section_key("game", "open")
 	book.add(run)
 	_fresh.append_array(badges.award(run))
 	saved.save(file)
+
+
+## A phone may end an app that nobody looks at, without a word. So the run is written down when the app is
+## left, and only gets into the logbook at the next start if it never went on.
+func _put_aside() -> void:
+	if haul == null or haul.time == 0.0 or haul.booked or state not in [READY, RUN, PAUSED]:
+		return
+	saved.set_value("game", "open", haul.account())
+	saved.save(file)
+
+
+func _recover() -> void:
+	if saved.has_section_key("game", "open"):
+		_enter(saved.get_value("game", "open"))
+
+
+func _notification(what: int) -> void:
+	# On a desktop the game goes on behind other windows.
+	if thumbs == null or what not in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		return
+	thumbs.let_go()
+	if state in [READY, RUN] and not _busy:
+		_pause()
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_put_aside()
 
 
 ## Closing the window in the middle of a haul is giving it up too.
@@ -500,7 +599,7 @@ func _show_again() -> void:
 	var crash: bool = haul.why != "" and haul.cargo.manifest.aboard() > 0
 	state = REPLAY
 	hud.hide()
-	film.roll(haul.why if crash else haul.cargo.manifest.tell(moment.items.size(), haul.cargo.manifest.total) + " lost here", hud.pad)
+	film.roll(haul.why if crash else haul.cargo.manifest.tell(moment.items.size(), haul.cargo.manifest.total) + " lost here", hud.hand())
 	haul.replay.roll(moment)
 	await haul.replay.done
 	film.close()
@@ -534,6 +633,8 @@ func _pause() -> void:
 		return
 	state = PAUSED
 	get_tree().paused = true
+	if thumbs:
+		thumbs.let_go()
 	hud.queue_redraw()
 	var signs: Array[Sign] = [
 		_sign("Carry on", haul.info.name, "", 400, _pause),

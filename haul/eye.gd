@@ -6,17 +6,23 @@ extends Camera3D
 enum {SIDE, CHASE, SHOW, END, FILM}
 
 const FOVS := [37.0, 52.0, 36.0, 36.0]
+## The shape of screen that the pictures are made for.
+const USUAL := 16.0 / 9.0
 
 var truck: Truck
 var ground: RouteGround
 var mode := SIDE
 ## Whether the picture stays still, whatever the truck goes through.
 var steady := false
+## Whether a screen that is less wide than most still shows as much of the road, and more sky and grass instead.
+var generous := false
 ## For the film: where to stand and look, seen from the truck, and the field of view.
 var shot := [Vector3(-6.0, 2.1, 7.2), Vector3.ZERO, 46.0]
 
 var _at := Vector3.ZERO
 var _look := Vector3.ZERO
+## The field of view on a screen of the usual shape.
+var _angle := 37.0
 var _from := [Vector3.ZERO, Vector3.ZERO, 37.0]
 var _last := SIDE
 var _mix := 1.0
@@ -44,7 +50,7 @@ func snap() -> void:
 	var goal := _pose(mode, truck.linear_velocity)
 	_at = at + goal[0]
 	_look = at + goal[1]
-	fov = goal[2]
+	_angle = goal[2]
 	_aim()
 
 
@@ -61,7 +67,7 @@ func _process(dt: float) -> void:
 	var at := truck.get_global_transform_interpolated().origin
 	if mode != _last:
 		_last = mode
-		_from = [_at - at, _look - at, fov]
+		_from = [_at - at, _look - at, _angle]
 		_mix = 0.0
 	_mix = minf(_mix + dt / 1.1, 1.0)
 	var goal := _pose(mode, truck.linear_velocity)
@@ -70,11 +76,11 @@ func _process(dt: float) -> void:
 		# Swing round the truck rather than through it.
 		_at = at + (_from[0] as Vector3).lerp(goal[0], k) + Vector3(0.0, 0.5, 2.4) * sin(k * PI)
 		_look = at + (_from[1] as Vector3).lerp(goal[1], k)
-		fov = lerpf(_from[2], goal[2], k)
+		_angle = lerpf(_from[2], goal[2], k)
 	else:
 		_at = _at.lerp(at + goal[0], 1.0 - exp(-dt * 7.0))
 		_look = _look.lerp(at + goal[1], 1.0 - exp(-dt * 9.0))
-		fov = goal[2]
+		_angle = goal[2]
 	_aim()
 
 
@@ -100,6 +106,9 @@ func _pose(which: int, going: Vector3) -> Array:
 
 
 func _aim() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var narrow := maxf(USUAL * size.y / size.x, 1.0) if generous else 1.0
+	fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_angle) * 0.5) * narrow))
 	var at := Vector3(_at.x, maxf(_at.y, ground.height(_at.x, _at.z) + 0.9), _at.z)
 	var tremble := _shake * _shake
 	at += Vector3(sin(_time * 47.0) * 0.6, sin(_time * 61.0 + 1.0), 0.0) * tremble * 0.10

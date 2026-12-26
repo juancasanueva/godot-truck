@@ -9,8 +9,8 @@ const ADVICE := {"crate": ["Eggs on board", "A hard landing breaks them"], "goat
 	"hill": ["Big hills ahead", "Off the gas in the air: it lifts the nose"],
 	"log": ["Logs on board, tailgate down", "Take hills with a run-up: they creep out at the back"], "milk": ["Milk on board, and no lid", "Gentle on the pedals, slow over short waves"]}
 
-## What the keys in the tips are called, on the keyboard and on a gamepad.
-const KEYS := {"drive": [["→"], ["RT"]], "brake": [["←"], ["LT"]], "lean_back": [["↑"], ["Stick", "↓"]], "lean_front": [["↓"], ["Stick", "↑"]]}
+## What the keys in the tips are called, on the keyboard, on a gamepad and on a touch screen.
+const KEYS := {"drive": [["→"], ["RT"], ["Gas"]], "brake": [["←"], ["LT"], ["Brake"]], "lean_back": [["↑"], ["Stick", "↓"], ["↶"]], "lean_front": [["↓"], ["Stick", "↑"], ["↷"]]}
 ## The size of the letters in a tip, and the space between words and keys.
 const TOLD := 30
 const SPACE := 11.0
@@ -31,6 +31,10 @@ var hints := 0.0
 var lessons: Lessons
 ## Whether the last thing touched was a gamepad.
 var pad := false
+## The controls on the glass, if there are any.
+var thumbs: Thumbs
+## The part of the screen that nothing gets in the way of.
+var safe := Rect2()
 
 var _line := PackedVector2Array()
 var _road: RouteProfile
@@ -40,6 +44,11 @@ var _fell := {}
 ## How much of the latest flight is still shown.
 var _flown := 0.0
 var _advice := ""
+
+
+## What the game is played with: 0 for a keyboard, 1 for a gamepad, 2 for a touch screen.
+func hand() -> int:
+	return 2 if thumbs and thumbs.used else int(pad)
 
 
 func watch(haul_: Haul) -> void:
@@ -90,17 +99,27 @@ func _draw() -> void:
 		return
 	# The word "Paused" stands in the same corner.
 	if not get_tree().paused:
-		_tally(Vector2(44, 40))
-	_clock(Vector2(size.x - 44, 40))
-	_strip(Rect2(size.x * 0.5 - 330, size.y - 92, 660, 44))
-	if not _warn(Vector2(size.x * 0.5, 74)) and lessons:
-		_teach(Vector2(size.x * 0.5, 74))
+		_tally(safe.position + Vector2(44, 40))
+	_clock(Vector2(safe.end.x - maxf(44.0, thumbs.column() + 18.0 if thumbs else 0.0), safe.position.y + 40))
+	_strip(strip())
+	var top := Vector2(size.x * 0.5, safe.position.y + 74)
+	if not _warn(top) and lessons:
+		_teach(top)
 	if _flown > 0.0:
-		_flight(Vector2(size.x * 0.5, 212 if lessons and lessons.title else 172))
-	# Someone who is stuck needs to be told about starting again.
-	var help := maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0))
-	if help > 0.01:
-		_hints(help)
+		_flight(top + Vector2(0, 138 if lessons and lessons.title else 98))
+	# On a touch screen the names are beside the buttons.
+	if help() > 0.01 and hand() != 2:
+		_hints(help())
+
+
+## How much of the hints is seen. Someone who is stuck needs to be told about starting again.
+func help() -> float:
+	return maxf(hints, clampf(haul.stuck - 6.0, 0.0, 1.0)) if haul else 0.0
+
+
+## Where the picture of the road is.
+func strip() -> Rect2:
+	return Rect2(size.x * 0.5 - 330, safe.end.y - 92, 660, 44)
 
 
 ## One small drawing for every piece; those that fell off stay as outlines.
@@ -361,7 +380,7 @@ func _parts(text: String) -> Array:
 	for i in text.split("{").size():
 		var piece := text.split("{")[i]
 		if i > 0:
-			for cap: String in KEYS[piece.get_slice("}", 0)][int(pad)]:
+			for cap: String in KEYS[piece.get_slice("}", 0)][hand()]:
 				parts.append([true, cap])
 			piece = piece.get_slice("}", 1)
 		if piece.strip_edges():
@@ -398,7 +417,7 @@ func _mark(x: float) -> void:
 	draw_line(foot, top, Color(0, 0, 0, 0.35), 9.0, true)
 	draw_line(foot, top, Ink.CREAM, 5.0, true)
 	draw_circle(foot, 8.0, Ink.CREAM, true, -1, true)
-	var cap: String = KEYS.drive[int(pad)][0]
+	var cap: String = KEYS.drive[hand()][0]
 	draw_set_transform(top, 0.0, Vector2.ONE * 1.7)
 	Ink.key(self, Vector2(-Ink.key_width(cap) * 0.5, 0), cap, 1.0)
 	draw_arc(Vector2(0, -8), 25.0, 0.0, TAU, 40, Color(0, 0, 0, 0.3), 7.0, true)

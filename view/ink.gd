@@ -53,7 +53,7 @@ static func key(on: CanvasItem, at: Vector2, text: String, seen: float) -> float
 
 
 static func key_width(text: String) -> float:
-	return maxf(36.0, bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi").replace("↑", "").replace("↓", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
+	return maxf(36.0, bold.get_string_size(text.replace("→", "").replace("←", "").replace("↑ ↓", "MMi").replace("↑", "").replace("↓", "").replace("↶", "").replace("↷", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 20.0)
 
 
 ## Arrows are drawn, because the typeface has none.
@@ -65,6 +65,8 @@ static func _glyph(on: CanvasItem, text: String, at: Vector2, w: float, seen: fl
 		"←": _arrow(on, c, PI, ink)
 		"↑": _arrow(on, c, -PI / 2.0, ink)
 		"↓": _arrow(on, c, PI / 2.0, ink)
+		"↶": _turn(on, c, -1.0, ink)
+		"↷": _turn(on, c, 1.0, ink)
 		"↑ ↓":
 			_arrow(on, c - Vector2(11, 0), -PI / 2.0, ink)
 			_arrow(on, c + Vector2(11, 0), PI / 2.0, ink)
@@ -78,6 +80,16 @@ static func _arrow(on: CanvasItem, c: Vector2, turn: float, ink: Color) -> void:
 	var b := a.orthogonal()
 	on.draw_line(c - a * 8.0, c + a * 7.0, ink, 2.6, true)
 	on.draw_polyline(PackedVector2Array([c + a * 1.5 + b * 6.0, c + a * 8.0, c + a * 1.5 - b * 6.0]), ink, 2.6, true)
+
+
+## An arrow that bends over to the left or to the right.
+static func _turn(on: CanvasItem, c: Vector2, way: float, ink: Color) -> void:
+	var from := -PI * 0.5 - way * 1.25
+	var to := -PI * 0.5 + way * 0.95
+	on.draw_arc(c + Vector2(0, 4), 9.0, minf(from, to), maxf(from, to), 20, ink, 2.6, true)
+	var tip := c + Vector2(0, 4) + Vector2.from_angle(to) * 9.0
+	var a := Vector2.from_angle(to + way * PI * 0.5)
+	on.draw_colored_polygon(PackedVector2Array([tip + a * 6.5, tip + a.orthogonal() * 5.5, tip - a.orthogonal() * 5.5]), ink)
 
 
 static func _cap(seen: float) -> StyleBoxFlat:

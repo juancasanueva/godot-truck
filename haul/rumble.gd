@@ -1,15 +1,23 @@
 class_name Rumble
 extends Node
 ## Lets a gamepad feel the road: a thump on hard landings, a light tremble on rough ground, and a
-## nudge when something falls.
+## nudge when something falls. A phone only gives a short knock for the first and the last of these.
 
 ## Seconds between two messages to the gamepad.
 const EVERY := 0.05
+## Milliseconds between two knocks of a phone, which would blur into one otherwise.
+const REST := 60
+## How hard a phone knocks when something falls.
+const FALL := 0.3
 
 var haul: Haul
 var on := true
 ## The gamepad in use, or -1 for someone at the keyboard.
 var pad := -1
+## Whether the game is held in the hand, on a phone or a tablet.
+var hand := false
+## What shakes the phone; tests listen in here too.
+var buzz := func(ms: int, force: float) -> void: Input.vibrate_handheld(ms, force)
 ## What talks to the gamepad; tests listen in here.
 var send := func(pad_: int, weak: float, strong: float, seconds: float) -> void: Input.start_joy_vibration(pad_, weak, strong, seconds)
 var stop := func(pad_: int) -> void: Input.stop_joy_vibration(pad_)
@@ -20,6 +28,8 @@ var _rough := 0.0
 var _drops := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _wait := 0.0
 var _going := false
+var _until := 0
+var _force := 0.0
 
 
 func _init() -> void:
@@ -29,9 +39,25 @@ func _init() -> void:
 ## A reset makes a new truck, so this has to be called after each one.
 func follow(haul_: Haul) -> void:
 	if haul != haul_:
-		haul_.spilled.connect(func(_item: int) -> void: _nudge = 1.0)
+		haul_.spilled.connect(func(_item: int) -> void:
+			_nudge = 1.0
+			knock(FALL))
 	haul = haul_
-	haul.truck.thumped.connect(func(force: float) -> void: _thump = maxf(_thump, 0.25 + 0.75 * force))
+	haul.truck.thumped.connect(func(force: float) -> void:
+		_thump = maxf(_thump, 0.25 + 0.75 * force)
+		if haul.running:
+			knock(force))
+
+
+## One knock of the phone. Only a harder one gets in the way of another.
+func knock(force: float) -> void:
+	var now := Time.get_ticks_msec()
+	if not on or not hand or (now < _until and force <= _force):
+		return
+	var ms := int(20.0 + 60.0 * force)
+	_until = now + ms + REST
+	_force = force
+	buzz.call(ms, 0.35 + 0.65 * force)
 
 
 func _input(event: InputEvent) -> void:

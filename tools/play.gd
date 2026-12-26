@@ -1,18 +1,25 @@
 extends SceneTree
 ## Plays the real game by itself and saves pictures: godot -s tools/play.gd -- <folder> <width>x<height> <step> ...
 ## Steps: shot:<name>, wait:<seconds>, tap:<action>, jump:<x>, spill:<count>, hold:<action>:<strength>, view:<side|chase|show>, go:<haul>,
+## call:<method> opens a page of the menu, touch:<button>:<1|0> puts a finger on a button or lifts it, name:<seconds> shows the names of the buttons,
 ## fly:<metres per second>:<x> drives by itself up to there, air:<seconds> goes on until the truck has been in the air for so long
+## With --touch the game is played as on a phone, or as on a tablet if the picture is not that wide. To see it as it is drawn there,
+## add --rendering-method mobile before -s.
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var args := OS.get_cmdline_user_args()
-	var size := args[1].split("x")
+	var args := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
+	var size: PackedStringArray = args[1].split("x")
 	var stage := SubViewport.new()
 	stage.size = Vector2i(int(size[0]), int(size[1]))
-	stage.size_2d_override = Vector2i(int(900.0 * stage.size.x / stage.size.y), 900)
+	var shape := float(stage.size.x) / stage.size.y
+	stage.size_2d_override = Vector2i(roundi(900.0 * shape), 900) if shape > 16.0 / 9.0 else Vector2i(1600, roundi(1600.0 / shape))
+	if Thumbs.at_hand():
+		# The notch on either side, and the line at the bottom.
+		Margins.pretend = Vector4(0.071, 0.0, 0.071, 0.05) if shape > 2.0 else Vector4(0.0, 0.023, 0.0, 0.02)
 	stage.size_2d_override_stretch = true
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	stage.handle_input_locally = true
@@ -24,7 +31,7 @@ func _run() -> void:
 	var loud := -200.0
 	var pace := 13.0
 	for i in range(2, args.size()):
-		var step := args[i].split(":")
+		var step: PackedStringArray = args[i].split(":")
 		match step[0]:
 			"wait":
 				var until := Time.get_ticks_msec() + int(float(step[1]) * 1000.0)
@@ -41,6 +48,18 @@ func _run() -> void:
 				e.action = step[1]
 				e.pressed = true
 				stage.push_input(e)
+			"call":
+				game.call(step[1])
+			"touch":
+				var e := InputEventScreenTouch.new()
+				e.index = i if step[2] == "1" else 0
+				e.position = game.thumbs.spots[step[1]].get_center()
+				e.pressed = step[2] == "1"
+				for finger in range(0 if not e.pressed else e.index, args.size() if not e.pressed else e.index + 1):
+					e.index = finger
+					stage.push_input(e, true)
+			"name":
+				game.hud.hints = float(step[1])
 			"jump":
 				# Moves the truck and what it carries along the road.
 				var haul: Haul = game.haul
