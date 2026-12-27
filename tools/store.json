@@ -1,0 +1,39 @@
+{
+	"takes": {
+		"hay": {"haul": 0, "pace": 12.6, "from": 55, "to": 99, "acts": [[30, "gas", 130]], "tail": 0.3},
+		"logs": {"haul": 6, "pace": 12.6, "view": "chase", "from": 48, "to": 84},
+		"dusk": {"haul": 1, "pace": 12.6, "from": 454, "start": 380, "acts": [[430, "gas", 500]], "tail": 9.3, "until": 60},
+		"span": {"haul": 10, "pace": 12.6, "from": 276, "to": 314, "start": 200, "acts": [[250, "gas", 320]]},
+		"milk": {"haul": 12, "pace": 12.6, "view": "chase", "from": 54, "to": 100},
+		"goats": {"haul": 19, "pace": 12.6, "view": "chase", "from": 498, "to": 516},
+		"storm": {"haul": 16, "pace": 12.6, "from": 216, "to": 262, "acts": [[232, "camera", 0]]},
+		"bell": {"haul": 20, "pace": 12.6, "view": "chase", "from": 233, "to": 262, "start": 170},
+		"note": {"haul": 0, "pace": 12.6, "from": 408, "tail": 5, "until": 120},
+		"menu": {"calls": [["wait", 40], ["film", 84], ["_turn", 1, 0], ["_turn", 1, 0], ["_logbook"], ["_pins"]]}
+	},
+	"pictures": [
+		{"take": "hay", "x": 87.8, "says": "Nothing is tied down"},
+		{"take": "dusk", "x": 480.2, "says": "Land it, or lose it"},
+		{"take": "goats", "x": 503.0, "says": "Some of the load has horns", "centre": 0.545, "wide": 0.44},
+		{"take": "span", "x": 292.0, "says": "Bridges with the middle missing", "centre": 0.545, "wide": 0.44},
+		{"take": "milk", "x": 65.0, "says": "900 litres and no lid"},
+		{"take": "storm", "x": 242.7, "says": "Over the pass in a snowstorm", "centre": 0.545, "wide": 0.44},
+		{"take": "logs", "x": 58.5, "says": "Eleven logs, tailgate down"},
+		{"take": "dusk", "state": 5, "x": 482.0, "says": "Every disaster in slow motion", "centre": 0.3, "wide": 0.5},
+		{"take": "note", "frame": -1, "says": "Paid for what arrives", "centre": 0.5, "wide": 0.3},
+		{"take": "menu", "frame": 85, "says": "21 hauls across the Alps", "centre": 0.72, "wide": 0.42}
+	],
+	"preview": [
+		{"take": "hay", "x": 59.5, "long": 3.1, "says": "Nothing is tied down"},
+		{"take": "logs", "x": 53.0, "long": 1.9, "says": "Haul logs"},
+		{"take": "milk", "x": 60.5, "long": 2.1, "says": "Haul milk, without a lid"},
+		{"take": "goats", "x": 498.3, "long": 1.8, "says": "Haul goats"},
+		{"take": "span", "x": 280.0, "long": 2.1, "says": "Bridges with the middle missing", "centre": 0.545, "wide": 0.44},
+		{"take": "storm", "x": 230.0, "long": 2.5, "says": "Over the pass in a snowstorm", "centre": 0.545, "wide": 0.44},
+		{"take": "bell", "x": 243.0, "long": 1.4, "says": "And through the night"},
+		{"take": "dusk", "x": 456.5, "long": 2.7, "says": "Land it, or lose it"},
+		{"take": "dusk", "state": 5, "x": 475.0, "long": 4.2, "says": "Every disaster in slow motion", "centre": 0.3, "wide": 0.5},
+		{"take": "note", "state": 3, "x": 425.0, "long": 3.2, "says": "Paid for what arrives", "centre": 0.5, "wide": 0.3},
+		{"take": "menu", "frame": 0, "long": 2.7, "says": "21 hauls across the Alps", "centre": 0.72, "wide": 0.42}
+	]
+}

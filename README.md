@@ -154,7 +154,7 @@ sign that shows it again.
 | `view/` | Signs, delivery note, the controls on a touch screen, the logbook, badges and About pages, the pages of the closing scene and the display while driving |
 | `sound/` | Every sound, the music, and the mix |
 | `models/` | Scripts that build the models in Blender and the mountains in numpy |
-| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, cost measurements, the app icon, the release scripts, and the one for iPhone and iPad |
+| `tools/` | Sound synthesis, the scores of the music, automatic screenshots, cost measurements, the app icon, the release scripts, the one for iPhone and iPad, and the pictures and videos for the App Store |
 | `tests/` | Headless checks |
 
 A haul is a list of sections in `haul/hauls.gd` (`run`, `hill`, `whoops`, `hollow`, `kicker`, `gap`,
@@ -241,6 +241,19 @@ A keyboard or a gamepad works as well: the buttons on the screen go away when it
 To see all this on a desktop, start the game with `godot --path . --rendering-method mobile -- --touch`. A mouse can press the signs,
 but the pedals need a touch screen. `tools/play.gd` takes pictures of it in the shape of any device. The simulator does
 not work: Godot 4.8 has no Mobile renderer for it.
+
+The pictures and videos for the App Store are the game driving by itself, on the roads and at the moments that
+`tools/store.json` names. The text of the listing is in `docs/app-store.md`. With Pillow, ffmpeg and `build/src` from
+one of the release scripts:
+
+```
+python3 tools/store.py film                # the takes, about 4 GB
+python3 tools/store.py pictures            # build/app-store/screenshots
+python3 tools/store.py preview             # build/app-store/previews
+python3 tools/store.py check               # all of it, and the text, against Apple's limits
+```
+
+No two takes are quite the same, so look at the results after filming again.
 
 ## Rebuild the assets
 
