@@ -205,6 +205,9 @@ git tag -a v1.0.1 -m "Runaway Rind v1.0.1" && git push origin v1.0.1
 gh release create v1.0.1 --verify-tag --title "Runaway Rind v1.0.1" --notes-file notes.md build/v1.0.1/*
 ```
 
+The icons are pictures of the game itself. After a change to `tools/icon.gd`, `godot -s tools/icon.gd -- .` takes them
+again: `docs/icon.png` for iPhone and iPad, `docs/icon_macos.png`, and `view/icon.png` for Windows, Linux and the window.
+
 Files the game reads as they are, like the licenses and the heights of the mountains, are only in a build when
 `include_filter` in `export_presets.cfg` names them. A new one goes there, for all four platforms, and in `RAW` of
 `tools/build.sh`, which checks it.

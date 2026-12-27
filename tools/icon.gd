@@ -1,8 +1,15 @@
 extends SceneTree
-## Takes the picture for the app icon, the truck jumping at you with cheese coming off: godot -s tools/icon.gd -- docs/icon.png
-## Few and large things before a plain backdrop, since it is mostly seen as small as a thumbnail.
+## Takes the picture for the app icon, the truck jumping at you with cheese coming off: godot -s tools/icon.gd -- .
+## Few and large things before a plain backdrop, since it is mostly seen as small as a thumbnail. It writes
+## docs/icon.png for iPhone and iPad, docs/icon_macos.png, and view/icon.png for Windows, Linux and the window.
 
 const SIZE := 1024
+## The window and Windows need no more than this.
+const SMALL := 512
+## iPhone and iPad cut the corners themselves; elsewhere the picture has to bring them, as a share of its side.
+const CORNER := 0.225
+## On a Mac there is room around it, so that it is as large as its neighbours in the Dock.
+const MAC := 824
 ## Drawn this many times larger and then shrunk, for clean edges.
 const FINER := 2
 const TILT := 0.10
@@ -52,8 +59,30 @@ func _run() -> void:
 	# The App Store takes no icon with an alpha channel.
 	picture.convert(Image.FORMAT_RGB8)
 	picture.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
-	picture.save_png(OS.get_cmdline_user_args()[0])
+	var home := OS.get_cmdline_user_args()[0]
+	picture.save_png(home.path_join("docs/icon.png"))
+	_rounded(picture, MAC, SIZE).save_png(home.path_join("docs/icon_macos.png"))
+	_rounded(picture, SMALL, SMALL).save_png(home.path_join("view/icon.png"))
 	quit()
+
+
+## The picture with round corners, `inner` pixels wide in the middle of an empty one of `outer`.
+static func _rounded(picture: Image, inner: int, outer: int) -> Image:
+	var tile: Image = picture.duplicate()
+	tile.resize(inner, inner, Image.INTERPOLATE_LANCZOS)
+	tile.convert(Image.FORMAT_RGBA8)
+	var half := inner * 0.5
+	var corner := inner * CORNER
+	for y in inner:
+		for x in inner:
+			var out := (Vector2(x + 0.5, y + 0.5) - Vector2(half, half)).abs() - Vector2.ONE * (half - corner)
+			if out.x > 0.0 and out.y > 0.0:
+				var color := tile.get_pixel(x, y)
+				color.a = clampf(corner - out.length() + 0.5, 0.0, 1.0)
+				tile.set_pixel(x, y, color)
+	var whole := Image.create_empty(outer, outer, false, Image.FORMAT_RGBA8)
+	whole.blit_rect(tile, Rect2i(0, 0, inner, inner), Vector2i.ONE * ((outer - inner) / 2))
+	return whole
 
 
 func _view() -> SubViewport:
