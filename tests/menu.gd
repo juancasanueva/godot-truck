@@ -148,7 +148,7 @@ func _about(t: Check, game: Node) -> void:
 	var opened := []
 	game.browse = func(url: String) -> void: opened.append(url)
 	_find(game, "The game's page").pressed.emit()
-	t.that(opened == [Board.PAGE] and Board.PAGE.begins_with("https://"), "one sign opens the page of the game")
+	t.that(opened == ["https://runaway-rind.juancasanueva.com"], "one sign opens the web page of the game, %s" % [opened])
 	opened.clear()
 	var privacy := _find(game, "Privacy policy")
 	t.that(privacy != null, "there is a sign for the privacy policy")

@@ -2,7 +2,7 @@ class_name Board
 extends Control
 ## A sheet of paper beside the signs: what the game is, who made what, the licenses, the logbook, or the badges.
 
-const PAGE := "https://github.com/juancasanueva/godot-truck"
+const PAGE := "https://runaway-rind.juancasanueva.com"
 const PRIVACY := "https://runaway-rind.juancasanueva.com/privacy"
 const LICENSE := "res://LICENSE"
 const FONT_LICENSE := "res://view/fonts/OFL.txt"
