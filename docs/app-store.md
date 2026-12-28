@@ -57,11 +57,11 @@ Games: Racing, Simulation
 
 - Marketing: https://runaway-rind.juancasanueva.com
 - Support: https://github.com/juancasanueva/godot-truck/issues
-- Privacy policy: has to be put online first, with the text below
+- Privacy policy: https://runaway-rind.juancasanueva.com/privacy (in the game under About)
 
 ## Privacy policy
 
-Runaway Rind collects no data. The game has no account, no ads, no analytics and no purchases, and it never connects to the internet by itself. Medals, settings, the logbook and your best runs are kept on your device, and are gone when you delete the game. If your device makes backups, they may be part of them. "The game's page" under About opens a web page in your browser, where the rules of that page apply. Questions: https://github.com/juancasanueva/godot-truck/issues
+Runaway Rind collects no data. The game has no account, no ads, no analytics and no purchases, and it never connects to the internet by itself. Medals, settings, the logbook and your best runs are kept on your device. On iPhone and iPad they are gone when you delete the game; on a computer they stay in your user folder until you delete them. If your device makes backups, they may be part of them. The signs under About that lead to the game's page and to this policy open them in your browser, where the rules of those pages apply. Questions: https://github.com/juancasanueva/godot-truck/issues
 
 ## Answers for App Store Connect
 

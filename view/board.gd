@@ -3,6 +3,7 @@ extends Control
 ## A sheet of paper beside the signs: what the game is, who made what, the licenses, the logbook, or the badges.
 
 const PAGE := "https://github.com/juancasanueva/godot-truck"
+const PRIVACY := "https://runaway-rind.juancasanueva.com/privacy"
 const LICENSE := "res://LICENSE"
 const FONT_LICENSE := "res://view/fonts/OFL.txt"
 const ABOUT := Vector2(640, 660)

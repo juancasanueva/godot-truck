@@ -444,6 +444,7 @@ func _exit_tree() -> void:
 func _about(chosen := 0) -> void:
 	var signs: Array[Sign] = [
 		_sign("The game's page", Board.PAGE.trim_prefix("https://"), "", 416, func() -> void: browse.call(Board.PAGE)),
+		_sign("Privacy policy", Board.PRIVACY.trim_prefix("https://"), "", 416, func() -> void: browse.call(Board.PRIVACY)),
 		_sign("Licenses", "", "", 290, _licenses),
 		_sign("Back", "", "", 290, _menu),
 	]
@@ -455,7 +456,7 @@ func _about(chosen := 0) -> void:
 
 
 func _licenses() -> void:
-	var signs: Array[Sign] = [_sign("Back", "", "", 290, _about.bind(1))]
+	var signs: Array[Sign] = [_sign("Back", "", "", 290, _about.bind(2))]
 	post.fill("Licenses", signs)
 	board.read_licenses()
 	_fit()
@@ -693,7 +694,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif state == HOME:
 			homeward.stop()
 		elif state == MENU and post.heading == "Licenses":
-			_about(1)
+			_about(2)
 		elif state == MENU and post.heading == "Badges":
 			_logbook()
 		elif state == DONE or (state == MENU and post.heading in ["Logbook", "Settings", "About"]):

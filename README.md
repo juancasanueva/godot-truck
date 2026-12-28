@@ -140,7 +140,7 @@ sign that shows it again.
 
 ![Four moments of the way home: pulling away into the sunset, what was lost, what was won, and the village waving the truck in](docs/home.jpg)
 
-**About** in the menu tells who made what, and holds the licenses of everything in the game.
+**About** in the menu tells who made what, and holds the licenses of everything in the game and the way to its [privacy policy](https://runaway-rind.juancasanueva.com/privacy).
 
 ## How it is put together
 
